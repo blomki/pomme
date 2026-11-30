@@ -3,6 +3,7 @@
 import AccountCircleOutlined from "@mui/icons-material/AccountCircleOutlined";
 import HomeOutlined from "@mui/icons-material/HomeOutlined";
 import ReceiptLongOutlined from "@mui/icons-material/ReceiptLongOutlined";
+import ShoppingBasketOutlined from "@mui/icons-material/ShoppingBasketOutlined";
 import BottomNavigation from "@mui/material/BottomNavigation";
 import BottomNavigationAction from "@mui/material/BottomNavigationAction";
 import Paper from "@mui/material/Paper";
@@ -12,12 +13,17 @@ import { usePathname } from "next/navigation";
 
 import { activeHref } from "./active-href";
 
-/** Barre du bas de l'espace famille (écran 1) : Accueil, Chèques, Profil. */
+/**
+ * Barre du bas de l'espace famille (écran 1) : Accueil, Commande, Chèques, Profil. « Commande »
+ * reste active sur les pages d'un producteur et sur le récapitulatif ; sans commande ouverte, la
+ * page dit pourquoi (clôturée, pas encore ouverte). Fiche #145.
+ */
 export function FamilyBottomNavigation({ amapSlug }: { amapSlug: string }) {
   const t = useTranslations("Nav.family");
   const pathname = usePathname();
   const items = [
     { href: `/${amapSlug}/famille`, key: "home", icon: <HomeOutlined /> },
+    { href: `/${amapSlug}/famille/commande`, key: "order", icon: <ShoppingBasketOutlined /> },
     { href: `/${amapSlug}/famille/cheques`, key: "cheques", icon: <ReceiptLongOutlined /> },
     { href: "/compte", key: "profile", icon: <AccountCircleOutlined /> },
   ] as const;

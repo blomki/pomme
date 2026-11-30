@@ -157,7 +157,9 @@
       "hidePayee": "Masquer l'ordre du chèque",
       "nothingTitle": "Rien ce mois-ci",
       "nothingIntro": "Pas de commande ce mois-ci chez ces producteurs, commandés sur les trois derniers mois : aucun chèque à faire.",
-      "alsoOpen": "Les commandes du mois suivant sont ouvertes : leurs chèques se préparent à partir du récapitulatif."
+      "alsoOpen": "Les commandes du mois suivant sont ouvertes : leurs chèques se préparent à partir du récapitulatif.",
+      "report": "Un produit manquant ou abîmé ?",
+      "reportLink": "Signaler un problème"
     },
     "report": {
       "title": "Signaler un problème"
@@ -1531,6 +1533,7 @@
     "family": {
       "label": "Navigation de l'espace famille",
       "home": "Accueil",
+      "order": "Commande",
       "cheques": "Chèques",
       "profile": "Profil"
     },

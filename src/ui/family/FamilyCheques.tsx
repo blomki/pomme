@@ -6,6 +6,7 @@ import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
 import Divider from "@mui/material/Divider";
 import GlobalStyles from "@mui/material/GlobalStyles";
+import MuiLink from "@mui/material/Link";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
@@ -221,6 +222,15 @@ export function FamilyCheques({
           </Stack>
         </Box>
       )}
+
+      {/* Un produit manquant ou abîmé se règle par un avoir, déduit d'un prochain chèque : le
+          signalement est aussi proposé ici (fiche #145). Pas sur papier. */}
+      <Typography sx={screenOnly}>
+        {t("report")}{" "}
+        <MuiLink component={Link} href={`/${amapSlug}/famille/signalement`}>
+          {t("reportLink")}
+        </MuiLink>
+      </Typography>
     </Stack>
   );
 }
