@@ -12,11 +12,13 @@ import {
   type SetOpenResult,
 } from "./distributions";
 
-// Actions de l'écran « Planning des permanences » (story D1). Chacune : contexte de l'AMAP de
+// Actions de l'écran « Distributions » (story D1). Chacune : contexte de l'AMAP de
 // l'adresse, puis fonction de distributions.ts (qui vérifie le rôle admin).
 
 type Forbidden = { status: "forbidden" };
-const planningPath = (slug: string) => `/${slug}/admin/planning`;
+const planningPath = (slug: string) => `/${slug}/admin/distributions`;
+// L'éditeur des permanences liste les distributions ouvertes : il est relu aussi.
+const dutiesPath = (slug: string) => `/${slug}/admin/permanences`;
 
 /** « Modifier les réglages » de la distribution habituelle. */
 export async function saveDistributionSettingsAction(
@@ -28,6 +30,7 @@ export async function saveDistributionSettingsAction(
   );
   if ("status" in outcome) return outcome;
   revalidatePath(planningPath(amap));
+  revalidatePath(dutiesPath(amap), "layout");
   return outcome.result;
 }
 
@@ -41,6 +44,7 @@ export async function generateDistributionsAction(
   );
   if ("status" in outcome) return outcome;
   revalidatePath(planningPath(amap));
+  revalidatePath(dutiesPath(amap), "layout");
   return outcome.result;
 }
 
@@ -54,5 +58,6 @@ export async function setDistributionOpenAction(
   );
   if ("status" in outcome) return outcome;
   revalidatePath(planningPath(amap));
+  revalidatePath(dutiesPath(amap), "layout");
   return outcome.result;
 }

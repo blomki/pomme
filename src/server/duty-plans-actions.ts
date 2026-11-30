@@ -19,7 +19,7 @@ import {
 
 type Forbidden = { status: "forbidden" };
 
-const adminPath = (amap: string) => `/${amap}/admin/planning/disponibilites`;
+const adminPath = (amap: string) => `/${amap}/admin/permanences/disponibilites`;
 const familyPath = (amap: string) => `/${amap}/famille/disponibilites`;
 
 /** « Envoyer » sur « Mes disponibilités » : seulement ses propres dates, pendant la période. */

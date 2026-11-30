@@ -34,7 +34,7 @@ venir. Règles validées le 2026-11-22 (story G1) :
    Au plus une relance par personne et par jour, qu'elle vienne de l'admin ou de la tâche.
 5. Écrans : « Mes disponibilités » (`/<amap>/famille/disponibilites`, écran 7) et sa carte
    « Permanences » sur l'accueil pendant la période ; « Disponibilités du trimestre »
-   (`/<amap>/admin/planning/disponibilites`, écran A8), depuis « Planning des permanences ».
+   (`/<amap>/admin/permanences/disponibilites`, écran A8 ; d'abord `/admin/planning/disponibilites`, voir ADR 0051), depuis la page « Permanences ».
 
 ## Pourquoi
 

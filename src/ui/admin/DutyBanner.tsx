@@ -12,7 +12,7 @@ import { m3 } from "../theme/create-theme";
 import { PendingNotice } from "./PendingNotice";
 
 /**
- * Bandeau « Prochain trimestre » de « Planning des permanences » (écran A3, stories G1 et G2) :
+ * Bandeau « Prochain trimestre » de la page « Permanences » (écran A3, stories G1 et G2) :
  * avancement des réponses, état du planning, liens vers les réponses et l'éditeur ; puis les
  * changements enregistrés sans prévenir.
  */
@@ -26,7 +26,7 @@ export function DutyBanner({
   banner: PlanningBanner;
 }) {
   const t = useTranslations("Admin.dutyPlanning");
-  const base = `/${amapSlug}/admin/planning`;
+  const base = `/${amapSlug}/admin/permanences`;
   const generated = banner.planStatus === "draft" || banner.planStatus === "sent";
   return (
     <Stack spacing={2}>
@@ -67,7 +67,7 @@ export function DutyBanner({
           <LinkButton href={`${base}/disponibilites`} variant="outlined">
             {t("seeAnswers")}
           </LinkButton>
-          <LinkButton href={`${base}/permanences?trimestre=prochain`} variant="contained">
+          <LinkButton href={`${base}/editeur?trimestre=prochain`} variant="contained">
             {generated ? t("open") : t("generate")}
           </LinkButton>
         </Stack>

@@ -65,7 +65,7 @@ export function DistributionPlanning({
   const [editingSettings, setEditingSettings] = useState(false);
   const [closing, setClosing] = useState<DistributionView | null>(null);
   const [pending, setPending] = useState(false);
-  const base = `/${amapSlug}/admin/planning`;
+  const base = `/${amapSlug}/admin/distributions`;
   const label = monthLabel(month);
   const configured = settings.weekday !== null && settings.startTime !== "";
   const openCount = distributions.filter((d) => d.isOpen).length;
@@ -264,6 +264,15 @@ export function DistributionPlanning({
         <Typography variant="bodySmall" component="p" sx={{ color: "text.secondary", mt: 3 }}>
           {t("volunteersHint")} {t("note")}
         </Typography>
+        {/* Les bénévoles se lisent ici ; ils se modifient sur la page Permanences (ADR 0051). */}
+        <Button
+          component={Link}
+          href={`/${amapSlug}/admin/permanences`}
+          nativeButton={false}
+          sx={{ mt: 1, ml: -1 }}
+        >
+          {t("editDuties")}
+        </Button>
       </Box>
 
       {editingSettings && (

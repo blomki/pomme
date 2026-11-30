@@ -15,7 +15,7 @@ type Props = {
   searchParams: Promise<{ trimestre?: string }>;
 };
 
-// [domaine]/<amap>/admin/planning/permanences?trimestre=en-cours|prochain : éditeur du planning
+// [domaine]/<amap>/admin/permanences/editeur?trimestre=en-cours|prochain : éditeur du planning
 // des permanences (story G2, écran A3). Le prochain trimestre par défaut.
 export default async function PlanningEditorPage({ params, searchParams }: Props) {
   const { amap: slug } = await params;
@@ -27,7 +27,7 @@ export default async function PlanningEditorPage({ params, searchParams }: Props
   );
   const t = await getTranslations("Admin.dutyPlanning");
   const tb = await getTranslations("Banners");
-  const base = `/${slug}/admin/planning`;
+  const base = `/${slug}/admin/permanences`;
   return (
     <Stack spacing={2} sx={{ maxWidth: 1100 }}>
       <LinkButton href={base} sx={{ alignSelf: "flex-start" }}>
@@ -42,14 +42,14 @@ export default async function PlanningEditorPage({ params, searchParams }: Props
       >
         <Stack direction="row" role="group" aria-label={t("quarterGroup")} sx={{ gap: 1 }}>
           <LinkButton
-            href={`${base}/permanences?trimestre=en-cours`}
+            href={`${base}/editeur?trimestre=en-cours`}
             variant={quarter === "current" ? "contained" : "outlined"}
             aria-current={quarter === "current" ? "page" : undefined}
           >
             {t("current")}
           </LinkButton>
           <LinkButton
-            href={`${base}/permanences?trimestre=prochain`}
+            href={`${base}/editeur?trimestre=prochain`}
             variant={quarter === "next" ? "contained" : "outlined"}
             aria-current={quarter === "next" ? "page" : undefined}
           >

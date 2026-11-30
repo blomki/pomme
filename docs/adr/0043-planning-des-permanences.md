@@ -36,8 +36,9 @@ trimestre, l'ajuster, l'envoyer, puis le modifier en prévenant ou non les perso
    ou retirées d'une distribution, pas celles qui changent seulement de place) sont prévenues
    tout de suite (case cochée), ou ajoutées à `duty_plan.pending_notice` : bandeau
    « Changements enregistrés sans prévenir » et bouton « Prévenir maintenant ».
-5. Écrans : bandeau « Prochain trimestre » sur « Planning des permanences » (réponses, état du
-   planning, « Voir les réponses ») ; éditeur `/<amap>/admin/planning/permanences`
+5. Écrans : bandeau « Prochain trimestre » sur la page « Permanences » (réponses, état du
+   planning, « Voir les réponses ») ; éditeur `/<amap>/admin/permanences/editeur` (d'abord
+   `/admin/planning/permanences`, redirigée : ADR 0051)
    (trimestre en cours ou prochain, un onglet par mois, une liste par place, contrôle par
    ligne, pastilles de répartition).
 6. La génération est proposée à tout moment ; avant la date limite des réponses, un message

@@ -62,7 +62,7 @@ test.describe("Disponibilités du trimestre (ordinateur)", () => {
     request,
   }) => {
     await signInWithSecondFactor(page, request, ADMIN_DEMO);
-    await page.goto("/hommesdeterre/admin/planning");
+    await page.goto("/hommesdeterre/admin/permanences");
     await page
       .getByRole("region", { name: "Prochain trimestre" })
       .getByRole("link", { name: "Voir les réponses" })
@@ -120,7 +120,7 @@ test.describe("Planning des permanences (ordinateur)", () => {
     };
 
     await signInWithSecondFactor(page, request, ADMIN_DEMO);
-    await page.goto("/hommesdeterre/admin/planning");
+    await page.goto("/hommesdeterre/admin/permanences");
     const banner = page.getByRole("region", { name: "Prochain trimestre" });
     await expect(banner.getByText(/amapiens sur \d+ ont répondu/)).toBeVisible();
     await banner
