@@ -571,8 +571,28 @@ test.describe("administration (ordinateur)", () => {
     await expect(preview.getByRole("figure", { name: "Sombre" })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
 
-    // Les paramètres des permanences ont leur encart (ADR 0051) : un paramètre hors bornes est
-    // refusé, puis une valeur correcte est enregistrée.
+    // Les paramètres se règlent sur la page de leur thème (ADR 0051).
+    await expect(page.getByRole("spinbutton")).toHaveCount(0);
+  });
+
+  test("un admin règle les permanences depuis leur page, au clavier (ADR 0051)", async ({
+    page,
+    request,
+  }) => {
+    await signInWithSecondFactor(page, request, ADMIN_DEMO);
+    await page.goto("/hommesdeterre/admin");
+    await page
+      .getByRole("navigation", { name: "Navigation administrateur" })
+      .getByRole("link", { name: "Permanences" })
+      .click();
+    await expect(page.getByRole("heading", { level: 1, name: "Permanences" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Prochain trimestre" })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Planning du trimestre en cours" }),
+    ).toHaveAttribute("href", "/hommesdeterre/admin/permanences/editeur?trimestre=en-cours");
+    await expectNoSeriousA11yViolations(page);
+
+    // Un paramètre hors bornes est refusé, puis une valeur correcte est enregistrée.
     const duties = page.getByRole("region", { name: "Réglages des permanences" });
     const volunteers = duties.getByRole("spinbutton", { name: "Bénévoles par distribution" });
     const setVolunteers = async (value: string) => {
@@ -594,8 +614,12 @@ test.describe("administration (ordinateur)", () => {
     // Remise à la valeur du jeu de données (d'autres tests s'en servent).
     await setVolunteers("3");
     await expect(page.getByText("Réglages enregistrés.")).toBeVisible();
-    // Les autres paramètres sont sur la page de leur thème.
-    await expect(page.getByRole("spinbutton", { name: /Rappel avant la clôture/ })).toHaveCount(0);
+
+    // Anciennes adresses de l'éditeur et des réponses : redirigées, requête comprise.
+    await page.goto("/hommesdeterre/admin/planning/permanences?trimestre=en-cours");
+    await expect(page).toHaveURL(/\/admin\/permanences\/editeur\?trimestre=en-cours$/);
+    await page.goto("/hommesdeterre/admin/planning/disponibilites");
+    await expect(page).toHaveURL(/\/admin\/permanences\/disponibilites$/);
   });
 
   test("un admin gère la commande du mois et son rappel depuis la page Commandes (ADR 0051)", async ({
@@ -665,7 +689,7 @@ test.describe("administration (ordinateur)", () => {
     await expect(memberships.getByText(/^\d+ foyers adhérents sur \d+$/)).toBeVisible();
 
     // Fermer une distribution crée une tâche « À suivre ».
-    await page.goto(`/hommesdeterre/admin/planning?mois=${year}-05`);
+    await page.goto(`/hommesdeterre/admin/distributions?mois=${year}-05`);
     // Page chargée : soit des distributions, soit le bouton pour les créer.
     const region = page.getByRole("region", { name: "Distributions" });
     const create = page.getByRole("button", { name: `Créer les distributions de mai ${year}` });
@@ -1026,7 +1050,7 @@ test.describe("administration (ordinateur)", () => {
     await expect(page.getByText("Chaque jeudi, de 18:00 à 19:30")).toBeVisible();
     await expectNoSeriousA11yViolations(page);
 
-    await page.goto(`/hommesdeterre/admin/planning?mois=${year}-03`);
+    await page.goto(`/hommesdeterre/admin/distributions?mois=${year}-03`);
     const region = page.getByRole("region", { name: "Distributions" });
     await expect(region.getByText(`Aucune distribution en mars ${year}.`)).toBeVisible();
     await page.getByRole("button", { name: `Créer les distributions de mars ${year}` }).focus();
@@ -1804,7 +1828,9 @@ test.describe("administration (ordinateur)", () => {
     request,
   }) => {
     await signInWithSecondFactor(page, request, ADMIN_DEMO);
+    // Ancienne adresse du planning : redirigée vers Distributions (ADR 0051).
     await page.goto("/hommesdeterre/admin/planning");
+    await expect(page).toHaveURL(/\/hommesdeterre\/admin\/distributions$/);
     const link = page.getByRole("link", { name: /^Imprimer la feuille d'émargement de / });
     await link.focus();
     await page.keyboard.press("Enter");

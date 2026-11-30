@@ -26,7 +26,8 @@ import { sendCampaign } from "./email/campaigns";
 
 type Forbidden = { status: "forbidden" };
 
-const planningPath = (amap: string) => `/${amap}/admin/planning`;
+// Page des permanences et ses sous-pages (éditeur, disponibilités) : ADR 0051.
+const planningPath = (amap: string) => `/${amap}/admin/permanences`;
 
 export type NoticeCounts = { sent: number; skipped: number; failed: number };
 
@@ -87,6 +88,7 @@ export async function generatePlanningAction(
   );
   if ("status" in outcome) return outcome;
   revalidatePath(planningPath(amap), "layout");
+  revalidatePath(`/${amap}/admin/distributions`);
   return outcome.result;
 }
 
@@ -120,6 +122,7 @@ export async function savePlanningAction(
     }
   }
   revalidatePath(planningPath(amap), "layout");
+  revalidatePath(`/${amap}/admin/distributions`);
   return result.status === "saved" ? { ...result, counts } : result;
 }
 
@@ -141,6 +144,7 @@ export async function sendPlanningAction(
   if (outcome.result.status !== "ready") return outcome.result;
   const counts = await sendNotices(amap, outcome.ctx, outcome.result, now);
   revalidatePath(planningPath(amap), "layout");
+  revalidatePath(`/${amap}/admin/distributions`);
   return { status: "sent", counts };
 }
 
@@ -157,5 +161,6 @@ export async function notifyPendingAction(
   if (outcome.result.status !== "ready") return outcome.result;
   const counts = await sendNotices(amap, outcome.ctx, outcome.result, now);
   revalidatePath(planningPath(amap), "layout");
+  revalidatePath(`/${amap}/admin/distributions`);
   return { status: "sent", counts };
 }

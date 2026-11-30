@@ -21,12 +21,11 @@ Le but : des pages courtes, qui ne traitent que de leur thème (fiches #142, #14
 ## Décision
 
 1. **Une page = un thème.** Le menu reste une liste simple, dans l'ordre d'usage : Tableau de
-   bord, Commandes, Distributions, Signalements et avoirs, Chèques, Foyers et adhésions,
-   Producteurs et référents, Emails, Pages du site, Réglages.
+   bord, Commandes, Distributions, Permanences, Signalements et avoirs, Chèques, Foyers et
+   adhésions, Producteurs et référents, Emails, Pages du site, Réglages.
 2. **Un paramètre se règle là où il agit**, dans un encart « Réglages de … » (`ParametersCard`) :
    le rappel avant la clôture sur la page Commandes, l'alerte de fin d'adhésion sous la liste des
-   foyers, les bénévoles par distribution et le seuil « expérimenté » sur la page des permanences
-   (provisoirement dans Réglages, jusqu'à la fiche #143).
+   foyers, les bénévoles par distribution et le seuil « expérimenté » sur la page Permanences.
 3. **Une action dédiée** (`saveAmapParametersAction`) n'enregistre que les paramètres envoyés et
    garde les autres ; clé inconnue ou valeur hors bornes refusées ; journalisée
    (`update_parameters`).
@@ -34,6 +33,15 @@ Le but : des pages courtes, qui ne traitent que de leur thème (fiches #142, #14
    images des bandeaux, couleurs et police ; et le lien vers la reprise des données AmapJ.
 5. **Nouvelle page Commandes** (`/<amap>/admin/commandes`) : le bandeau de la commande du mois et
    ses actions. Le tableau de bord garde ce bandeau, avec un lien « Gérer les commandes ».
+6. **Distributions et Permanences séparées** (fiche #143). `/<amap>/admin/distributions` : le
+   calendrier du mois, la distribution habituelle, la feuille d'émargement ; les bénévoles y
+   restent affichés en lecture, avec un lien vers les permanences. `/<amap>/admin/permanences` :
+   le bandeau du prochain trimestre, l'accès à l'éditeur (`/permanences/editeur`) et aux
+   réponses (`/permanences/disponibilites`), les réglages des permanences.
+7. **Anciennes adresses redirigées** (`redirects` de `next.config.ts`, redirection permanente) :
+   `/admin/planning` → `/admin/distributions`, `/admin/planning/permanences` →
+   `/admin/permanences/editeur`, `/admin/planning/disponibilites` →
+   `/admin/permanences/disponibilites`. La requête (`?mois=…`, `?trimestre=…`) suit.
 
 ## Pourquoi
 
@@ -49,5 +57,6 @@ Le but : des pages courtes, qui ne traitent que de leur thème (fiches #142, #14
 ## Conséquences
 
 - Un nouveau paramètre doit trouver sa page de thème, et s'ajouter à l'encart de cette page.
-- Les fiches #143 (séparer Distributions et Permanences, avec redirection des anciennes
-  adresses) et #144 (fiche d'un foyer en onglets) complètent cet ADR.
+- Les redirections sont à garder tant que des liens anciens peuvent circuler (emails envoyés,
+  favoris) ; rien ne coûte à les laisser.
+- La fiche #144 (fiche d'un foyer en onglets) complétera cet ADR.

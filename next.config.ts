@@ -24,6 +24,25 @@ const nextConfig: NextConfig = {
   // Envoi de photos (fiche S11) : une requête d'action peut porter une image de 8 Mo au plus
   // (MAX_UPLOAD_BYTES), plus le reste du formulaire. Par défaut, Next.js s'arrête à 1 Mo.
   experimental: { serverActions: { bodySizeLimit: "9mb" } },
+  // Anciennes adresses du planning (ADR 0051), séparé en Distributions et Permanences : les liens
+  // déjà envoyés par email et les favoris mènent à la nouvelle page. La requête (?mois=…) suit.
+  redirects: async () => [
+    {
+      source: "/:amap/admin/planning/permanences",
+      destination: "/:amap/admin/permanences/editeur",
+      permanent: true,
+    },
+    {
+      source: "/:amap/admin/planning/disponibilites",
+      destination: "/:amap/admin/permanences/disponibilites",
+      permanent: true,
+    },
+    {
+      source: "/:amap/admin/planning",
+      destination: "/:amap/admin/distributions",
+      permanent: true,
+    },
+  ],
 };
 
 export default withNextIntl(nextConfig);

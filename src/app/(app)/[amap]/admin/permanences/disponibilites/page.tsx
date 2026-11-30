@@ -11,7 +11,7 @@ import { PageBanner } from "@/ui/layout/PageBanner";
 
 type Props = { params: Promise<{ amap: string }> };
 
-// [domaine]/<amap>/admin/planning/disponibilites : disponibilités des amapiens pour les
+// [domaine]/<amap>/admin/permanences/disponibilites : disponibilités des amapiens pour les
 // permanences du prochain trimestre (story G1, écran A8).
 export default async function DutyAnswersPage({ params }: Props) {
   const { amap: slug } = await params;
@@ -20,7 +20,7 @@ export default async function DutyAnswersPage({ params }: Props) {
   const t = await getTranslations("Admin.duty");
   return (
     <>
-      <LinkButton href={`/${slug}/admin/planning`} sx={{ mb: 2 }}>
+      <LinkButton href={`/${slug}/admin/permanences`} sx={{ mb: 2 }}>
         {t("back")}
       </LinkButton>
       <PageBanner title={t("title", { quarter: quarterLabel(view.quarterStart) })}>

@@ -15,6 +15,7 @@ import ReportProblemOutlined from "@mui/icons-material/ReportProblemOutlined";
 import SettingsOutlined from "@mui/icons-material/SettingsOutlined";
 import ShoppingBasketOutlined from "@mui/icons-material/ShoppingBasketOutlined";
 import UndoOutlined from "@mui/icons-material/UndoOutlined";
+import VolunteerActivismOutlined from "@mui/icons-material/VolunteerActivismOutlined";
 import CloseOutlined from "@mui/icons-material/CloseOutlined";
 import MenuOutlined from "@mui/icons-material/MenuOutlined";
 import AppBar from "@mui/material/AppBar";
@@ -62,7 +63,12 @@ function navItems(area: DesktopArea, amapSlug?: string): NavItem[] {
       return [
         { key: "dashboard", icon: <DashboardOutlined />, href: `${base}/admin` },
         { key: "orders", icon: <ShoppingBasketOutlined />, href: `${base}/admin/commandes` },
-        { key: "planning", icon: <CalendarMonthOutlined />, href: `${base}/admin/planning` },
+        { key: "planning", icon: <CalendarMonthOutlined />, href: `${base}/admin/distributions` },
+        {
+          key: "duties",
+          icon: <VolunteerActivismOutlined />,
+          href: `${base}/admin/permanences`,
+        },
         { key: "reports", icon: <ReportProblemOutlined />, href: `${base}/admin/signalements` },
         { key: "cheques", icon: <FactCheckOutlined />, href: `${base}/admin/cheques` },
         { key: "households", icon: <GroupsOutlined />, href: `${base}/admin/foyers` },
