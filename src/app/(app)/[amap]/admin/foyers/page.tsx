@@ -10,6 +10,7 @@ import {
   type MembershipStatus,
 } from "@/domain/memberships";
 import { parisDay } from "@/domain/order-periods";
+import { getAmapParameters } from "@/server/amap-settings";
 import { requireAmapAdminPage } from "@/server/auth/guards";
 import { listHouseholds } from "@/server/households";
 import { countOpenJoinRequests, listJoinRequests } from "@/server/join-requests";
@@ -18,6 +19,7 @@ import { HouseholdTabs } from "@/ui/admin/HouseholdTabs";
 import { HouseholdsTable } from "@/ui/admin/HouseholdsTable";
 import { JoinRequestsList } from "@/ui/admin/JoinRequestsList";
 import { MembershipFilter } from "@/ui/admin/MembershipFilter";
+import { ParametersCard } from "@/ui/admin/ParametersCard";
 import { LinkButton } from "@/ui/navigation/LinkButton";
 import { PageBanner } from "@/ui/layout/PageBanner";
 
@@ -29,6 +31,7 @@ type Props = {
 // [domaine]/<amap>/admin/foyers : foyers de l'AMAP (story A2) ; ?archives=1 pour les archivés,
 // ?adhesion=expiring pour filtrer les foyers actifs par statut d'adhésion (story B1).
 // ?onglet=demandes : demandes d'adhésion envoyées depuis « Nous rejoindre » (story B2).
+// Sous la liste des foyers actifs, le réglage de l'alerte de fin d'adhésion (ADR 0051).
 export default async function HouseholdsPage({ params, searchParams }: Props) {
   const { amap: slug } = await params;
   const query = await searchParams;
@@ -54,7 +57,7 @@ export default async function HouseholdsPage({ params, searchParams }: Props) {
       </>
     );
   }
-  const { all, statuses } = await withAmapContext(getDatabase(), ctx, async (tx, c) => {
+  const { all, statuses, parameters } = await withAmapContext(getDatabase(), ctx, async (tx, c) => {
     const list = await listHouseholds(tx, c, { archived });
     const states = archived
       ? new Map()
@@ -64,6 +67,7 @@ export default async function HouseholdsPage({ params, searchParams }: Props) {
           list.map((h) => h.id),
         );
     return {
+      parameters: archived ? null : await getAmapParameters(tx, c),
       all: list,
       statuses: Object.fromEntries([...states].map(([id, state]) => [id, state.status])) as Record<
         string,
@@ -107,6 +111,14 @@ export default async function HouseholdsPage({ params, searchParams }: Props) {
       <LinkButton href={archived ? base : `${base}?archives=1`} sx={{ mt: 3 }}>
         {archived ? t("showActive") : t("showArchived")}
       </LinkButton>
+      {parameters && (
+        <ParametersCard
+          amapSlug={slug}
+          topic="households"
+          keys={["membershipExpiryAlertDays"]}
+          values={parameters}
+        />
+      )}
     </>
   );
 }

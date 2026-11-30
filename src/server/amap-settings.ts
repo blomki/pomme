@@ -6,9 +6,12 @@ import type { AmapContext } from "@/db/context";
 import { amap, type AmapSettings, type AmapTheme } from "@/db/schema";
 import { uuidv7 } from "@/db/uuid";
 import {
+  checkAmapParameters,
   checkAmapSettings,
   effectiveParameters,
+  isAmapParameter,
   type AmapParameter,
+  type AmapParameterProblem,
   type AmapSettingsProblem,
 } from "@/domain/amap-settings";
 import { isBannerGroup, type BannerGroup, type BannerImages } from "@/domain/banner-images";
@@ -33,9 +36,6 @@ export type AmapSettingsView = {
   colors: { primary: string; secondary: string; tertiary: string };
   headingFont: HeadingFont;
   contactEmail: string;
-  parameters: Record<AmapParameter, number>;
-  /** Distribution habituelle (réglée depuis le planning, story D1), pour mémoire. */
-  distribution: { place: string | null; weekday?: number; startTime?: string; endTime?: string };
 };
 
 async function loadAmap(tx: Transaction, ctx: AmapContext) {
@@ -64,13 +64,6 @@ export async function getAmapSettings(
     },
     headingFont: theme.headingFont,
     contactEmail: row.contactEmail ?? "",
-    parameters: effectiveParameters(row.settings),
-    distribution: {
-      place: row.distributionPlace,
-      weekday: row.settings.distributionWeekday,
-      startTime: row.settings.distributionStartTime,
-      endTime: row.settings.distributionEndTime,
-    },
   };
 }
 
@@ -81,10 +74,6 @@ const schema = z.object({
   tertiary: z.string().trim(),
   headingFont: z.enum(HEADING_FONTS),
   contactEmail: z.union([z.literal(""), z.email()]),
-  volunteersPerDistribution: z.coerce.number(),
-  experiencedThreshold: z.coerce.number(),
-  membershipExpiryAlertDays: z.coerce.number(),
-  orderReminderDays: z.coerce.number(),
 });
 
 export type SaveSettingsProblem =
@@ -93,7 +82,7 @@ export type SaveSettingsProblem =
 export type SaveSettingsResult =
   { status: "saved" } | { status: "invalid"; problems: SaveSettingsProblem[] };
 
-/** Enregistre le nom, le thème, l'email de contact et les paramètres ; journalisé. */
+/** Enregistre le nom, le thème et l'email de contact ; journalisé. */
 export async function saveAmapSettings(
   tx: Transaction,
   ctx: AmapContext,
@@ -111,16 +100,9 @@ export async function saveAmapSettings(
     return { status: "invalid", problems };
   }
   const data = parsed.data;
-  const parameters = {
-    volunteersPerDistribution: data.volunteersPerDistribution,
-    experiencedThreshold: data.experiencedThreshold,
-    membershipExpiryAlertDays: data.membershipExpiryAlertDays,
-    orderReminderDays: data.orderReminderDays,
-  };
   const problems = checkAmapSettings({
     name: data.name,
     colors: { primary: data.primary, secondary: data.secondary, tertiary: data.tertiary },
-    parameters,
   });
   if (problems.length > 0) return { status: "invalid", problems };
 
@@ -132,23 +114,78 @@ export async function saveAmapSettings(
     tertiary: data.tertiary.toLowerCase(),
     headingFont: data.headingFont,
   };
-  const settings: AmapSettings = { ...before.settings, ...parameters };
   const contactEmail = data.contactEmail.trim().toLowerCase() || null;
   await tx
     .update(amap)
-    .set({ name: data.name.trim(), theme, settings, contactEmail })
+    .set({ name: data.name.trim(), theme, contactEmail })
     .where(eq(amap.id, ctx.amapId!));
   await writeAuditLog(tx, ctx, {
     entityType: "amap",
     entityId: ctx.amapId!,
     action: "update_settings",
-    before: {
-      name: before.name,
-      theme: before.theme,
-      settings: before.settings,
-      contactEmail: before.contactEmail,
-    },
-    after: { name: data.name.trim(), theme, settings, contactEmail },
+    before: { name: before.name, theme: before.theme, contactEmail: before.contactEmail },
+    after: { name: data.name.trim(), theme, contactEmail },
+  });
+  return { status: "saved" };
+}
+
+/** Paramètres de l'AMAP, valeurs par défaut comprises (réservé aux admins). */
+export async function getAmapParameters(
+  tx: Transaction,
+  ctx: AmapContext,
+): Promise<Record<AmapParameter, number>> {
+  await requireRole(tx, ctx, ["admin"]);
+  const row = await loadAmap(tx, ctx);
+  return effectiveParameters(row.settings);
+}
+
+export type SaveParametersResult =
+  { status: "saved" } | { status: "invalid"; problems: AmapParameterProblem[] };
+
+/**
+ * Enregistre quelques paramètres de l'AMAP (ADR 0051) : chaque page règle ceux de son thème
+ * (Commandes : rappel avant clôture ; Foyers : alerte de fin d'adhésion…). Les paramètres non
+ * envoyés gardent leur valeur. Une clé inconnue, ou aucun paramètre, est refusée. Journalisé.
+ */
+export async function saveAmapParameters(
+  tx: Transaction,
+  ctx: AmapContext,
+  input: unknown,
+): Promise<SaveParametersResult> {
+  await requireRole(tx, ctx, ["admin"]);
+  if (typeof input !== "object" || input === null || Array.isArray(input)) {
+    return { status: "invalid", problems: [] };
+  }
+  const entries = Object.entries(input);
+  if (entries.length === 0 || !entries.every(([key]) => isAmapParameter(key))) {
+    return { status: "invalid", problems: [] };
+  }
+  // Un champ vide devient NaN (et non 0, que Number("") donnerait) : il sera refusé.
+  const parameters = Object.fromEntries(
+    entries.map(([key, value]) => [
+      key,
+      typeof value === "number"
+        ? value
+        : typeof value === "string" && value.trim() !== ""
+          ? Number(value)
+          : Number.NaN,
+    ]),
+  ) as Partial<Record<AmapParameter, number>>;
+  const problems = checkAmapParameters(parameters);
+  if (problems.length > 0) return { status: "invalid", problems };
+
+  const before = await loadAmap(tx, ctx);
+  const settings: AmapSettings = { ...before.settings, ...parameters };
+  await tx.update(amap).set({ settings }).where(eq(amap.id, ctx.amapId!));
+  const previous = effectiveParameters(before.settings);
+  await writeAuditLog(tx, ctx, {
+    entityType: "amap",
+    entityId: ctx.amapId!,
+    action: "update_parameters",
+    before: Object.fromEntries(
+      Object.keys(parameters).map((k) => [k, previous[k as AmapParameter]]),
+    ),
+    after: parameters,
   });
   return { status: "saved" };
 }

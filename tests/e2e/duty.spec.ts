@@ -194,12 +194,10 @@ test.describe("Calendrier du mois (ordinateur)", () => {
     await page.goto("/hommesdeterre/admin");
     const menu = page
       .getByRole("navigation", { name: "Navigation administrateur" })
-      .getByRole("link", { name: "Planning des permanences" });
+      .getByRole("link", { name: "Distributions" });
     await menu.focus();
     await page.keyboard.press("Enter");
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Planning des permanences" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Distributions" })).toBeVisible();
 
     // Jeu de données : planning du trimestre en cours envoyé, période de commande du mois.
     await expect(page.getByText(/^Commandes de \S+ : /)).toBeVisible();

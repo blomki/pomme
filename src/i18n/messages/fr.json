@@ -637,7 +637,7 @@
       }
     },
     "planning": {
-      "title": "Planning des permanences",
+      "title": "Distributions",
       "previousMonth": "Mois précédent",
       "nextMonth": "Mois suivant",
       "usualTitle": "Distribution habituelle",
@@ -741,6 +741,10 @@
       "reminded": "{sent, plural, =0 {Aucun email envoyé} one {# email envoyé} other {# emails envoyés}}{skipped, plural, =0 {.} one {, # personne déjà relancée.} other {, # personnes déjà relancées.}}",
       "remindFailed": "{count, plural, one {# email n'a pas pu partir} other {# emails n'ont pas pu partir}} : réessayez plus tard."
     },
+    "ordersPage": {
+      "title": "Commandes",
+      "manage": "Gérer les commandes"
+    },
     "memberships": {
       "title": "Adhésion",
       "status": {
@@ -809,32 +813,38 @@
       "contactEmailHelp": "Affiché sur le site public pour vous écrire.",
       "emailInvalid": "Adresse email non valable.",
       "theme": "Couleurs et police",
-      "parameters": "Paramètres",
-      "parameter": {
+      "save": "Enregistrer les réglages",
+      "saved": "Réglages enregistrés.",
+      "fixErrors": "Rien n'a été enregistré. Corrigez les champs signalés.",
+      "forbidden": "Action réservée aux administrateurs de l'AMAP.",
+      "importLink": "Reprendre des données depuis AmapJ"
+    },
+    "parameters": {
+      "titles": {
+        "orders": "Réglages des commandes",
+        "households": "Réglages des adhésions",
+        "duties": "Réglages des permanences"
+      },
+      "label": {
         "volunteersPerDistribution": "Bénévoles par distribution",
         "experiencedThreshold": "Seuil « expérimenté » (permanences)",
         "membershipExpiryAlertDays": "Alerte de fin d'adhésion (jours avant)",
         "orderReminderDays": "Rappel avant la clôture (jours)"
       },
-      "parameterHelp": {
+      "help": {
         "volunteersPerDistribution": "Nombre de bénévoles nécessaires à chaque distribution (3 par défaut).",
         "experiencedThreshold": "Nombre de permanences à partir duquel un bénévole est « expérimenté » (6 par défaut).",
         "membershipExpiryAlertDays": "Une adhésion apparaît « expire bientôt » ce nombre de jours avant sa fin (30 par défaut).",
         "orderReminderDays": "Email automatique aux foyers qui n'ont pas encore commandé, ce nombre de jours avant la clôture (2 par défaut, 0 : aucun rappel)."
       },
       "range": "Nombre entier de {min} à {max}.",
-      "save": "Enregistrer les réglages",
-      "saved": "Réglages enregistrés.",
+      "save": "{count, plural, one {Enregistrer ce réglage} other {Enregistrer ces réglages}}",
+      "saved": "{count, plural, one {Réglage enregistré.} other {Réglages enregistrés.}}",
       "fixErrors": "Rien n'a été enregistré. Corrigez les champs signalés.",
-      "forbidden": "Action réservée aux administrateurs de l'AMAP.",
-      "distribution": "Distribution habituelle",
-      "noPlace": "Lieu pas encore renseigné",
-      "schedule": "chaque {day}, de {start} à {end}",
-      "distributionLink": "Modifier le lieu, le jour et les horaires dans le planning",
-      "importLink": "Reprendre des données depuis AmapJ"
+      "forbidden": "Action réservée aux administrateurs de l'AMAP."
     },
     "pages": {
-      "title": "Pages",
+      "title": "Pages du site",
       "site": "Site public : {address}",
       "viewSite": "Voir le site",
       "newPage": "Nouvelle page",
@@ -1483,14 +1493,15 @@
     "admin": {
       "label": "Navigation administrateur",
       "dashboard": "Tableau de bord",
-      "reports": "Signalements",
-      "planning": "Planning des permanences",
-      "producers": "Producteurs et référents",
-      "households": "Foyers et adhésions",
-      "pages": "Pages",
+      "orders": "Commandes",
+      "planning": "Distributions",
+      "reports": "Signalements et avoirs",
       "cheques": "Chèques",
-      "settings": "Réglages",
-      "emails": "Emails"
+      "households": "Foyers et adhésions",
+      "producers": "Producteurs et référents",
+      "emails": "Emails",
+      "pages": "Pages du site",
+      "settings": "Réglages"
     },
     "referent": {
       "label": "Navigation référent",
@@ -2049,7 +2060,7 @@
       "credited": "Avoir de {amount} créé pour {household} : déduit de son prochain chèque."
     },
     "admin": {
-      "pageTitle": "Signalements",
+      "pageTitle": "Signalements et avoirs",
       "title": "Reporter un écart de la feuille d'émargement",
       "intro": "Un produit manquant ou abîmé noté par les bénévoles : il arrive chez le référent du producteur, comme un signalement de famille.",
       "distribution": "Distribution",
@@ -2169,6 +2180,7 @@
   },
   "Banners": {
     "adminDashboard": "Ce qui demande votre attention : la commande du mois, les adhésions et les tâches à suivre.",
+    "adminOrders": "La commande du mois : dates d'ouverture et de clôture, relance des foyers qui n'ont pas commandé, clôture et réouverture.",
     "adminReports": "Les signalements des familles et des référents, et les avoirs déjà accordés.",
     "adminPlanning": "Les distributions du mois, la feuille d'émargement et les permanences du trimestre.",
     "adminProducers": "Les producteurs qui livrent l'AMAP et leurs référents.",

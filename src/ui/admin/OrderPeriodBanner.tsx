@@ -13,6 +13,7 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
 import { useState } from "react";
 
 import type { DatesError } from "@/domain/order-periods";
@@ -34,17 +35,21 @@ const day = (date: string, pattern = "d MMMM") => formatDate(`${date}T12:00:00Z`
 type Dialogs = "dates" | "close" | "reopen" | "remind" | null;
 
 /**
- * Bandeau « Commandes de [mois] » du tableau de bord admin (story D2) : dates de la période,
- * foyers qui ont commandé, et les actions de l'état en cours (fixer ou modifier les dates,
- * relancer, clôturer, rouvrir).
+ * Bandeau « Commandes de [mois] » (story D2), sur le tableau de bord admin et la page
+ * Commandes : dates de la période, foyers qui ont commandé, et les actions de l'état en cours
+ * (fixer ou modifier les dates, relancer, clôturer, rouvrir).
  */
 export function OrderPeriodBanner({
   amapSlug,
   period,
+  manageHref,
 }: {
   amapSlug: string;
   period: OrderPeriodView;
+  /** Lien « Gérer les commandes » vers la page Commandes (depuis le tableau de bord). */
+  manageHref?: string;
 }) {
+  const tp = useTranslations("Admin.ordersPage");
   const t = useTranslations("Admin.orders");
   const [dialog, setDialog] = useState<Dialogs>(null);
   const month = day(`${period.month}-01`, "MMMM");
@@ -114,6 +119,11 @@ export function OrderPeriodBanner({
           {period.status === "closed" && (
             <Button variant="contained" onClick={() => setDialog("reopen")}>
               {t("reopen")}
+            </Button>
+          )}
+          {manageHref && (
+            <Button component={Link} href={manageHref} nativeButton={false}>
+              {tp("manage")}
             </Button>
           )}
         </Stack>

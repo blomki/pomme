@@ -571,20 +571,22 @@ test.describe("administration (ordinateur)", () => {
     await expect(preview.getByRole("figure", { name: "Sombre" })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
 
-    // Un paramètre hors bornes est refusé, puis une valeur correcte est enregistrée.
-    const volunteers = page.getByRole("spinbutton", { name: "Bénévoles par distribution" });
+    // Les paramètres des permanences ont leur encart (ADR 0051) : un paramètre hors bornes est
+    // refusé, puis une valeur correcte est enregistrée.
+    const duties = page.getByRole("region", { name: "Réglages des permanences" });
+    const volunteers = duties.getByRole("spinbutton", { name: "Bénévoles par distribution" });
     const setVolunteers = async (value: string) => {
       await volunteers.focus();
       await page.keyboard.press("ControlOrMeta+A");
       await page.keyboard.type(value);
-      await page.getByRole("button", { name: "Enregistrer les réglages" }).focus();
+      await duties.getByRole("button", { name: "Enregistrer ces réglages" }).focus();
       await page.keyboard.press("Enter");
     };
     await setVolunteers("0");
     await expect(
-      page.getByText("Rien n'a été enregistré. Corrigez les champs signalés."),
+      duties.getByText("Rien n'a été enregistré. Corrigez les champs signalés."),
     ).toBeVisible();
-    await expect(page.getByText("Nombre entier de 1 à 20.")).toBeVisible();
+    await expect(duties.getByText("Nombre entier de 1 à 20.")).toBeVisible();
     await setVolunteers("4");
     await expect(page.getByText("Réglages enregistrés.")).toBeVisible();
     await page.reload();
@@ -592,18 +594,41 @@ test.describe("administration (ordinateur)", () => {
     // Remise à la valeur du jeu de données (d'autres tests s'en servent).
     await setVolunteers("3");
     await expect(page.getByText("Réglages enregistrés.")).toBeVisible();
+    // Les autres paramètres sont sur la page de leur thème.
+    await expect(page.getByRole("spinbutton", { name: /Rappel avant la clôture/ })).toHaveCount(0);
+  });
+
+  test("un admin gère la commande du mois et son rappel depuis la page Commandes (ADR 0051)", async ({
+    page,
+    request,
+  }) => {
+    await signInWithSecondFactor(page, request, ADMIN_DEMO);
+    await page.goto("/hommesdeterre/admin");
+    // Depuis le bandeau du tableau de bord, puis par le menu.
+    await expect(page.getByRole("link", { name: "Gérer les commandes" })).toHaveAttribute(
+      "href",
+      "/hommesdeterre/admin/commandes",
+    );
+    await page
+      .getByRole("navigation", { name: "Navigation administrateur" })
+      .getByRole("link", { name: "Commandes", exact: true })
+      .click();
+    await expect(page.getByRole("heading", { level: 1, name: "Commandes" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: /^Commandes de / })).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
 
     // Rappel avant la clôture (D5) : délai réglé à 14 jours, la tâche horaire envoie les
     // rappels de la période ouverte (ou les a déjà envoyés si le test a déjà tourné).
-    const reminder = page.getByRole("spinbutton", { name: "Rappel avant la clôture (jours)" });
+    const card = page.getByRole("region", { name: "Réglages des commandes" });
+    const reminder = card.getByRole("spinbutton", { name: "Rappel avant la clôture (jours)" });
     await expect(reminder).toHaveValue("2");
     const setReminder = async (value: string) => {
       await reminder.focus();
       await page.keyboard.press("ControlOrMeta+A");
       await page.keyboard.type(value);
-      await page.getByRole("button", { name: "Enregistrer les réglages" }).focus();
+      await card.getByRole("button", { name: "Enregistrer ce réglage" }).focus();
       await page.keyboard.press("Enter");
-      await expect(page.getByText("Réglages enregistrés.")).toBeVisible();
+      await expect(page.getByText("Réglage enregistré.")).toBeVisible();
     };
     await setReminder("14");
     const output = execFileSync("pnpm", ["-s", "jobs:hourly"], { encoding: "utf8" });
@@ -615,6 +640,14 @@ test.describe("administration (ordinateur)", () => {
     expect(Number(line![1]) + Number(line![2])).toBeGreaterThan(0);
     await page.reload();
     await setReminder("2");
+
+    // L'alerte de fin d'adhésion se règle sous la liste des foyers.
+    await page.goto("/hommesdeterre/admin/foyers");
+    await expect(
+      page
+        .getByRole("region", { name: "Réglages des adhésions" })
+        .getByRole("spinbutton", { name: "Alerte de fin d'adhésion (jours avant)" }),
+    ).toHaveValue("30");
   });
 
   test("un admin suit sa liste de tâches au clavier : à suivre, fait, rétabli (H3)", async ({
@@ -691,9 +724,9 @@ test.describe("administration (ordinateur)", () => {
     await page.goto("/hommesdeterre/admin");
     await page
       .getByRole("navigation", { name: "Navigation administrateur" })
-      .getByRole("link", { name: "Pages" })
+      .getByRole("link", { name: "Pages du site" })
       .click();
-    await expect(page.getByRole("heading", { level: 1, name: "Pages" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Pages du site" })).toBeVisible();
     const menu = page.getByRole("region", { name: "Menu du site" });
     await expect(menu.getByRole("listitem").first()).toBeVisible();
     await expectNoSeriousA11yViolations(page);
@@ -986,11 +1019,9 @@ test.describe("administration (ordinateur)", () => {
     await page.goto("/hommesdeterre/admin");
     await page
       .getByRole("navigation", { name: "Navigation administrateur" })
-      .getByRole("link", { name: "Planning des permanences" })
+      .getByRole("link", { name: "Distributions" })
       .click();
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Planning des permanences" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Distributions" })).toBeVisible();
     // Jeu de données : le jeudi de 18 h à 19 h 30.
     await expect(page.getByText("Chaque jeudi, de 18:00 à 19:30")).toBeVisible();
     await expectNoSeriousA11yViolations(page);
@@ -1633,9 +1664,11 @@ test.describe("administration (ordinateur)", () => {
     await press(
       page
         .getByRole("navigation", { name: "Navigation administrateur" })
-        .getByRole("link", { name: "Signalements" }),
+        .getByRole("link", { name: "Signalements et avoirs" }),
     );
-    await expect(page.getByRole("heading", { level: 1, name: "Signalements" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Signalements et avoirs" }),
+    ).toBeVisible();
 
     // Feuille d'émargement : choisir une distribution passée (au clavier), puis le foyer.
     const distribution = page.getByRole("combobox", { name: "Distribution" });

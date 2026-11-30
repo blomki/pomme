@@ -29,7 +29,11 @@ export default async function AdminHomePage({ params }: Props) {
   return (
     <>
       <PageBanner title={t("title")}>{tb("adminDashboard")}</PageBanner>
-      <OrderPeriodBanner amapSlug={slug} period={data.period} />
+      <OrderPeriodBanner
+        amapSlug={slug}
+        period={data.period}
+        manageHref={`/${slug}/admin/commandes`}
+      />
       <MembershipCard amapSlug={slug} progress={data.memberships} />
       <DashboardTasks
         amapSlug={slug}

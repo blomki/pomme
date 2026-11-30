@@ -8,6 +8,8 @@ describe("bannerGroupFor", () => {
     ["/hommesdeterre/referent", "dashboard"],
     ["/hommesdeterre/admin/reglages", "dashboard"],
     ["/hommesdeterre/admin/reprise", "dashboard"],
+    // La commande du mois vient du tableau de bord : même image (ADR 0051).
+    ["/hommesdeterre/admin/commandes", "dashboard"],
     ["/hommesdeterre/admin/foyers/0193", "households"],
     ["/hommesdeterre/admin/producteurs/nouveau", "producers"],
     ["/hommesdeterre/referent/catalogue", "producers"],

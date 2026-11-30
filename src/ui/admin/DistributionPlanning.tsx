@@ -41,7 +41,7 @@ const day = (date: string, pattern: string) => formatDate(`${date}T12:00:00Z`, p
 const monthLabel = (month: string) => day(`${month}-01`, "MMMM yyyy");
 
 /**
- * Calendrier des distributions d'un mois (story D1), dans « Planning des permanences » :
+ * Calendrier des distributions d'un mois (story D1), dans « Distributions » :
  * distribution habituelle, période de commande du mois, puis chaque distribution, ouverte (avec
  * ses bénévoles, story G3) ou fermée avec son motif.
  */
