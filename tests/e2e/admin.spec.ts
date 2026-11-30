@@ -522,8 +522,17 @@ test.describe("administration (ordinateur)", () => {
     await member.getByRole("textbox", { name: "Prénom" }).fill("Rémi");
     await page.getByRole("button", { name: "Créer le foyer et envoyer les invitations" }).click();
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    const householdUrl = page.url();
 
-    // Export : un fichier JSON avec les données du foyer.
+    // Export : un fichier JSON avec les données du foyer, dans l'onglet « Données personnelles ».
+    const tabs = page.getByRole("tablist", { name: "Fiche du foyer" });
+    await tabs.getByRole("tab", { name: "Données personnelles" }).click();
+    await expect(page).toHaveURL(/\?onglet=donnees$/);
+    await expect(tabs.getByRole("tab", { name: "Données personnelles" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expectNoSeriousA11yViolations(page);
     // Au clavier : le message « Foyer créé » peut recouvrir le lien en bas de l'écran.
     const downloading = page.waitForEvent("download");
     await page.getByRole("link", { name: "Exporter les données (JSON)" }).focus();
@@ -554,6 +563,11 @@ test.describe("administration (ordinateur)", () => {
       page.getByRole("heading", { level: 1, name: "Foyers et adhésions" }),
     ).toBeVisible();
     await expect(page.getByRole("link", { name })).toHaveCount(0);
+
+    // Foyer anonymisé : seul l'onglet « Membres » reste, même demandé par l'adresse.
+    await page.goto(`${householdUrl}?onglet=donnees`);
+    await expect(tabs.getByRole("tab")).toHaveText(["Membres"]);
+    await expect(page.getByRole("link", { name: "Exporter les données (JSON)" })).toHaveCount(0);
   });
 
   test("un admin modifie les réglages de son AMAP au clavier (A4)", async ({ page, request }) => {
@@ -1336,6 +1350,11 @@ test.describe("administration (ordinateur)", () => {
     // Jeu de données : quelques foyers dans cet état. Le test les rend tels qu'il les a trouvés.
     const firstHousehold = page.getByRole("main").getByRole("table").getByRole("link").first();
     await press(firstHousehold);
+    // Fiche en onglets (ADR 0051) : l'adhésion a le sien.
+    await press(
+      page.getByRole("tablist", { name: "Fiche du foyer" }).getByRole("tab", { name: "Adhésion" }),
+    );
+    await expect(page).toHaveURL(/\?onglet=adhesion$/);
 
     const section = page.getByRole("region", { name: "Adhésion" });
     await expect(section.getByText("Expire bientôt", { exact: true })).toBeVisible();
@@ -1532,6 +1551,8 @@ test.describe("administration (ordinateur)", () => {
     await signInWithSecondFactor(page, request, ADMIN_DEMO);
     await page.goto("/hommesdeterre/admin/foyers");
     await press(page.getByRole("main").getByRole("table").getByRole("link").first());
+    const tabs = page.getByRole("tablist", { name: "Fiche du foyer" });
+    await press(tabs.getByRole("tab", { name: "Commande du mois" }));
 
     const section = page.getByRole("region", { name: "Commande du mois" });
     await expect(section.getByText(/^Commande de .*, modifiable jusqu'au /)).toBeVisible();
@@ -1546,7 +1567,13 @@ test.describe("administration (ordinateur)", () => {
     await page.keyboard.press("ArrowDown");
     await expect(page.getByText("Modifications enregistrées")).toBeVisible();
     await expectNoSeriousA11yViolations(page);
+    // « Retour » ramène sur l'onglet de la commande, sélectionné.
     await press(page.getByRole("link", { name: "Retour" }));
+    await expect(page).toHaveURL(/\?onglet=commande$/);
+    await expect(tabs.getByRole("tab", { name: "Commande du mois" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     await expect(page.getByRole("region", { name: "Commande du mois" })).toBeVisible();
   });
   test("un référent remet au producteur les chèques reçus, au clavier (F3)", async ({

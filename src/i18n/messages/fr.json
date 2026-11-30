@@ -470,7 +470,14 @@
       "privacyTitle": "Données personnelles (RGPD)",
       "privacyIntro": "À la demande du foyer : lui remettre ses données, ou les effacer en anonymisant le foyer.",
       "export": "Exporter les données (JSON)",
-      "anonymize": "Anonymiser le foyer"
+      "anonymize": "Anonymiser le foyer",
+      "tabs": {
+        "label": "Fiche du foyer",
+        "members": "Membres",
+        "membership": "Adhésion",
+        "order": "Commande du mois",
+        "privacy": "Données personnelles"
+      }
     },
     "roles": {
       "dialogTitle": "Rôles de {name}",

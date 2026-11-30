@@ -25,7 +25,7 @@ export default async function AdminOrderCorrectionPage({ params }: Props) {
     <OrderCorrectionScreen
       amapSlug={slug}
       amapProducerId={producteur}
-      backHref={`/${slug}/admin/foyers/${id}`}
+      backHref={`/${slug}/admin/foyers/${id}?onglet=commande`}
       correction={correction}
     />
   );

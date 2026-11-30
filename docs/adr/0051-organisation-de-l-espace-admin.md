@@ -42,6 +42,12 @@ Le but : des pages courtes, qui ne traitent que de leur thème (fiches #142, #14
    `/admin/planning` → `/admin/distributions`, `/admin/planning/permanences` →
    `/admin/permanences/editeur`, `/admin/planning/disponibilites` →
    `/admin/permanences/disponibilites`. La requête (`?mois=…`, `?trimestre=…`) suit.
+8. **Fiche d'un foyer en onglets** (fiche #144) : en-tête commun (retour, nom, archiver ou
+   restaurer), puis des onglets-liens, chacun avec son adresse : Membres (par défaut), Adhésion
+   (`?onglet=adhesion`), Commande du mois (`?onglet=commande`), Données personnelles
+   (`?onglet=donnees`). Un foyer archivé n'a pas d'onglet « Commande du mois » ; un foyer
+   anonymisé ne garde que « Membres » (règle `householdTabs`, `src/domain/household-tabs.ts`). La
+   page ne lit que les données de l'onglet affiché.
 
 ## Pourquoi
 
@@ -59,4 +65,6 @@ Le but : des pages courtes, qui ne traitent que de leur thème (fiches #142, #14
 - Un nouveau paramètre doit trouver sa page de thème, et s'ajouter à l'encart de cette page.
 - Les redirections sont à garder tant que des liens anciens peuvent circuler (emails envoyés,
   favoris) ; rien ne coûte à les laisser.
-- La fiche #144 (fiche d'un foyer en onglets) complétera cet ADR.
+- **Onglets-liens plutôt qu'onglets dans la page** : chaque onglet a son adresse, se garde en
+  favori, et « Retour » depuis la correction d'une commande ramène au bon onglet ; la page ne
+  charge que ce qu'elle affiche.
