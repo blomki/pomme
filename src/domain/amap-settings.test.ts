@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { checkAmapSettings, effectiveParameters, type AmapSettingsInput } from "./amap-settings";
+import {
+  checkAmapParameters,
+  checkAmapSettings,
+  effectiveParameters,
+  isAmapParameter,
+  type AmapSettingsInput,
+} from "./amap-settings";
 
 const valid: AmapSettingsInput = {
   name: "AMAP des Vergers",
   colors: { primary: "#4f7a28", secondary: "#8c4a2f", tertiary: "#c9a227" },
-  parameters: {
-    volunteersPerDistribution: 3,
-    experiencedThreshold: 6,
-    membershipExpiryAlertDays: 30,
-    orderReminderDays: 2,
-  },
 };
 
 describe("checkAmapSettings", () => {
@@ -29,17 +29,32 @@ describe("checkAmapSettings", () => {
       { field: "name", problem: "too_long" },
     ]);
   });
+});
+
+describe("checkAmapParameters", () => {
+  it("accepte des paramètres dans leurs bornes, bornes comprises", () => {
+    expect(
+      checkAmapParameters({
+        volunteersPerDistribution: 1,
+        experiencedThreshold: 50,
+        membershipExpiryAlertDays: 30,
+        orderReminderDays: 0,
+      }),
+    ).toEqual([]);
+  });
+
+  it("ne contrôle que les paramètres envoyés", () => {
+    expect(checkAmapParameters({})).toEqual([]);
+    expect(checkAmapParameters({ orderReminderDays: 3 })).toEqual([]);
+  });
 
   it("refuse un paramètre hors de ses bornes ou non entier", () => {
     expect(
-      checkAmapSettings({
-        ...valid,
-        parameters: {
-          volunteersPerDistribution: 0,
-          experiencedThreshold: 2.5,
-          membershipExpiryAlertDays: 181,
-          orderReminderDays: 15,
-        },
+      checkAmapParameters({
+        volunteersPerDistribution: 0,
+        experiencedThreshold: 2.5,
+        membershipExpiryAlertDays: 181,
+        orderReminderDays: Number.NaN,
       }),
     ).toEqual([
       { field: "volunteersPerDistribution", problem: "range" },
@@ -47,6 +62,15 @@ describe("checkAmapSettings", () => {
       { field: "membershipExpiryAlertDays", problem: "range" },
       { field: "orderReminderDays", problem: "range" },
     ]);
+  });
+});
+
+describe("isAmapParameter", () => {
+  it("reconnaît les paramètres, et rien d'autre", () => {
+    expect(isAmapParameter("orderReminderDays")).toBe(true);
+    expect(isAmapParameter("name")).toBe(false);
+    expect(isAmapParameter("toString")).toBe(false);
+    expect(isAmapParameter(3)).toBe(false);
   });
 });
 

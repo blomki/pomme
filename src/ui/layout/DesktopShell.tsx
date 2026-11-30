@@ -13,6 +13,7 @@ import PaletteOutlined from "@mui/icons-material/PaletteOutlined";
 import ReceiptLongOutlined from "@mui/icons-material/ReceiptLongOutlined";
 import ReportProblemOutlined from "@mui/icons-material/ReportProblemOutlined";
 import SettingsOutlined from "@mui/icons-material/SettingsOutlined";
+import ShoppingBasketOutlined from "@mui/icons-material/ShoppingBasketOutlined";
 import UndoOutlined from "@mui/icons-material/UndoOutlined";
 import CloseOutlined from "@mui/icons-material/CloseOutlined";
 import MenuOutlined from "@mui/icons-material/MenuOutlined";
@@ -57,14 +58,16 @@ function navItems(area: DesktopArea, amapSlug?: string): NavItem[] {
   const base = `/${amapSlug}`;
   switch (area) {
     case "admin":
+      // Une entrée par thème (ADR 0051), dans l'ordre d'usage au fil du mois.
       return [
         { key: "dashboard", icon: <DashboardOutlined />, href: `${base}/admin` },
-        { key: "reports", icon: <ReportProblemOutlined />, href: `${base}/admin/signalements` },
+        { key: "orders", icon: <ShoppingBasketOutlined />, href: `${base}/admin/commandes` },
         { key: "planning", icon: <CalendarMonthOutlined />, href: `${base}/admin/planning` },
-        { key: "producers", icon: <AgricultureOutlined />, href: `${base}/admin/producteurs` },
-        { key: "households", icon: <GroupsOutlined />, href: `${base}/admin/foyers` },
-        { key: "emails", icon: <MailOutlined />, href: `${base}/admin/emails` },
+        { key: "reports", icon: <ReportProblemOutlined />, href: `${base}/admin/signalements` },
         { key: "cheques", icon: <FactCheckOutlined />, href: `${base}/admin/cheques` },
+        { key: "households", icon: <GroupsOutlined />, href: `${base}/admin/foyers` },
+        { key: "producers", icon: <AgricultureOutlined />, href: `${base}/admin/producteurs` },
+        { key: "emails", icon: <MailOutlined />, href: `${base}/admin/emails` },
         { key: "pages", icon: <ArticleOutlined />, href: `${base}/admin/pages` },
         { key: "settings", icon: <SettingsOutlined />, href: `${base}/admin/reglages` },
       ];

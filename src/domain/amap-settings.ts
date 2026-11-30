@@ -1,8 +1,11 @@
 /**
  * Réglages d'une AMAP par ses administrateurs (story A4, ADR 0032) : nom affiché, couleurs clés,
- * police des titres, email de contact et paramètres (bénévoles, seuil « expérimenté », alerte
- * d'adhésion). L'adresse (slug) ne se change pas ici : seul le gestionnaire le peut. Le lieu et
- * les horaires de distribution se règlent depuis le planning (story D1).
+ * police des titres, email de contact. L'adresse (slug) ne se change pas ici : seul le
+ * gestionnaire le peut. Le lieu et les horaires de distribution se règlent depuis le planning
+ * (story D1).
+ *
+ * Les paramètres (bénévoles, seuil « expérimenté », alerte d'adhésion, rappel avant clôture) se
+ * règlent chacun sur la page du thème où ils agissent (ADR 0051) : ils ont leur propre contrôle.
  */
 
 import { isHexColor, MAX_AMAP_NAME_LENGTH } from "./amap-creation";
@@ -30,18 +33,22 @@ export type AmapParameter = keyof typeof AMAP_PARAMETER_BOUNDS;
 export type AmapSettingsInput = {
   name: string;
   colors: { primary: string; secondary: string; tertiary: string };
-  parameters: Record<AmapParameter, number>;
 };
 
 export type AmapSettingsProblem =
   | { field: "name"; problem: "required" | "too_long" }
-  | { field: "primary" | "secondary" | "tertiary"; problem: "color" }
-  | { field: AmapParameter; problem: "range" };
+  | { field: "primary" | "secondary" | "tertiary"; problem: "color" };
+
+export type AmapParameterProblem = { field: AmapParameter; problem: "range" };
+
+export function isAmapParameter(value: unknown): value is AmapParameter {
+  return typeof value === "string" && Object.hasOwn(AMAP_PARAMETER_BOUNDS, value);
+}
 
 /**
- * Contrôle des réglages : nom, couleurs « #rrggbb », paramètres entiers dans leurs bornes.
+ * Contrôle des réglages : nom et couleurs « #rrggbb ».
  *
- * @example checkAmapSettings({ …, parameters: { volunteersPerDistribution: 0, … } }) // [{ field: "volunteersPerDistribution", problem: "range" }]
+ * @example checkAmapSettings({ name: " ", colors: { … } }) // [{ field: "name", problem: "required" }]
  */
 export function checkAmapSettings(input: AmapSettingsInput): AmapSettingsProblem[] {
   const problems: AmapSettingsProblem[] = [];
@@ -53,8 +60,23 @@ export function checkAmapSettings(input: AmapSettingsInput): AmapSettingsProblem
   for (const field of ["primary", "secondary", "tertiary"] as const) {
     if (!isHexColor(input.colors[field])) problems.push({ field, problem: "color" });
   }
+  return problems;
+}
+
+/**
+ * Contrôle des paramètres envoyés : chacun doit être un entier dans ses bornes. Seuls les
+ * paramètres présents sont contrôlés, car une page n'en envoie que quelques-uns (ceux de son
+ * thème) ; les autres gardent leur valeur.
+ *
+ * @example checkAmapParameters({ orderReminderDays: 15 }) // [{ field: "orderReminderDays", problem: "range" }]
+ */
+export function checkAmapParameters(
+  parameters: Partial<Record<AmapParameter, number>>,
+): AmapParameterProblem[] {
+  const problems: AmapParameterProblem[] = [];
   for (const field of Object.keys(AMAP_PARAMETER_BOUNDS) as AmapParameter[]) {
-    const value = input.parameters[field];
+    if (!(field in parameters)) continue;
+    const value = parameters[field]!;
     const { min, max } = AMAP_PARAMETER_BOUNDS[field];
     if (!Number.isInteger(value) || value < min || value > max) {
       problems.push({ field, problem: "range" });

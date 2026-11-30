@@ -8,8 +8,10 @@ import {
   saveAmapLogo,
   saveBannerImage,
   type SaveBannerImageResult,
+  saveAmapParameters,
   saveAmapSettings,
   type SaveLogoResult,
+  type SaveParametersResult,
   type SaveSettingsResult,
 } from "./amap-settings";
 import { runAmapAction } from "./amap-action";
@@ -22,7 +24,7 @@ import { deleteStoredImage } from "./producer-photos";
 type Forbidden = { status: "forbidden" };
 const settingsPath = (amap: string) => `/${amap}/admin/reglages`;
 
-/** Enregistre le nom, le thème, l'email de contact et les paramètres. */
+/** Enregistre le nom, le thème et l'email de contact. */
 export async function saveAmapSettingsAction(
   amap: string,
   input: Record<string, unknown>,
@@ -32,6 +34,24 @@ export async function saveAmapSettingsAction(
   );
   if ("status" in outcome) return outcome;
   if (outcome.result.status === "saved") revalidatePath(`/${amap}`, "layout");
+  return outcome.result;
+}
+
+/**
+ * Enregistre quelques paramètres de l'AMAP, depuis la page de leur thème (ADR 0051). Après la
+ * deuxième vérification, retour à l'accueil de l'espace admin : une adresse de retour venue du
+ * navigateur ne doit pas décider d'une redirection.
+ */
+export async function saveAmapParametersAction(
+  amap: string,
+  input: Record<string, unknown>,
+): Promise<SaveParametersResult | Forbidden> {
+  const outcome = await runAmapAction(amap, `/${amap}/admin`, (tx, ctx) =>
+    saveAmapParameters(tx, ctx, input),
+  );
+  if ("status" in outcome) return outcome;
+  // Les paramètres servent à plusieurs écrans (tâches, planning, adhésions) : on relit l'espace.
+  if (outcome.result.status === "saved") revalidatePath(`/${amap}/admin`, "layout");
   return outcome.result;
 }
 

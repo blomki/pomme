@@ -5,10 +5,12 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { withAmapContext, type AmapContext } from "@/db/context";
 import { amap, auditLog } from "@/db/schema";
 import {
+  getAmapParameters,
   getAmapSettings,
   removeAmapLogo,
   removeBannerImage,
   saveAmapLogo,
+  saveAmapParameters,
   saveAmapSettings,
   saveBannerImage,
 } from "@/server/amap-settings";
@@ -47,10 +49,6 @@ const settingsInput = (over: Record<string, unknown> = {}) => ({
   tertiary: "#2e8b7a",
   headingFont: "Pattaya",
   contactEmail: "Contact@Example.org",
-  volunteersPerDistribution: "4",
-  experiencedThreshold: 5,
-  membershipExpiryAlertDays: 45,
-  orderReminderDays: 3,
   ...over,
 });
 
@@ -89,15 +87,16 @@ describe("Réglages de l'AMAP (A4)", () => {
       slug: "amap-a",
       logoUrl: null,
       headingFont: "Carlito",
-      parameters: {
-        volunteersPerDistribution: 3,
-        experiencedThreshold: 6,
-        membershipExpiryAlertDays: 30,
-      },
+    });
+    expect(await run(as(admin.id), (tx, c) => getAmapParameters(tx, c))).toEqual({
+      volunteersPerDistribution: 3,
+      experiencedThreshold: 6,
+      membershipExpiryAlertDays: 30,
+      orderReminderDays: 2,
     });
   });
 
-  it("l'admin enregistre nom, thème, contact et paramètres, journalisés (accès autorisé)", async () => {
+  it("l'admin enregistre nom, thème et contact, journalisés (accès autorisé)", async () => {
     expect(await run(as(admin.id), (tx, c) => saveAmapSettings(tx, c, settingsInput()))).toEqual({
       status: "saved",
     });
@@ -111,11 +110,6 @@ describe("Réglages de l'AMAP (A4)", () => {
         secondary: "#7a5c99",
         tertiary: "#2e8b7a",
         headingFont: "Pattaya",
-      },
-      settings: {
-        volunteersPerDistribution: 4,
-        experiencedThreshold: 5,
-        membershipExpiryAlertDays: 45,
       },
     });
     const journal = await db.owner
@@ -134,16 +128,7 @@ describe("Réglages de l'AMAP (A4)", () => {
   it("refuse des réglages non valables, sans rien enregistrer", async () => {
     expect(
       await run(as(admin.id), (tx, c) =>
-        saveAmapSettings(
-          tx,
-          c,
-          settingsInput({
-            name: "",
-            primary: "bleu",
-            volunteersPerDistribution: 0,
-            contactEmail: "x",
-          }),
-        ),
+        saveAmapSettings(tx, c, settingsInput({ name: "", primary: "bleu", contactEmail: "x" })),
       ),
     ).toEqual({
       status: "invalid",
@@ -151,18 +136,13 @@ describe("Réglages de l'AMAP (A4)", () => {
     });
     expect(
       await run(as(admin.id), (tx, c) =>
-        saveAmapSettings(
-          tx,
-          c,
-          settingsInput({ name: "", primary: "bleu", volunteersPerDistribution: 0 }),
-        ),
+        saveAmapSettings(tx, c, settingsInput({ name: "", primary: "bleu" })),
       ),
     ).toEqual({
       status: "invalid",
       problems: [
         { field: "name", problem: "required" },
         { field: "primary", problem: "color" },
-        { field: "volunteersPerDistribution", problem: "range" },
       ],
     });
     const [row] = await db.owner
@@ -170,6 +150,74 @@ describe("Réglages de l'AMAP (A4)", () => {
       .from(amap)
       .where(eq(amap.id, amapA.id));
     expect(row?.name).toBe("AMAP de Cambremer");
+  });
+
+  it("l'admin enregistre quelques paramètres sans toucher aux autres, journalisés (accès autorisé, ADR 0051)", async () => {
+    expect(
+      await run(as(admin.id), (tx, c) =>
+        saveAmapParameters(tx, c, { volunteersPerDistribution: "4", experiencedThreshold: 5 }),
+      ),
+    ).toEqual({ status: "saved" });
+    expect(
+      await run(as(admin.id), (tx, c) => saveAmapParameters(tx, c, { orderReminderDays: 0 })),
+    ).toEqual({ status: "saved" });
+    expect(await run(as(admin.id), (tx, c) => getAmapParameters(tx, c))).toEqual({
+      volunteersPerDistribution: 4,
+      experiencedThreshold: 5,
+      membershipExpiryAlertDays: 30,
+      orderReminderDays: 0,
+    });
+    // Le nom et le thème enregistrés plus haut sont intacts.
+    const [row] = await db.owner.select().from(amap).where(eq(amap.id, amapA.id));
+    expect(row).toMatchObject({ name: "AMAP de Cambremer", theme: { headingFont: "Pattaya" } });
+    const journal = await db.owner
+      .select()
+      .from(auditLog)
+      .where(and(eq(auditLog.amapId, amapA.id), eq(auditLog.action, "update_parameters")));
+    expect(journal).toEqual([
+      expect.objectContaining({
+        actorUserId: admin.id,
+        before: { volunteersPerDistribution: 3, experiencedThreshold: 6 },
+        after: { volunteersPerDistribution: 4, experiencedThreshold: 5 },
+      }),
+      expect.objectContaining({
+        before: { orderReminderDays: 2 },
+        after: { orderReminderDays: 0 },
+      }),
+    ]);
+  });
+
+  it("refuse des paramètres hors bornes, vides, inconnus ou absents, sans rien enregistrer", async () => {
+    const save = (input: unknown) => run(as(admin.id), (tx, c) => saveAmapParameters(tx, c, input));
+    expect(await save({ volunteersPerDistribution: 0, orderReminderDays: "" })).toEqual({
+      status: "invalid",
+      problems: [
+        { field: "volunteersPerDistribution", problem: "range" },
+        { field: "orderReminderDays", problem: "range" },
+      ],
+    });
+    expect(await save({ name: "Piratée" })).toEqual({ status: "invalid", problems: [] });
+    expect(await save({})).toEqual({ status: "invalid", problems: [] });
+    expect(await save(null)).toEqual({ status: "invalid", problems: [] });
+    expect((await run(as(admin.id), (tx, c) => getAmapParameters(tx, c))).orderReminderDays).toBe(
+      0,
+    );
+  });
+
+  it("paramètres : refusés au référent, à l'admin sans deuxième vérification et à l'admin d'une autre AMAP (accès refusé)", async () => {
+    const input = { orderReminderDays: 3 };
+    await expect(run(as(referent.id), (tx, c) => saveAmapParameters(tx, c, input))).rejects.toThrow(
+      ForbiddenError,
+    );
+    await expect(run(as(referent.id), (tx, c) => getAmapParameters(tx, c))).rejects.toThrow(
+      ForbiddenError,
+    );
+    await expect(
+      run(as(admin.id, false), (tx, c) => saveAmapParameters(tx, c, input)),
+    ).rejects.toThrow(SecondFactorRequiredError);
+    await expect(
+      run(as(admin.id, true, amapB.id), (tx, c) => saveAmapParameters(tx, c, input)),
+    ).rejects.toThrow(ForbiddenError);
   });
 
   it("le logo est ré-encodé, stocké, remplacé puis retiré, journalisé", async () => {

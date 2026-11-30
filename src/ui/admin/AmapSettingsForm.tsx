@@ -3,18 +3,15 @@
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import MuiLink from "@mui/material/Link";
 import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
-import { AMAP_PARAMETER_BOUNDS, type AmapParameter } from "@/domain/amap-settings";
 import {
   removeAmapLogoAction,
   saveAmapLogoAction,
@@ -30,24 +27,20 @@ import { HEADING_FONTS, type HeadingFont } from "../theme/key-colors";
 import { BannerImagesSection } from "./BannerImagesSection";
 
 const COLORS = ["primary", "secondary", "tertiary"] as const;
-const PARAMETERS = Object.keys(AMAP_PARAMETER_BOUNDS) as AmapParameter[];
 
 /**
  * « Réglages de l'AMAP » (story A4) : nom affiché (l'adresse ne change pas ici), logo, couleurs
- * clés et police des titres avec aperçu clair et sombre, email de contact, paramètres. Le lieu et
- * les horaires de distribution se règlent depuis le planning.
+ * clés et police des titres avec aperçu clair et sombre, email de contact. Les paramètres se
+ * règlent sur la page de leur thème (ADR 0051), le lieu et les horaires depuis le planning.
  */
 export function AmapSettingsForm({
   amapSlug,
   settings,
   storageEnabled,
-  weekdayLabel,
 }: {
   amapSlug: string;
   settings: AmapSettingsView;
   storageEnabled: boolean;
-  /** Jour habituel en toutes lettres (« jeudi »), ou null. */
-  weekdayLabel: string | null;
 }) {
   const t = useTranslations("Admin.settings");
   const tp = useTranslations("Platform");
@@ -58,7 +51,6 @@ export function AmapSettingsForm({
     ...settings.colors,
     headingFont: settings.headingFont as HeadingFont,
     contactEmail: settings.contactEmail,
-    ...Object.fromEntries(PARAMETERS.map((p) => [p, String(settings.parameters[p])])),
   } as Record<string, string>);
   const [problems, setProblems] = useState<SaveSettingsProblem[]>([]);
   const [summary, setSummary] = useState<string | null>(null);
@@ -219,32 +211,6 @@ export function AmapSettingsForm({
             </>,
           )}
 
-          {card(
-            "parametres",
-            t("parameters"),
-            <>
-              {PARAMETERS.map((p) => (
-                <TextField
-                  key={p}
-                  {...field(p)}
-                  type="number"
-                  label={t(`parameter.${p}`)}
-                  required
-                  helperText={
-                    problemOf(p) ? t("range", AMAP_PARAMETER_BOUNDS[p]) : t(`parameterHelp.${p}`)
-                  }
-                  slotProps={{
-                    htmlInput: {
-                      min: AMAP_PARAMETER_BOUNDS[p].min,
-                      max: AMAP_PARAMETER_BOUNDS[p].max,
-                    },
-                  }}
-                  sx={{ maxWidth: 360 }}
-                />
-              ))}
-            </>,
-          )}
-
           <Box>
             <Button type="submit" variant="contained" disabled={pending}>
               {t("save")}
@@ -252,28 +218,6 @@ export function AmapSettingsForm({
           </Box>
         </Stack>
       </Box>
-
-      {card(
-        "distribution",
-        t("distribution"),
-        <>
-          <Typography>
-            {settings.distribution.place ?? t("noPlace")}
-            {weekdayLabel && settings.distribution.startTime && settings.distribution.endTime
-              ? ` · ${t("schedule", {
-                  day: weekdayLabel,
-                  start: settings.distribution.startTime,
-                  end: settings.distribution.endTime,
-                })}`
-              : ""}
-          </Typography>
-          <Box>
-            <MuiLink component={Link} href={`/${amapSlug}/admin/planning`}>
-              {t("distributionLink")}
-            </MuiLink>
-          </Box>
-        </>,
-      )}
     </Stack>
   );
 }
