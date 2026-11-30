@@ -28,7 +28,7 @@ export async function saveMembershipAction(
     note: string;
   },
 ): Promise<SaveMembershipResult | Forbidden> {
-  const path = `/${amap}/admin/foyers/${input.householdId}`;
+  const path = `/${amap}/admin/foyers/${input.householdId}?onglet=adhesion`;
   const outcome = await runAmapAction(amap, path, (tx, ctx) => saveMembership(tx, ctx, input));
   if ("status" in outcome) return outcome;
   refresh(amap, input.householdId);
@@ -40,7 +40,7 @@ export async function archiveMembershipAction(
   amap: string,
   input: { householdId: string; id: string },
 ): Promise<{ status: "archived" | "not_found" } | Forbidden> {
-  const path = `/${amap}/admin/foyers/${input.householdId}`;
+  const path = `/${amap}/admin/foyers/${input.householdId}?onglet=adhesion`;
   const outcome = await runAmapAction(amap, path, (tx, ctx) =>
     archiveMembership(tx, ctx, { id: input.id }),
   );
