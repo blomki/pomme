@@ -171,6 +171,18 @@ test.describe("commande du mois (téléphone)", () => {
     await page.goBack();
     await card.getByRole("link", { name: "Modifier ma commande" }).click();
     await expect(page.getByRole("heading", { level: 1, name: /^Commande de / })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Commande" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+
+    // Barre du bas (fiche #145) : « Commande » au clavier depuis l'accueil.
+    await page.goto("/hommesdeterre/famille");
+    await nav.getByRole("link", { name: "Commande" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/hommesdeterre\/famille\/commande$/);
+    await expect(page.getByRole("heading", { level: 1, name: /^Commande de / })).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
   });
 
   test("l'accueil rappelle une adhésion qui n'est plus en cours (D6)", async ({
@@ -195,6 +207,12 @@ test.describe("commande du mois (téléphone)", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Liste des chèques" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Voir le récapitulatif" })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
+    // Signaler un problème depuis les chèques (fiche #145).
+    await page.getByRole("main").getByRole("link", { name: "Signaler un problème" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Signaler un problème" }),
+    ).toBeVisible();
   });
 
   test("une famille signale au clavier un produit abîmé, et suit son signalement (F5)", async ({
