@@ -54,6 +54,29 @@ test.describe("Mes disponibilités (téléphone)", () => {
   });
 });
 
+test.describe("Mes permanences (téléphone)", () => {
+  test.skip(({ browserName }) => browserName !== "webkit", "écran de téléphone");
+
+  test("un amapien retrouve ses permanences au clavier depuis l'accueil (#146)", async ({
+    page,
+    request,
+  }) => {
+    await signInByEmail(page, request, FAMILY);
+    await page.goto("/hommesdeterre/famille");
+    // Jeu de données : planning du trimestre en cours envoyé ; la carte montre la prochaine
+    // permanence de la personne, ou qu'il n'y en a pas.
+    const card = page.getByRole("region", {
+      name: /^(Aucune permanence prévue pour vous|\S+ \d+ \S+)$/,
+    });
+    await expect(card.getByText("Ma prochaine permanence")).toBeVisible();
+    await card.getByRole("link", { name: "Mes permanences" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/hommesdeterre\/famille\/permanences$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Mes permanences" })).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
+  });
+});
+
 test.describe("Disponibilités du trimestre (ordinateur)", () => {
   test.skip(({ browserName }) => browserName !== "chromium", "écran d'ordinateur");
 

@@ -344,6 +344,13 @@
       "when": 1795817106602,
       "tag": "0048_membres-deuxieme-verification",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796063437396,
+      "tag": "0049_coequipiers-permanence",
+      "breakpoints": true
     }
   ]
 }
