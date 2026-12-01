@@ -213,6 +213,60 @@ test.describe("Planning des permanences (ordinateur)", () => {
   });
 });
 
+test.describe("Éditeur sans les indisponibles (ordinateur)", () => {
+  test.skip(({ browserName }) => browserName !== "chromium", "écran d'ordinateur");
+
+  test("la liste d'une place ne propose pas une personne indisponible ce jour-là (#161)", async ({
+    page,
+    request,
+    browser,
+  }) => {
+    // Sasha (amapien.demo) se déclare indisponible à la première distribution du trimestre
+    // seulement, sur téléphone.
+    const phone = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await signInByEmail(phone, request, FAMILY);
+    await phone.goto("/hommesdeterre/famille/disponibilites");
+    // Page prête : soit la réponse est à envoyer, soit elle est déjà enregistrée (« Modifier »).
+    const action = phone.getByRole("button", { name: /^(Modifier|Envoyer|Enregistrer)/ });
+    await expect(action).toBeVisible();
+    if ((await action.textContent()) === "Modifier") await action.click();
+    const switches = phone.getByRole("switch");
+    const total = await switches.count();
+    for (let i = 0; i < total; i++) {
+      if ((await switches.nth(i).isChecked()) === (i === 0)) await switches.nth(i).click();
+    }
+    await phone.getByRole("button", { name: /^(Envoyer|Enregistrer)/ }).click();
+    await expect(phone.getByRole("status").getByText(/^Réponse enregistrée\./)).toBeVisible();
+    await phone.close();
+
+    await signInWithSecondFactor(page, request, ADMIN_DEMO);
+    await page.goto("/hommesdeterre/admin/permanences/editeur?trimestre=prochain");
+    const generate = page.getByRole("button", { name: /^(Générer le planning|Regénérer)$/ });
+    if (await generate.isVisible()) {
+      await generate.click();
+      await expect(page.getByText("Planning généré.")).toBeVisible();
+    }
+    const rows = page.getByRole("table", { name: /^Bénévoles de / }).getByRole("row");
+    const sasha = /^Sasha Démo \(/;
+    /** Pour chaque liste de la ligne : Sasha est-elle proposée, et est-elle la personne placée ? */
+    const lists = async (row: number) => {
+      const selects = rows.nth(row).getByRole("combobox");
+      const result = [];
+      for (let i = 0; i < (await selects.count()); i++) {
+        const select = selects.nth(i);
+        const options = await select.locator("option").allTextContents();
+        const chosen = (await select.locator("option:checked").textContent()) ?? "";
+        result.push({ offered: options.some((o) => sasha.test(o)), placed: sasha.test(chosen) });
+      }
+      return result;
+    };
+    // Première distribution : Sasha n'est proposée nulle part, sauf là où elle était déjà placée.
+    for (const list of await lists(1)) expect(list.offered).toBe(list.placed);
+    // Deuxième distribution : Sasha est disponible, donc proposée.
+    expect((await lists(2)).every((list) => list.offered)).toBe(true);
+  });
+});
+
 test.describe("Calendrier du mois (ordinateur)", () => {
   test.skip(({ browserName }) => browserName !== "chromium", "écran d'ordinateur");
 

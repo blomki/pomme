@@ -8,6 +8,7 @@ import {
   loadSpread,
   quarterDutyCounts,
   type PlanningPerson,
+  slotCandidates,
 } from "./duty-planning";
 
 const person = (
@@ -191,6 +192,28 @@ describe("quarterDutyCounts", () => {
     expect([...counts.entries()].sort()).toEqual([
       ["a", 2],
       ["b", 1],
+    ]);
+  });
+});
+
+describe("slotCandidates (#161)", () => {
+  const people = [
+    { userId: "alix", unavailable: ["d1"] },
+    { userId: "bea", unavailable: [] },
+    { userId: "cyril", unavailable: ["d2"] },
+  ];
+
+  it("ne propose pas les personnes indisponibles ce jour-là", () => {
+    expect(slotCandidates(people, "d1", null).map((p) => p.userId)).toEqual(["bea", "cyril"]);
+    expect(slotCandidates(people, "d2", null).map((p) => p.userId)).toEqual(["alix", "bea"]);
+    expect(slotCandidates(people, "d3", null)).toHaveLength(3);
+  });
+
+  it("garde la personne déjà placée, même indisponible", () => {
+    expect(slotCandidates(people, "d1", "alix").map((p) => p.userId)).toEqual([
+      "alix",
+      "bea",
+      "cyril",
     ]);
   });
 });
