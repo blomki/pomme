@@ -19,6 +19,8 @@ import type { FollowUpTaskView } from "@/server/admin-tasks";
 import type { BlockingTask } from "@/server/producers";
 
 import { useSnackbar } from "../feedback/SnackbarProvider";
+
+import { monthsLabel } from "./MissingMonthsAlert";
 import { m3 } from "../theme/create-theme";
 import { visuallyHidden } from "../visually-hidden";
 
@@ -99,15 +101,17 @@ export function DashboardTasks({
   const admin = `/${amapSlug}/admin`;
 
   const blockingText = (task: BlockingTask) =>
-    task.kind === "open_reports"
-      ? t("openReports", { count: task.count })
-      : task.kind === "producer_without_referent"
-        ? t("producerWithoutReferent", { name: task.name })
-        : t("catalogNotPublished", {
-            name: task.name,
-            month: day(`${task.month}-01`, "MMMM"),
-            opensOn: day(task.opensOn, "d MMMM"),
-          });
+    task.kind === "quarter_without_distributions"
+      ? t("quarterWithoutDistributions", { months: monthsLabel(task.months) })
+      : task.kind === "open_reports"
+        ? t("openReports", { count: task.count })
+        : task.kind === "producer_without_referent"
+          ? t("producerWithoutReferent", { name: task.name })
+          : t("catalogNotPublished", {
+              name: task.name,
+              month: day(`${task.month}-01`, "MMMM"),
+              opensOn: day(task.opensOn, "d MMMM"),
+            });
 
   const followUpText = (task: FollowUpTaskView) => {
     switch (task.kind) {
@@ -171,20 +175,30 @@ export function DashboardTasks({
         >
           {blocking.map((task) => (
             <TaskRow
-              key={`${task.kind}-${task.kind === "open_reports" ? "" : `${task.amapProducerId}`}`}
+              key={`${task.kind}-${
+                task.kind === "open_reports"
+                  ? ""
+                  : task.kind === "quarter_without_distributions"
+                    ? task.quarterStart
+                    : task.amapProducerId
+              }`}
               level="blocking"
               text={blockingText(task)}
               href={
                 task.kind === "open_reports"
                   ? `${admin}/signalements`
-                  : `${admin}/producteurs/${task.amapProducerId}`
+                  : task.kind === "quarter_without_distributions"
+                    ? `${admin}/permanences`
+                    : `${admin}/producteurs/${task.amapProducerId}`
               }
               link={
-                task.kind === "open_reports"
-                  ? t("treatReports")
-                  : task.kind === "producer_without_referent"
-                    ? t("assignReferent", { name: task.name })
-                    : t("contactReferent", { name: task.name })
+                task.kind === "quarter_without_distributions"
+                  ? t("seeDuties")
+                  : task.kind === "open_reports"
+                    ? t("treatReports")
+                    : task.kind === "producer_without_referent"
+                      ? t("assignReferent", { name: task.name })
+                      : t("contactReferent", { name: task.name })
               }
               action={
                 <Typography variant="bodySmall" color="text.secondary">

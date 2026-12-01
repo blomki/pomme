@@ -24,6 +24,7 @@ import { emailSchema } from "./auth/request-magic-link";
 import { requireRole } from "./auth/require-role";
 import { writeAuditLog } from "./audit";
 import { unpublishedCatalogTasks, type UnpublishedCatalogTask } from "./catalogs";
+import { quarterGapTasks } from "./duty-plans";
 import { foreignKeyViolation, uniqueViolation } from "./db-errors";
 import { countOpenReports } from "./reports";
 
@@ -183,7 +184,9 @@ export type BlockingTask =
   | { kind: "producer_without_referent"; amapProducerId: string; name: string }
   | UnpublishedCatalogTask
   // Signalements pas encore traités (story F5) : un seul rappel, avec leur nombre.
-  | { kind: "open_reports"; count: number };
+  | { kind: "open_reports"; count: number }
+  // Mois du prochain trimestre sans distribution pendant la période de réponse (fiche #158).
+  | { kind: "quarter_without_distributions"; quarterStart: string; months: string[] };
 
 /**
  * Tâches « Bloquant » du tableau de bord : producteurs sans référent, puis catalogues pas
@@ -207,6 +210,7 @@ export async function blockingTasks(
     ...withoutReferent,
     ...(await unpublishedCatalogTasks(tx, now)),
     ...(openReports > 0 ? [{ kind: "open_reports" as const, count: openReports }] : []),
+    ...(await quarterGapTasks(tx, now)),
   ];
 }
 
