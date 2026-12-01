@@ -185,6 +185,27 @@ test.describe("commande du mois (téléphone)", () => {
     await expectNoSeriousA11yViolations(page);
   });
 
+  test("l'accueil ne défile pas en largeur, sur téléphone comme sur ordinateur (#141)", async ({
+    page,
+    request,
+  }) => {
+    await signInByEmail(page, request, EXPIRED);
+    for (const width of [375, 768, 1280, 1920]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/hommesdeterre/famille");
+      await expect(page.getByText(/^Votre adhésion n'est pas en cours/)).toBeVisible();
+      const { scrollWidth, innerWidth } = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      }));
+      expect(scrollWidth, `largeur ${width}`).toBeLessThanOrEqual(innerWidth);
+      // Colonne centrale centrée et bornée.
+      const main = (await page.getByRole("main").boundingBox())!;
+      expect(main.width).toBeLessThanOrEqual(640);
+      expect(Math.abs(main.x + main.width / 2 - width / 2)).toBeLessThanOrEqual(1);
+    }
+  });
+
   test("l'accueil rappelle une adhésion qui n'est plus en cours (D6)", async ({
     page,
     request,
