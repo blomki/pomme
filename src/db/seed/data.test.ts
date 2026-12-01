@@ -305,6 +305,30 @@ describe("assertSeedAllowed", () => {
     expect(() =>
       assertSeedAllowed("postgres://u:p@localhost/pomme", { NODE_ENV: "production" }),
     ).toThrow();
+    // L'application de production, quel que soit le reste (#157).
+    expect(() =>
+      assertSeedAllowed("postgres://u:p@db.example.com/pomme", {
+        POMME_ENVIRONMENT: "production",
+        SEED_ALLOW_REMOTE: "1",
+        SEED_EMAIL_ALIAS: "boite@exemple.test",
+      }),
+    ).toThrow(/production/);
+    expect(() =>
+      assertSeedAllowed("postgres://u:p@localhost/pomme", { POMME_ENVIRONMENT: "production" }),
+    ).toThrow();
+  });
+
+  it("accepte la pré-production, base distante comprise si on le demande (#157)", () => {
+    const preprod = { NODE_ENV: "production", POMME_ENVIRONMENT: "preprod" };
+    expect(() => assertSeedAllowed("postgres://u:p@db.example.com/pomme", preprod)).toThrow(
+      /Base distante/,
+    );
+    expect(() =>
+      assertSeedAllowed("postgres://u:p@db.example.com/pomme", {
+        ...preprod,
+        SEED_ALLOW_REMOTE: "1",
+      }),
+    ).not.toThrow();
   });
 
   it("donne une adhésion à la plupart des foyers, et quelques foyers dans chaque autre état", () => {

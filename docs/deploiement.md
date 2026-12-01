@@ -31,6 +31,8 @@ DEV), et active l'option « dump all » pour que les rôles survivent à une mig
 | Variable                         | Valeur                                                                             |
 | -------------------------------- | ---------------------------------------------------------------------------------- |
 | `NODE_ENV`                       | `production`                                                                       |
+| `POMME_ENVIRONMENT`              | `preprod` ou `production` : protège la production du jeu de données (fiche #157)   |
+| `SEED_EMAIL_ALIAS`               | pré-production seulement : boîte de test des comptes fictifs (voir plus bas)       |
 | `CC_NODE_DEV_DEPENDENCIES`       | `install` (le build et les scripts de base en ont besoin)                          |
 | `CC_POST_BUILD_HOOK`             | `pnpm build`                                                                       |
 | `CC_PRE_RUN_HOOK`                | `bash clevercloud/pre-run.sh` (rôles, migrations, bucket des fichiers)             |
@@ -50,6 +52,28 @@ DEV), et active l'option « dump all » pour que les rôles survivent à une mig
 
 Mots de passe : `openssl rand -hex 24` (sans caractère spécial, rien à encoder dans
 l'adresse). Ne jamais définir `CAPTCHA_DISABLED` ni `POMME_DEMO_PAGES` sur ces applications.
+
+## Recharger les données fictives de la pré-production
+
+En pré-production, les emails partent pour de vrai (Brevo). Pour qu'ils arrivent quelque part,
+`SEED_EMAIL_ALIAS` (variable de l'application **pomme-preprod** seulement) donne une boîte de
+test : au chargement, chaque adresse fictive `xxx.yyy@example.org` devient
+`<partie locale de la boîte>+xxx-yyy@<domaine de la boîte>`. Par exemple, avec une boîte
+`boite@exemple.test`, `admin.demo@example.org` devient `boite+admin-demo@exemple.test` : on se
+connecte à la pré-production avec cette adresse, et le lien arrive dans la boîte de test.
+
+Le chargement **efface toutes les données** de la pré-production. Il se lance depuis l'instance
+de l'application (elle a déjà les bonnes variables, dont `BETTER_AUTH_SECRET`, qui chiffre la
+clé de l'application d'authentification des comptes de démonstration) :
+
+1. `clever ssh --app app_fca2a27f-93b6-46f9-ade4-f2ca84ab060c` (CLI Clever Cloud connectée).
+2. Aller dans le dossier de l'application (celui qui contient `package.json`).
+3. `SEED_ALLOW_REMOTE=1 pnpm db:seed`
+
+Garde-fous : le chargement refuse de tourner si `POMME_ENVIRONMENT` vaut `production`, ou si
+`NODE_ENV` vaut `production` sans `POMME_ENVIRONMENT=preprod` ; la base étant distante,
+`SEED_ALLOW_REMOTE=1` est demandé à chaque fois (jamais réglé en permanence). **Régler
+`POMME_ENVIRONMENT=production` sur pomme-prod et `POMME_ENVIRONMENT=preprod` sur pomme-preprod.**
 
 ## Fichiers déposés (photos, logos)
 

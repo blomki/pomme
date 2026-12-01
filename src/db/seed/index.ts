@@ -42,14 +42,25 @@ import {
 import { uuidv7 } from "../uuid";
 
 import { buildSeedData, DEMO_BACKUP_CODES, DEMO_TOTP_SECRET } from "./data";
+import { aliasSeedEmails } from "./email-alias";
 
 /**
- * Refuse de charger le jeu de données ailleurs que sur un poste de développement :
- * le chargement commence par TOUT effacer.
+ * Refuse de charger le jeu de données ailleurs que sur un poste de développement ou sur la
+ * pré-production : le chargement commence par TOUT effacer.
+ *
+ * POMME_ENVIRONMENT dit quelle application on est (« production » ou « preprod », réglée chez
+ * Clever Cloud). NODE_ENV ne suffit pas : la pré-production tourne elle aussi en
+ * NODE_ENV=production (fiche #157). Refus par défaut : en NODE_ENV=production, seule une
+ * application qui se déclare « preprod » peut charger le jeu de données.
  */
 export function assertSeedAllowed(databaseUrl: string, env: Record<string, string | undefined>) {
-  if (env.NODE_ENV === "production") {
+  if (env.POMME_ENVIRONMENT === "production") {
     throw new Error("Chargement du jeu de données interdit en production.");
+  }
+  if (env.NODE_ENV === "production" && env.POMME_ENVIRONMENT !== "preprod") {
+    throw new Error(
+      "Chargement du jeu de données interdit en production (POMME_ENVIRONMENT=preprod requis).",
+    );
   }
   const host = new URL(databaseUrl).hostname;
   const isLocal = ["localhost", "127.0.0.1", "::1", "[::1]"].includes(host);
@@ -69,8 +80,13 @@ export function assertSeedAllowed(databaseUrl: string, env: Record<string, strin
  * `authSecret` (BETTER_AUTH_SECRET) : chiffre le secret de l'application d'authentification
  * des comptes de démonstration, comme le ferait Better Auth.
  */
-export async function seedDatabase(db: Database, authSecret: string) {
-  const data = buildSeedData();
+export async function seedDatabase(
+  db: Database,
+  authSecret: string,
+  options: { emailAlias?: string } = {},
+) {
+  // Pré-production : adresses fictives redirigées vers la boîte de test (fiche #157).
+  const data = aliasSeedEmails(buildSeedData(), options.emailAlias);
   const secret = await symmetricEncrypt({ key: authSecret, data: DEMO_TOTP_SECRET });
   const backupCodes = await symmetricEncrypt({
     key: authSecret,
