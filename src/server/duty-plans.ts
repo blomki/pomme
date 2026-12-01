@@ -100,17 +100,15 @@ export async function getMyAvailability(
   const phase = plan ? phaseOf(plan, now) : "upcoming";
   if (!plan || phase === "upcoming") return { status: "none" };
   const userId = ctx.userId!;
-  const [distributions, picked, [response]] = await Promise.all([
-    quarterDistributions(tx, plan.quarterStart),
-    tx
-      .select({ distributionId: unavailability.distributionId })
-      .from(unavailability)
-      .where(and(eq(unavailability.dutyPlanId, plan.id), eq(unavailability.userId, userId))),
-    tx
-      .select({ answeredAt: dutyResponse.answeredAt })
-      .from(dutyResponse)
-      .where(and(eq(dutyResponse.dutyPlanId, plan.id), eq(dutyResponse.userId, userId))),
-  ]);
+  const distributions = await quarterDistributions(tx, plan.quarterStart);
+  const picked = await tx
+    .select({ distributionId: unavailability.distributionId })
+    .from(unavailability)
+    .where(and(eq(unavailability.dutyPlanId, plan.id), eq(unavailability.userId, userId)));
+  const [response] = await tx
+    .select({ answeredAt: dutyResponse.answeredAt })
+    .from(dutyResponse)
+    .where(and(eq(dutyResponse.dutyPlanId, plan.id), eq(dutyResponse.userId, userId)));
   return {
     status: "ready",
     planId: plan.id,
@@ -241,10 +239,8 @@ export async function getDutyAdmin(
   await requireRole(tx, ctx, ["admin"]);
   const plan = await upcomingPlan(tx, now);
   const quarterStart = plan?.quarterStart ?? nextQuarterStart(parisDay(now));
-  const [distributions, people] = await Promise.all([
-    quarterDistributions(tx, quarterStart),
-    dutyPeople(tx),
-  ]);
+  const distributions = await quarterDistributions(tx, quarterStart);
+  const people = await dutyPeople(tx);
   if (!plan) {
     return {
       quarterStart,
@@ -255,15 +251,16 @@ export async function getDutyAdmin(
       rows: people.map((p) => ({ ...p, answeredOn: null, lastRemindedOn: null, dates: [] })),
     };
   }
-  const [responses, picked] = await Promise.all([
-    tx.select().from(dutyResponse).where(eq(dutyResponse.dutyPlanId, plan.id)),
-    tx
-      .select({ userId: unavailability.userId, date: distribution.date })
-      .from(unavailability)
-      .innerJoin(distribution, eq(distribution.id, unavailability.distributionId))
-      .where(eq(unavailability.dutyPlanId, plan.id))
-      .orderBy(asc(distribution.date)),
-  ]);
+  const responses = await tx
+    .select()
+    .from(dutyResponse)
+    .where(eq(dutyResponse.dutyPlanId, plan.id));
+  const picked = await tx
+    .select({ userId: unavailability.userId, date: distribution.date })
+    .from(unavailability)
+    .innerJoin(distribution, eq(distribution.id, unavailability.distributionId))
+    .where(eq(unavailability.dutyPlanId, plan.id))
+    .orderBy(asc(distribution.date));
   const day = (instant: Date | null) => (instant ? parisDay(instant) : null);
   return {
     quarterStart,
@@ -374,13 +371,11 @@ export async function planDutyReminders(
 
 /** Amapiens qui n'ont pas encore répondu pour ce planning. */
 export async function withoutAnswer(tx: Transaction, planId: string): Promise<DutyPerson[]> {
-  const [people, responses] = await Promise.all([
-    dutyPeople(tx),
-    tx
-      .select({ userId: dutyResponse.userId, answeredAt: dutyResponse.answeredAt })
-      .from(dutyResponse)
-      .where(eq(dutyResponse.dutyPlanId, planId)),
-  ]);
+  const people = await dutyPeople(tx);
+  const responses = await tx
+    .select({ userId: dutyResponse.userId, answeredAt: dutyResponse.answeredAt })
+    .from(dutyResponse)
+    .where(eq(dutyResponse.dutyPlanId, planId));
   const done = new Set(responses.filter((r) => r.answeredAt).map((r) => r.userId));
   return people.filter((p) => !done.has(p.userId));
 }

@@ -175,12 +175,15 @@ export async function getEmailComposer(
     .innerJoin(producer, eq(producer.id, amapProducer.producerId))
     .where(eq(amapProducer.active, true))
     .orderBy(asc(producer.name));
+  // Une requête après l'autre : une transaction n'a qu'une connexion (voir withAmapContext).
+  const withRecipients = [];
+  for (const p of producers) {
+    withRecipients.push({ ...p, recipients: await producerCustomers(tx, p.id, now) });
+  }
   return {
     amap: amapInfo,
     sender: process.env.EMAIL_FROM ?? "Pomme <ne-pas-repondre@example.org>",
-    producers: await Promise.all(
-      producers.map(async (p) => ({ ...p, recipients: await producerCustomers(tx, p.id, now) })),
-    ),
+    producers: withRecipients,
     members: await allMembers(tx, now),
     dateValues: await dateTagValues(tx, now),
     history: await listCampaigns(tx),

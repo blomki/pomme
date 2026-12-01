@@ -34,6 +34,11 @@ export type TrustedAccess = "closing_job" | "order_form_link";
  *
  * Toute lecture ou écriture de données d'une AMAP passe par cette fonction.
  *
+ * Dans `fn`, les requêtes se font l'une après l'autre (`await` à chaque fois), jamais en
+ * parallèle avec `Promise.all` : une transaction n'a qu'une connexion. pg 8 met les requêtes en
+ * file d'attente avec un avertissement (« Calling client.query() when the client is already
+ * executing a query is deprecated »), et pg 9 les refusera.
+ *
  * @example
  * await withAmapContext(getDatabase(), { amapId, userId }, async (tx, ctx) => {
  *   await requireRole(tx, ctx, ["admin"]);
