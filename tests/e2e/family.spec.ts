@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { expectNoSeriousA11yViolations } from "./helpers/accessibility";
 import { signInByEmail } from "./helpers/auth";
-import { inboxSnapshot, newMessage } from "./helpers/mailpit";
+import { inboxSnapshot } from "./helpers/mailpit";
 
 // Commande du mois de la famille (story D3), sur téléphone, avec le jeu de données
 // (pnpm db:seed) : commandes du mois prochain ouvertes dans la première AMAP, catalogues
@@ -123,12 +123,11 @@ test.describe("commande du mois (téléphone)", () => {
       page.getByRole("heading", { level: 1, name: "Commande enregistrée" }),
     ).toBeVisible();
     await expectNoSeriousA11yViolations(page);
-    // Un seul email récapitulatif par mois : seulement à la première validation sur cette base.
-    if (await page.getByText(/Un email récapitulatif vous a été envoyé\./).isVisible()) {
-      const email = await newMessage(request, FAMILY, before);
-      expect(email.Subject).toMatch(/votre commande de .* est enregistrée$/);
-      expect(email.Text).toContain("Chèvrerie des Hauts Prés");
-    }
+    // Plus d'email à la validation : le récapitulatif part à la clôture (fiche #166).
+    await expect(
+      page.getByText(/vous sera envoyé par email à la clôture des commandes\.$/),
+    ).toBeVisible();
+    expect(await inboxSnapshot(request, FAMILY)).toEqual(before);
   });
 
   test("sans adhésion en cours, la quantité saisie est refusée et revient à zéro (D3)", async ({

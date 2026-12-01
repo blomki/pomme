@@ -1341,6 +1341,15 @@ test.describe("administration (ordinateur)", () => {
       page.getByText(/^Commandes de .* clôturées : \d+ chèques attendus\.$/),
     ).toBeVisible();
     await expect(banner.getByText(/^Clôturées le /)).toBeVisible();
+    // Récapitulatifs de commande (fiche #166) : partis au passage suivant de la tâche horaire,
+    // une fois par membre des foyers qui ont commandé.
+    const jobs = execFileSync("pnpm", ["-s", "jobs:hourly"], { encoding: "utf8" });
+    const recap =
+      /Récapitulatifs \d{4}-\d{2}, AMAP \S+ : (\d+) envoyé\(s\), (\d+) déjà fait\(s\), 0 en échec\./.exec(
+        jobs,
+      );
+    expect(recap, jobs).not.toBeNull();
+    expect(Number(recap![1]) + Number(recap![2])).toBeGreaterThan(0);
     await expect(banner.getByRole("button", { name: "Relancer" })).toHaveCount(0);
 
     // Rouvrir jusqu'à un nouveau jour.

@@ -1,15 +1,6 @@
 "use server";
 
-import { getDatabase } from "@/db/client";
-import { withAmapContext } from "@/db/context";
-import { dedupeKey } from "@/domain/notifications";
-import { formatDate } from "@/i18n/dates";
-
-import { getAmapBySlug } from "./amap";
 import { runAmapAction } from "./amap-action";
-import { getCurrentSession } from "./auth/session";
-import { orderConfirmationEmail } from "./email/order-confirmation-email";
-import { sendNotification } from "./email/notify";
 import {
   planOrderConfirmation,
   setNothingThisMonth,
@@ -63,44 +54,19 @@ export async function setNothingThisMonthAction(
 }
 
 export type ConfirmResult =
-  { status: "confirmed"; emailed: boolean } | { status: "empty" } | OrderRefusal | Forbidden;
+  { status: "confirmed" } | { status: "empty" } | OrderRefusal | Forbidden;
 
 /**
- * « Valider ma commande » : aucun statut enregistré, la commande compte dès la première
- * quantité. Envoie l'email récapitulatif à la personne qui valide, une fois par mois (clé de
- * dédoublonnage) : une deuxième validation n'en renvoie pas.
+ * « Valider ma commande » : vérifie qu'il y a au moins une quantité. Aucun statut enregistré, et
+ * plus d'email : le récapitulatif part à la clôture des commandes (fiche #166, ADR 0053), quand
+ * les montants sont définitifs.
  */
 export async function confirmOrderAction(amap: string): Promise<ConfirmResult> {
-  const outcome = await runAmapAction(amap, orderPath(amap), async (tx, ctx) => ({
-    plan: await planOrderConfirmation(tx, ctx),
-    ctx,
-  }));
-  if ("status" in outcome) return outcome;
-  const { plan, ctx } = outcome.result;
-  if (plan.status !== "ready") return plan;
-
-  const amapRow = await getAmapBySlug(amap);
-  const session = await getCurrentSession();
-  if (!session || !ctx.userId) return { status: "confirmed", emailed: false };
-  const baseUrl = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
-  const result = await withAmapContext(getDatabase(), ctx, (tx) =>
-    sendNotification(tx, {
-      amapId: ctx.amapId,
-      userId: ctx.userId,
-      template: "order_confirmation",
-      dedupeKey: dedupeKey("order_confirmation", ctx.userId!, plan.periodId),
-      to: session.user.email,
-      content: orderConfirmationEmail({
-        amap: { name: amapRow?.name ?? "", theme: amapRow?.theme ?? null },
-        // Better Auth range le prénom dans « name » (colonne first_name, voir auth.ts).
-        firstName: session.user.name,
-        month: formatDate(`${plan.month}-01T12:00:00Z`, "MMMM"),
-        closesOn: formatDate(`${plan.closesOn}T12:00:00Z`, "EEEE d MMMM"),
-        producers: plan.producers,
-        totalCents: plan.totalCents,
-        orderUrl: new URL(`${orderPath(amap)}/recapitulatif`, baseUrl).toString(),
-      }),
-    }),
+  const outcome = await runAmapAction(amap, orderPath(amap), (tx, ctx) =>
+    planOrderConfirmation(tx, ctx),
   );
-  return { status: "confirmed", emailed: result.status === "sent" };
+  if ("status" in outcome) return outcome;
+  const plan = outcome.result;
+  if (plan.status !== "ready") return plan;
+  return { status: "confirmed" };
 }
