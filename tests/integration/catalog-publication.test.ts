@@ -18,7 +18,6 @@ import { uuidv7 } from "@/db/uuid";
 import { periodInstants } from "@/domain/order-periods";
 import { ForbiddenError } from "@/server/auth/errors";
 import {
-  copyPreviousCatalog,
   getCatalogDraft,
   publishCatalog,
   saveCatalogDraft,
@@ -40,6 +39,8 @@ describe("Préparer et publier le catalogue du mois (C3)", () => {
   let farm: { producerId: string; amapProducerId: string };
   let dairy: { producerId: string; amapProducerId: string };
   const december: string[] = [];
+  const november: string[] = [];
+  let honeyId = "";
 
   const as = (userId: string, amapId: string): AmapContext => ({
     amapId,
@@ -86,24 +87,43 @@ describe("Préparer et publier le catalogue du mois (C3)", () => {
         .values({ id, amapId: amapA.id, date, startTime: "18:00", endTime: "19:30" });
     }
 
-    // Catalogue de novembre : miel à 9 €, cire à 4 € (retirée de ce catalogue).
-    const november = uuidv7();
-    await db.owner
-      .insert(catalog)
-      .values({ id: november, amapId: amapA.id, producerId: farm.producerId, month: "2026-11-01" });
+    for (const date of ["2026-11-05", "2026-11-12"]) {
+      const id = uuidv7();
+      november.push(id);
+      await db.owner
+        .insert(distribution)
+        .values({ id, amapId: amapA.id, date, startTime: "18:00", endTime: "19:30" });
+    }
+
+    // Catalogue de novembre : miel à 9 €, disponible la 2ᵉ semaine ; cire à 4 € (retirée).
+    const novemberCatalog = uuidv7();
+    await db.owner.insert(catalog).values({
+      id: novemberCatalog,
+      amapId: amapA.id,
+      producerId: farm.producerId,
+      month: "2026-11-01",
+    });
     for (const [name, priceCents, removed] of [
       ["Miel, pot de 500 g", 900, false],
       ["Cire, bloc", 400, true],
     ] as const) {
       const productId = uuidv7();
+      const itemId = uuidv7();
       await db.owner.insert(product).values({ id: productId, producerId: farm.producerId, name });
       await db.owner.insert(catalogItem).values({
+        id: itemId,
         amapId: amapA.id,
-        catalogId: november,
+        catalogId: novemberCatalog,
         productId,
         priceCents,
         removedAt: removed ? NOW : null,
       });
+      if (!removed) {
+        honeyId = productId;
+        await db.owner
+          .insert(catalogItemAvailability)
+          .values({ amapId: amapA.id, catalogItemId: itemId, distributionId: november[1]! });
+      }
     }
   }, 120_000);
 
@@ -111,42 +131,65 @@ describe("Préparer et publier le catalogue du mois (C3)", () => {
     await db?.stop();
   });
 
-  it("propose de reprendre le catalogue précédent, sans ses produits retirés", async () => {
+  it("propose d'office les produits du dernier catalogue, sans les retirés, et les semaines du mois précédent (#163)", async () => {
     expect(await draft("2026-12")).toMatchObject({
       status: null,
       readOnly: false,
-      previous: { month: "2026-11", products: 1 },
-      lines: [],
+      // Miel disponible la 2ᵉ semaine de novembre.
+      previous: { month: "2026-11", weeks: { [honeyId]: [1] } },
+      lines: [
+        {
+          itemId: null,
+          productId: honeyId,
+          name: "Miel, pot de 500 g",
+          priceCents: 900,
+          available: [],
+          removed: false,
+        },
+      ],
     });
-    // Rien à reprendre pour janvier : décembre n'a pas encore de catalogue.
-    expect((await draft("2027-01"))?.previous).toBeNull();
+    // Rien n'est enregistré tant qu'on n'enregistre pas.
+    const saved = await db.owner.select().from(catalog).where(eq(catalog.month, "2026-12-01"));
+    expect(saved).toEqual([]);
+    // Janvier : décembre n'a pas de catalogue, donc pas de semaines à reprendre ; les produits
+    // viennent toujours du dernier catalogue (novembre).
+    const january = await draft("2027-01");
+    expect(january?.previous).toBeNull();
+    expect(january?.lines.map((l) => l.name)).toEqual(["Miel, pot de 500 g"]);
   });
 
-  it("refuse de préparer le catalogue à l'admin", async () => {
+  it("refuse le catalogue à l'admin", async () => {
     await expect(
-      inA((tx, ctx) => copyPreviousCatalog(tx, ctx, target("2026-12"), NOW), admin.id),
+      inA((tx, ctx) => getCatalogDraft(tx, ctx, target("2026-12"), NOW), admin.id),
     ).rejects.toThrow(ForbiddenError);
   });
 
-  it("prépare le brouillon : produits et prix repris, semaines à cocher", async () => {
-    expect(await inA((tx, ctx) => copyPreviousCatalog(tx, ctx, target("2026-12"), NOW))).toEqual({
-      status: "copied",
-      products: 1,
-    });
-    const copied = await draft("2026-12");
-    expect(copied).toMatchObject({ status: "draft", previous: null });
-    expect(copied?.lines.map((l) => [l.name, l.priceCents, l.available])).toEqual([
-      ["Miel, pot de 500 g", 900, []],
+  it("enregistrer les produits proposés crée le catalogue et réutilise leurs fiches", async () => {
+    const lines = (await draft("2026-12"))!.lines;
+    expect(
+      await inA((tx, ctx) =>
+        saveCatalogDraft(
+          tx,
+          ctx,
+          {
+            ...target("2026-12"),
+            lines: lines.map((l) => ({ name: l.name, price: "9,00", available: [] })),
+          },
+          NOW,
+        ),
+      ),
+    ).toEqual({ status: "saved" });
+    const saved = await draft("2026-12");
+    expect(saved).toMatchObject({ status: "draft", previous: { month: "2026-11" } });
+    expect(saved?.lines.map((l) => [l.productId, l.priceCents, l.available])).toEqual([
+      [honeyId, 900, []],
     ]);
-    const [log] = await db.owner
+    // Aucune nouvelle fiche produit : miel et cire, comme avant.
+    const products = await db.owner
       .select()
-      .from(auditLog)
-      .where(eq(auditLog.action, "copy_previous"));
-    expect(log?.after).toMatchObject({ month: "2026-12", products: 1 });
-    // Une seule fois.
-    expect(await inA((tx, ctx) => copyPreviousCatalog(tx, ctx, target("2026-12"), NOW))).toEqual({
-      status: "exists",
-    });
+      .from(product)
+      .where(eq(product.producerId, farm.producerId));
+    expect(products).toHaveLength(2);
   });
 
   it("refuse de publier un produit disponible à aucune semaine", async () => {
@@ -275,6 +318,9 @@ describe("Préparer et publier le catalogue du mois (C3)", () => {
 
   it("garde les disponibilités d'un produit coché avant publication", async () => {
     const rows = await db.owner.select().from(catalogItemAvailability);
-    expect(rows.map((r) => r.distributionId)).toEqual([december[0]]);
+    // Décembre seulement (novembre a sa propre disponibilité, du jeu de départ).
+    expect(rows.map((r) => r.distributionId).filter((id) => december.includes(id))).toEqual([
+      december[0],
+    ]);
   });
 });

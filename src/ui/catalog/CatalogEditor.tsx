@@ -20,14 +20,10 @@ import Typography from "@mui/material/Typography";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 
-import { formatEuros, parsePriceCents, priceInput } from "@/domain/catalog";
+import { availabilityForWeeks, formatEuros, parsePriceCents, priceInput } from "@/domain/catalog";
 import { formatDate } from "@/i18n/dates";
 import type { CatalogDistribution, CatalogDraft, LineError } from "@/server/catalogs";
-import {
-  copyPreviousCatalogAction,
-  publishCatalogAction,
-  saveCatalogDraftAction,
-} from "@/server/catalogs-actions";
+import { publishCatalogAction, saveCatalogDraftAction } from "@/server/catalogs-actions";
 
 import { useSnackbar } from "../feedback/SnackbarProvider";
 import { visuallyHidden } from "../visually-hidden";
@@ -35,6 +31,8 @@ import { visuallyHidden } from "../visually-hidden";
 type Line = {
   key: string;
   itemId?: string;
+  /** Fiche produit, pour reprendre ses semaines du mois précédent (absente : nouveau produit). */
+  productId?: string;
   name: string;
   price: string;
   available: string[];
@@ -63,10 +61,13 @@ type LinesProps = {
  * Deux dispositions, mêmes règles : `table` pour le référent sur ordinateur (écran R6), `cards`
  * pour le producteur sur téléphone (écran P2, une carte par produit).
  *
- * Story C3 : « Préparer à partir de [mois précédent] » quand le mois n'a pas encore de
- * catalogue, « Publier pour [mois] » (enregistre puis publie), lecture seule pour un mois passé
+ * Story C3 : « Publier pour [mois] » (enregistre puis publie), lecture seule pour un mois passé
  * ou des commandes clôturées. Le parent remonte ce composant (`key`) quand le statut change,
  * pour repartir du catalogue enregistré.
+ *
+ * Fiche #163 : un mois sans catalogue affiche d'office les produits du dernier catalogue de
+ * l'AMAP (rien n'est enregistré avant « Enregistrer ») ; « Reprendre les disponibilités de
+ * [mois précédent] » coche les mêmes numéros de semaine, avec « Annuler ».
  */
 export function CatalogEditor({
   amapSlug,
@@ -86,8 +87,9 @@ export function CatalogEditor({
   const openIds = draft.distributions.filter((d) => d.isOpen).map((d) => d.id);
   const [lines, setLines] = useState<Line[]>(
     draft.lines.map((l) => ({
-      key: l.itemId,
-      itemId: l.itemId,
+      key: l.itemId ?? `produit-${l.productId}`,
+      itemId: l.itemId ?? undefined,
+      productId: l.productId,
       name: l.name,
       price: priceInput(l.priceCents),
       available: l.available,
@@ -100,6 +102,10 @@ export function CatalogEditor({
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const nextKey = useRef(0);
+  // Mois précédent en toutes lettres (« novembre »), pour la reprise des disponibilités.
+  const previousLabel = draft.previous
+    ? formatDate(`${draft.previous.month}-01T12:00:00Z`, "MMMM")
+    : "";
   const summaryRef = useRef<HTMLDivElement>(null);
 
   const update = (key: string, change: Partial<Line>) =>
@@ -205,26 +211,32 @@ export function CatalogEditor({
     );
   };
 
-  /** « Préparer à partir de [mois précédent] » : le parent remonte l'éditeur ensuite. */
-  const prepare = async () => {
-    if (pending || !draft.previous) return;
-    setPending(true);
-    const result = await copyPreviousCatalogAction(amapSlug, {
-      amapProducerId,
-      month: draft.month,
-    });
-    setPending(false);
-    if (result.status === "copied") {
-      showSnackbar({ message: t("prepared", { month: monthLabel, count: result.products }) });
-      return;
-    }
-    showProblem(
-      result.status === "read_only"
-        ? t("errors.readOnly")
-        : result.status === "forbidden"
-          ? t("errors.forbidden")
-          : t("errors.error"),
+  /**
+   * « Reprendre les disponibilités de [mois précédent] » (fiche #163) : chaque produit prend les
+   * mêmes numéros de semaine que le mois précédent ; un produit absent ce mois-là est décoché.
+   * Rien n'est enregistré : « Annuler » rétablit les cases d'avant.
+   */
+  const reuseWeeks = () => {
+    if (!draft.previous) return;
+    const weeks = draft.previous.weeks;
+    const before = lines;
+    setLines(
+      lines.map((l) =>
+        l.removed
+          ? l
+          : {
+              ...l,
+              available: availabilityForWeeks(
+                (l.productId && weeks[l.productId]) || [],
+                draft.distributions,
+              ),
+            },
+      ),
     );
+    showSnackbar({
+      message: t("weeksReused", { previous: previousLabel }),
+      onUndo: () => setLines(before),
+    });
   };
 
   const active = lines.filter((l) => !l.removed);
@@ -255,9 +267,6 @@ export function CatalogEditor({
     errorOf,
     readOnly: draft.readOnly,
   };
-  const previousLabel = draft.previous
-    ? formatDate(`${draft.previous.month}-01T12:00:00Z`, "MMMM")
-    : "";
 
   return (
     <Box component="form" onSubmit={(e) => void save(e)} noValidate>
@@ -275,26 +284,21 @@ export function CatalogEditor({
         </Alert>
       )}
 
-      {draft.previous && (
-        <Paper
-          variant="outlined"
-          component="section"
-          aria-labelledby="prepare-title"
-          sx={{ p: 2, mb: 3 }}
-        >
-          <Typography id="prepare-title" variant="titleMedium" component="h2" sx={{ mb: 1 }}>
-            {t("prepareTitle", { month: monthLabel })}
-          </Typography>
-          <Typography sx={{ mb: 2 }}>
-            {t("prepareIntro", { count: draft.previous.products, previous: previousLabel })}
-          </Typography>
-          <Button variant="contained" onClick={() => void prepare()}>
-            {t("prepare", { previous: previousLabel })}
+      {/* Produits repris d'office, pas encore enregistrés pour ce mois (fiche #163). */}
+      {!draft.readOnly && draft.status === null && lines.length > 0 && (
+        <Alert severity="info" sx={{ mb: 2 }}>
+          {t("offeredNote", { month: monthLabel })}
+        </Alert>
+      )}
+      {!draft.readOnly && draft.previous && (
+        <Box sx={{ mb: 2 }}>
+          <Button variant="outlined" onClick={reuseWeeks}>
+            {t("reuseWeeks", { previous: previousLabel })}
           </Button>
-          <Typography variant="bodySmall" sx={{ color: "text.secondary", mt: 1 }}>
-            {t("startEmpty")}
+          <Typography variant="bodySmall" sx={{ color: "text.secondary", mt: 0.5 }}>
+            {t("reuseWeeksHelp", { previous: previousLabel })}
           </Typography>
-        </Paper>
+        </Box>
       )}
 
       {active.length === 0 ? (

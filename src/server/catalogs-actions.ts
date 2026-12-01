@@ -7,10 +7,8 @@ import type { AmapContext } from "@/db/context";
 
 import { runAmapAction } from "./amap-action";
 import {
-  copyPreviousCatalog,
   publishCatalog,
   saveCatalogDraft,
-  type CopyResult,
   type PublishResult,
   type SaveDraftResult,
 } from "./catalogs";
@@ -41,14 +39,6 @@ export async function saveCatalogDraftAction(
   input: Record<string, unknown>,
 ): Promise<SaveDraftResult | Forbidden> {
   return catalogAction(amap, (tx, ctx) => saveCatalogDraft(tx, ctx, input));
-}
-
-/** « Préparer à partir de [mois précédent] ». */
-export async function copyPreviousCatalogAction(
-  amap: string,
-  input: { amapProducerId: string; month: string },
-): Promise<CopyResult | Forbidden> {
-  return catalogAction(amap, (tx, ctx) => copyPreviousCatalog(tx, ctx, input));
 }
 
 /** « Publier pour [mois] » (après enregistrement du brouillon). */

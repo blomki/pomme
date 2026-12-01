@@ -111,3 +111,30 @@ export function publishDeadline(opensOn: string): string {
   date.setUTCDate(date.getUTCDate() - PUBLISH_DEADLINE_DAYS);
   return date.toISOString().slice(0, 10);
 }
+
+/**
+ * Semaines (rangs à partir de 0, dans l'ordre des dates du mois) où un produit est disponible
+ * (fiche #163). La semaine 1 est la première distribution du mois, fermée ou non.
+ *
+ * @example availableWeeks(["d2"], [{ id: "d1" }, { id: "d2" }]) // [1]
+ */
+export function availableWeeks(
+  available: readonly string[],
+  distributions: readonly { id: string }[],
+): number[] {
+  return distributions.flatMap((d, index) => (available.includes(d.id) ? [index] : []));
+}
+
+/**
+ * Reprise des disponibilités par numéro de semaine (fiche #163) : les distributions de ce mois
+ * au même rang que les semaines cochées le mois précédent. Une distribution fermée n'est jamais
+ * cochée ; une semaine sans équivalent le mois précédent (5ᵉ distribution) reste décochée.
+ *
+ * @example availabilityForWeeks([0], [{ id: "j7", isOpen: true }, { id: "j14", isOpen: true }]) // ["j7"]
+ */
+export function availabilityForWeeks(
+  weeks: readonly number[],
+  distributions: readonly { id: string; isOpen: boolean }[],
+): string[] {
+  return distributions.flatMap((d, index) => (d.isOpen && weeks.includes(index) ? [d.id] : []));
+}

@@ -370,15 +370,14 @@
     "weekClosedLabel": "Sem. {number} · fermée",
     "cardsHelp": "Décochez une semaine pour rendre le produit indisponible ce jour-là.",
     "readOnly": "Catalogue en lecture seule : mois passé ou commandes clôturées.",
-    "prepareTitle": "Pas encore de catalogue pour {month}",
-    "prepareIntro": "Reprenez les {count, plural, one {# produit} other {# produits}} de {previous}, à leurs prix. Les semaines sont à cocher : les distributions changent d'un mois à l'autre.",
-    "prepare": "Préparer à partir de {previous}",
-    "prepared": "Catalogue de {month} préparé : {count, plural, one {# produit repris} other {# produits repris}}. Cochez leurs semaines.",
-    "startEmpty": "Ou ajoutez les produits un par un ci-dessous.",
     "publish": "Publier pour {month}",
     "published": "Catalogue de {month} publié.",
     "publishedNote": "Publié : les familles le verront à l'ouverture des commandes. Il reste modifiable ; enregistrez après chaque changement.",
-    "nothingThisMonth": "Aucun catalogue pour {month}."
+    "nothingThisMonth": "Aucun catalogue pour {month}.",
+    "offeredNote": "Les produits de votre dernier catalogue sont repris, à leurs prix, sans semaine cochée. Rien n'est enregistré pour {month} avant « Enregistrer le brouillon ».",
+    "reuseWeeks": "Reprendre les disponibilités de {previous}",
+    "reuseWeeksHelp": "Coche les mêmes semaines qu'en {previous} (semaine 1, semaine 2…) et remplace les cases actuelles.",
+    "weeksReused": "Disponibilités de {previous} reprises. Vérifiez-les, puis enregistrez."
   },
   "Admin": {
     "title": "Administration de l'AMAP",

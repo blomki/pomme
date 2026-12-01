@@ -1372,24 +1372,30 @@ test.describe("administration (ordinateur)", () => {
     await expect(page.getByText(/^Publié : les familles le verront/)).toBeVisible();
     await expectNoSeriousA11yViolations(page);
 
-    // Le mois d'après n'a pas encore de catalogue : on le prépare à partir du précédent.
+    // Le mois d'après : les produits sont proposés d'office (fiche #163), puis on reprend les
+    // semaines du mois précédent, où chaque semaine était cochée.
+    const heading = page.getByRole("heading", { level: 1, name: /^Catalogue de / });
+    const published = (await heading.textContent()) ?? "";
     await press(page.getByRole("link", { name: "Mois suivant" }));
-    const prepare = page.getByRole("button", { name: /^Préparer à partir de / });
-    // Déjà préparé si le test a tourné sur cette base : on passe directement à la suite.
-    if (await prepare.isVisible()) {
-      await expectNoSeriousA11yViolations(page);
-      await press(prepare);
-      await expect(page.getByText(/^Catalogue de .* préparé : 2 produits repris\./)).toBeVisible();
-    }
+    // Page du mois suivant affichée avant de lire les cases.
+    await expect(heading).not.toHaveText(published);
     const firstWeek = page
       .getByRole("checkbox", { name: /^Miel de printemps, pot de 500 g disponible le/ })
       .first();
     await expect(firstWeek).toBeVisible();
-    // Semaines non cochées : publication refusée, avec le nom des produits.
-    if (!(await firstWeek.isChecked())) {
-      await press(page.getByRole("button", { name: /^Publier pour / }));
-      await expect(page.getByText(/^Cochez au moins une semaine pour : /)).toBeVisible();
-    }
+    const reuse = page.getByRole("button", { name: /^Reprendre les disponibilités de / });
+    // Cases décochées au départ (sauf si le test a déjà enregistré ce mois sur cette base).
+    if (await firstWeek.isChecked()) await firstWeek.click();
+    await expect(firstWeek).not.toBeChecked();
+    await expectNoSeriousA11yViolations(page);
+    await press(reuse);
+    await expect(firstWeek).toBeChecked();
+    await expect(page.getByText(/^Disponibilités de .* reprises\./)).toBeVisible();
+    // « Annuler » rétablit les cases d'avant.
+    await page.getByRole("button", { name: "Annuler" }).click();
+    await expect(firstWeek).not.toBeChecked();
+    await press(reuse);
+    await expect(firstWeek).toBeChecked();
 
     // Un mois passé : lecture seule, sans bouton d'enregistrement.
     const now = new Date();
