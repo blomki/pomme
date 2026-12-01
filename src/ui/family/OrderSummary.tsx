@@ -2,10 +2,14 @@
 
 import CheckCircleOutlineOutlined from "@mui/icons-material/CheckCircleOutlineOutlined";
 import Box from "@mui/material/Box";
+import HistoryEduOutlined from "@mui/icons-material/HistoryEduOutlined";
 import Button from "@mui/material/Button";
+import ClickAwayListener from "@mui/material/ClickAwayListener";
+import IconButton from "@mui/material/IconButton";
 import Divider from "@mui/material/Divider";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
+import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -183,7 +187,6 @@ export function OrderSummary({
 
       {ordered.map((p) => {
         const shown = openPayee === p.amapProducerId;
-        const payeeId = `ordre-${p.amapProducerId}`;
         return (
           <Paper
             key={p.amapProducerId}
@@ -193,13 +196,52 @@ export function OrderSummary({
             sx={{ p: 2, bgcolor: m3("surfaceContainer") }}
           >
             <Stack direction="row" sx={{ justifyContent: "space-between", gap: 2 }}>
-              <Typography id={`cheque-${p.amapProducerId}`} variant="titleMedium" component="h2">
-                {p.name}
-              </Typography>
+              <Stack direction="row" sx={{ alignItems: "center", gap: 0.5, minWidth: 0 }}>
+                <Typography id={`cheque-${p.amapProducerId}`} variant="titleMedium" component="h2">
+                  {p.name}
+                </Typography>
+                {/* Ordre du chèque à la demande, dans une infobulle (fiche #165) : ouverte au clic,
+                    fermée au clic ailleurs ou par Échap. */}
+                <ClickAwayListener onClickAway={() => shown && setOpenPayee(null)}>
+                  <span>
+                    <Tooltip
+                      open={shown}
+                      // L'infobulle décrit le bouton (aria-describedby) sans remplacer son nom.
+                      describeChild
+                      disableHoverListener
+                      disableFocusListener
+                      disableTouchListener
+                      onClose={() => setOpenPayee(null)}
+                      title={
+                        p.checkPayee ? (
+                          <span>
+                            <strong>{t("payeeLabel")}</strong> : {p.checkPayee}
+                          </span>
+                        ) : (
+                          t("payeeUnknown")
+                        )
+                      }
+                      slotProps={{ popper: { disablePortal: true } }}
+                    >
+                      <IconButton
+                        aria-label={t("payeeOf", { producer: p.name })}
+                        aria-expanded={shown}
+                        onClick={() => setOpenPayee(shown ? null : p.amapProducerId)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Escape") setOpenPayee(null);
+                        }}
+                        sx={{ width: 44, height: 44 }}
+                      >
+                        <HistoryEduOutlined fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  </span>
+                </ClickAwayListener>
+              </Stack>
               <Typography
                 variant="titleMedium"
                 component="p"
-                sx={{ fontVariantNumeric: "tabular-nums" }}
+                sx={{ fontVariantNumeric: "tabular-nums", alignSelf: "center" }}
               >
                 {formatEuros(p.totalCents)}
               </Typography>
@@ -209,18 +251,6 @@ export function OrderSummary({
                 <li key={i.name}>{t("quantity", { product: i.name, quantity: i.quantity })}</li>
               ))}
             </Stack>
-            <Button
-              size="small"
-              sx={{ mt: 1, ml: -1 }}
-              aria-expanded={shown}
-              aria-controls={payeeId}
-              onClick={() => setOpenPayee(shown ? null : p.amapProducerId)}
-            >
-              {shown ? t("hidePayee") : t("showPayee")}
-            </Button>
-            <Typography id={payeeId} hidden={!shown} sx={{ mt: 1 }}>
-              {p.checkPayee ? t("payee", { payee: p.checkPayee }) : t("payeeUnknown")}
-            </Typography>
           </Paper>
         );
       })}

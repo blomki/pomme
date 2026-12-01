@@ -1,12 +1,15 @@
 "use client";
 
 import ArrowBack from "@mui/icons-material/ArrowBack";
+import AutoFixHighOutlined from "@mui/icons-material/AutoFixHighOutlined";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import IconButton from "@mui/material/IconButton";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
+import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -272,75 +275,86 @@ export function ProducerOrder({
             <Typography variant="bodyMedium" color="text.secondary" sx={{ mb: 2 }}>
               {t("unitPrice", { price: formatEuros(item.priceCents) })}
             </Typography>
-            <Box
-              sx={{
-                display: "grid",
-                gridTemplateColumns: `repeat(auto-fill, minmax(4.5rem, 1fr))`,
-                gap: 1,
-              }}
-            >
-              {item.cells.map((c) => {
-                const d = distributions.find((x) => x.id === c.distributionId)!;
-                const dayLabel = formatDate(`${d.date}T12:00:00Z`, "d MMM");
-                const value = cells[key(item.itemId, c.distributionId)]!.quantity;
-                const fieldId = `q-${item.itemId}-${c.distributionId}`;
-                return (
-                  <Box key={c.distributionId} sx={{ textAlign: "center" }}>
-                    <Typography
-                      component={c.lock === null ? "label" : "span"}
-                      htmlFor={c.lock === null ? fieldId : undefined}
-                      variant="labelMedium"
-                      sx={{ display: "block", mb: 0.5 }}
-                    >
-                      {dayLabel}
-                    </Typography>
-                    {c.lock === null ? (
-                      <TextField
-                        id={fieldId}
-                        type="number"
-                        size="small"
-                        // Toujours un nombre : la flèche vers le haut part de 0.
-                        value={String(value)}
-                        onChange={(e) => {
-                          const q = parseQuantity(e.target.value);
-                          if (q !== null) change(item.itemId, c.distributionId, q);
-                        }}
-                        slotProps={{
-                          htmlInput: {
-                            min: 0,
-                            max: MAX_QUANTITY,
-                            inputMode: "numeric",
-                            // Le nom contient le jour affiché (« 3 déc. ») : même libellé à l'œil et à l'oreille.
-                            "aria-label": t("quantityOf", { product: item.name, date: dayLabel }),
-                            style: { textAlign: "center" },
-                          },
-                        }}
-                      />
-                    ) : (
-                      <Typography variant="bodyMedium" color="text.secondary" sx={{ py: 1 }}>
-                        {value > 0
-                          ? `× ${value}`
-                          : c.lock === "unavailable"
-                            ? t("unavailable")
-                            : c.lock === "past"
-                              ? t("past")
-                              : "—"}
-                      </Typography>
-                    )}
-                  </Box>
-                );
-              })}
-            </Box>
-            {editable && item.cells.filter((c) => c.lock === null).length > 1 && (
-              <Button
-                size="small"
-                sx={{ mt: 1.5 }}
-                onClick={() => void sameEveryWeek(item)}
-                aria-label={t("sameEveryWeekOf", { product: item.name })}
+            <Stack direction="row" sx={{ alignItems: "flex-end", gap: 1 }}>
+              <Box
+                sx={{
+                  flex: 1,
+                  display: "grid",
+                  gridTemplateColumns: `repeat(auto-fill, minmax(4.5rem, 1fr))`,
+                  gap: 1,
+                }}
               >
-                {t("sameEveryWeek")}
-              </Button>
-            )}
+                {item.cells.map((c) => {
+                  const d = distributions.find((x) => x.id === c.distributionId)!;
+                  const dayLabel = formatDate(`${d.date}T12:00:00Z`, "d MMM");
+                  const value = cells[key(item.itemId, c.distributionId)]!.quantity;
+                  const fieldId = `q-${item.itemId}-${c.distributionId}`;
+                  return (
+                    <Box key={c.distributionId} sx={{ textAlign: "center" }}>
+                      <Typography
+                        component={c.lock === null ? "label" : "span"}
+                        htmlFor={c.lock === null ? fieldId : undefined}
+                        variant="labelMedium"
+                        sx={{ display: "block", mb: 0.5 }}
+                      >
+                        {dayLabel}
+                      </Typography>
+                      {c.lock === null ? (
+                        <TextField
+                          id={fieldId}
+                          type="number"
+                          size="small"
+                          // Toujours un nombre : la flèche vers le haut part de 0.
+                          value={String(value)}
+                          onChange={(e) => {
+                            const q = parseQuantity(e.target.value);
+                            if (q !== null) change(item.itemId, c.distributionId, q);
+                          }}
+                          slotProps={{
+                            htmlInput: {
+                              min: 0,
+                              max: MAX_QUANTITY,
+                              inputMode: "numeric",
+                              // Le nom contient le jour affiché (« 3 déc. ») : même libellé à l'œil et à l'oreille.
+                              "aria-label": t("quantityOf", { product: item.name, date: dayLabel }),
+                              style: { textAlign: "center" },
+                            },
+                          }}
+                        />
+                      ) : (
+                        <Typography variant="bodyMedium" color="text.secondary" sx={{ py: 1 }}>
+                          {value > 0
+                            ? `× ${value}`
+                            : c.lock === "unavailable"
+                              ? t("unavailable")
+                              : c.lock === "past"
+                                ? t("past")
+                                : "—"}
+                        </Typography>
+                      )}
+                    </Box>
+                  );
+                })}
+              </Box>
+              {/* « Même quantité chaque semaine » en bouton icône (fiche #165), à droite des cases :
+                même action, même requête unique. Désactivé quand il n'y a pas d'autre semaine
+                modifiable ou que la commande est close. Le span garde l'infobulle sur un bouton
+                désactivé. */}
+              {item.cells.length > 1 && (
+                <Tooltip title={t("sameEveryWeek")}>
+                  <span>
+                    <IconButton
+                      onClick={() => void sameEveryWeek(item)}
+                      aria-label={t("sameEveryWeekOf", { product: item.name })}
+                      disabled={!editable || item.cells.filter((c) => c.lock === null).length < 2}
+                      sx={{ width: 48, height: 48 }}
+                    >
+                      <AutoFixHighOutlined />
+                    </IconButton>
+                  </span>
+                </Tooltip>
+              )}
+            </Stack>
           </Paper>
         );
       })}

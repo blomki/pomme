@@ -65,9 +65,6 @@
         "cheques": "{count, plural, =0 {Aucun chèque à préparer} one {# chèque à préparer} other {# chèques à préparer}}",
         "onePerProducer": "Un chèque par producteur",
         "quantity": "{product} × {quantity}",
-        "showPayee": "Voir l'ordre du chèque",
-        "hidePayee": "Masquer l'ordre du chèque",
-        "payee": "Chèque à l'ordre de {payee}",
         "payeeUnknown": "Ordre du chèque : à demander au référent.",
         "nothing": "Rien ce mois-ci",
         "todo": "À compléter",
@@ -78,7 +75,9 @@
         "confirmedText": "Vous pouvez la modifier jusqu'au {date} inclus.",
         "emailed": "Un email récapitulatif vous a été envoyé.",
         "total": "Total",
-        "backHome": "Retour à l'accueil"
+        "backHome": "Retour à l'accueil",
+        "payeeLabel": "Ordre",
+        "payeeOf": "Ordre du chèque pour {producer}"
       },
       "saving": "Enregistrement…",
       "saved": "Modifications enregistrées",

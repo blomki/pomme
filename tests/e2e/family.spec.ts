@@ -102,8 +102,18 @@ test.describe("commande du mois (téléphone)", () => {
     await page.getByRole("link", { name: "Récapitulatif" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Récapitulatif" })).toBeVisible();
     const goat = page.getByRole("region", { name: "Chèvrerie des Hauts Prés" });
-    await goat.getByRole("button", { name: "Voir l'ordre du chèque" }).click();
-    await expect(goat.getByText(/^Chèque à l'ordre de /)).toBeVisible();
+    // Ordre du chèque dans une infobulle, ouverte par l'icône à droite du nom (fiche #165).
+    const payee = goat.getByRole("button", {
+      name: "Ordre du chèque pour Chèvrerie des Hauts Prés",
+    });
+    await expect(payee).toHaveAttribute("aria-expanded", "false");
+    await payee.click();
+    await expect(page.getByRole("tooltip")).toHaveText(/^Ordre : /);
+    await expect(payee).toHaveAttribute("aria-expanded", "true");
+    await payee.focus();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("tooltip")).toHaveCount(0);
+    // Contrôle une fois l'infobulle fermée (le contrôle attend qu'aucune ne soit ouverte).
     await expectNoSeriousA11yViolations(page);
 
     const before = await inboxSnapshot(request, FAMILY);
