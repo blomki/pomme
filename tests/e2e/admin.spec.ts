@@ -1047,6 +1047,82 @@ test.describe("administration (ordinateur)", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Page introuvable" })).toBeVisible();
   });
 
+  test("un admin déplace au clavier une distribution tombant un jour férié, puis la remet (#159)", async ({
+    page,
+    request,
+  }) => {
+    // Un mois lointain, neuf à chaque passage (une année par minute, pas celles du test D1) :
+    // aucune distribution ni tâche n'y traîne d'un passage précédent.
+    const year = 2100 + (Math.floor(Date.now() / 60_000) % 800);
+    await signInWithSecondFactor(page, request, ADMIN_DEMO);
+    await page.goto(`/hommesdeterre/admin/distributions?mois=${year}-06`);
+    const region = page.getByRole("region", { name: "Distributions" });
+    const create = page.getByRole("button", { name: `Créer les distributions de juin ${year}` });
+    await expect(region.getByRole("listitem").first().or(create)).toBeVisible();
+    if (await create.isVisible()) {
+      await create.click();
+      await expect(page.getByText(/distributions créées\./)).toBeVisible();
+    }
+    const edit = region.getByRole("button", { name: /^Modifier la distribution du / }).first();
+    const date = ((await edit.getAttribute("aria-label")) ?? "").replace(
+      "Modifier la distribution du ",
+      "",
+    );
+    const move = async (from: string, day: string) => {
+      await region.getByRole("button", { name: `Modifier la distribution du ${from}` }).focus();
+      await page.keyboard.press("Enter");
+      const dialog = page.getByRole("dialog", { name: `Modifier la distribution du ${from}` });
+      await expect(page.locator(".MuiDialog-container")).toHaveCSS("opacity", "1");
+      return { dialog, field: dialog.getByLabel("Date") };
+    };
+
+    // Le mois suivant est refusé, avec un message clair.
+    let { dialog, field } = await move(date, "");
+    const original = await field.inputValue();
+    await expectNoSeriousA11yViolations(page);
+    await field.fill(`${year}-07-01`);
+    await dialog.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(dialog.getByText("Choisissez une date du même mois.")).toBeVisible();
+
+    // Le lendemain : déplacée.
+    const next = new Date(`${original}T12:00:00Z`);
+    next.setUTCDate(next.getUTCDate() + 1);
+    await field.fill(next.toISOString().slice(0, 10));
+    await dialog.getByRole("button", { name: "Enregistrer" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByText(new RegExp(`^Distribution du ${date} déplacée au `))).toBeVisible();
+    // Liste relue : l'ancienne date a disparu.
+    await expect(
+      region.getByRole("button", { name: `Modifier la distribution du ${date}` }),
+    ).toHaveCount(0);
+    const moved = region.getByRole("button", { name: /^Modifier la distribution du / }).first();
+    const newLabel = ((await moved.getAttribute("aria-label")) ?? "").replace(
+      "Modifier la distribution du ",
+      "",
+    );
+    expect(newLabel).not.toBe(date);
+
+    // Tâche « À suivre » au tableau de bord : prévenir familles et producteurs. Le texte ne porte
+    // pas l'année : on compte les tâches de ce texte (d'anciens passages peuvent en avoir laissé).
+    const taskText = (to: string) =>
+      page.getByRole("paragraph").filter({ hasText: `Distribution du ${date} déplacée au ${to}` });
+    await page.goto("/hommesdeterre/admin");
+    await expect(taskText(newLabel).first()).toBeVisible();
+    const withTask = await taskText(newLabel).count();
+
+    // Remise à sa date d'origine : la tâche disparaît.
+    await page.goto(`/hommesdeterre/admin/distributions?mois=${year}-06`);
+    ({ dialog, field } = await move(newLabel, ""));
+    await field.fill(original);
+    await dialog.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(
+      page.getByText(new RegExp(`^Distribution du ${newLabel} déplacée au ${date}`)),
+    ).toBeVisible();
+    await page.goto("/hommesdeterre/admin");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(taskText(newLabel)).toHaveCount(withTask - 1);
+  });
+
   test("un admin génère les distributions d'un mois, en ferme une puis la rouvre (D1)", async ({
     page,
     request,

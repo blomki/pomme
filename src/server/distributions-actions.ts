@@ -7,9 +7,11 @@ import {
   generateDistributions,
   saveDistributionSettings,
   setDistributionOpen,
+  updateDistribution,
   type GenerateResult,
   type SaveSettingsResult,
   type SetOpenResult,
+  type UpdateDistributionResult,
 } from "./distributions";
 
 // Actions de l'écran « Distributions » (story D1). Chacune : contexte de l'AMAP de
@@ -59,5 +61,18 @@ export async function setDistributionOpenAction(
   if ("status" in outcome) return outcome;
   revalidatePath(planningPath(amap));
   revalidatePath(dutiesPath(amap), "layout");
+  return outcome.result;
+}
+
+/** « Modifier » une distribution : nouvelle date (même mois) et horaires (fiche #159). */
+export async function updateDistributionAction(
+  amap: string,
+  input: { distributionId: string; date: string; startTime: string; endTime: string },
+): Promise<UpdateDistributionResult | Forbidden> {
+  const outcome = await runAmapAction(amap, planningPath(amap), (tx, ctx) =>
+    updateDistribution(tx, ctx, input),
+  );
+  if ("status" in outcome) return outcome;
+  revalidatePath(`/${amap}/admin`, "layout");
   return outcome.result;
 }

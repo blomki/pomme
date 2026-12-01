@@ -32,6 +32,7 @@ import {
   generateDistributionsAction,
   saveDistributionSettingsAction,
   setDistributionOpenAction,
+  updateDistributionAction,
 } from "@/server/distributions-actions";
 
 import { useSnackbar } from "../feedback/SnackbarProvider";
@@ -64,7 +65,10 @@ export function DistributionPlanning({
   const showSnackbar = useSnackbar();
   const [editingSettings, setEditingSettings] = useState(false);
   const [closing, setClosing] = useState<DistributionView | null>(null);
+  const [editing, setEditing] = useState<DistributionView | null>(null);
   const [pending, setPending] = useState(false);
+  // Aujourd'hui à Paris : une distribution passée ne se modifie plus (fiche #159).
+  const today = formatDate(new Date(), "yyyy-MM-dd");
   const base = `/${amapSlug}/admin/distributions`;
   const label = monthLabel(month);
   const configured = settings.weekday !== null && settings.startTime !== "";
@@ -226,23 +230,35 @@ export function DistributionPlanning({
                           })
                         : t("noVolunteer")}
                   </Typography>
-                  {d.isOpen ? (
-                    <Button
-                      size="small"
-                      onClick={() => setClosing(d)}
-                      aria-label={t("closeOf", { date })}
-                    >
-                      {t("close")}
-                    </Button>
-                  ) : (
-                    <Button
-                      size="small"
-                      onClick={() => void reopen(d)}
-                      aria-label={t("reopenOf", { date })}
-                    >
-                      {t("reopen")}
-                    </Button>
-                  )}
+                  <Stack direction="row" sx={{ gap: 0.5, flexWrap: "wrap" }}>
+                    {/* Déplacer une distribution (jour férié), dans le même mois (fiche #159). */}
+                    {d.date >= today && (
+                      <Button
+                        size="small"
+                        onClick={() => setEditing(d)}
+                        aria-label={t("editOf", { date })}
+                      >
+                        {t("edit")}
+                      </Button>
+                    )}
+                    {d.isOpen ? (
+                      <Button
+                        size="small"
+                        onClick={() => setClosing(d)}
+                        aria-label={t("closeOf", { date })}
+                      >
+                        {t("close")}
+                      </Button>
+                    ) : (
+                      <Button
+                        size="small"
+                        onClick={() => void reopen(d)}
+                        aria-label={t("reopenOf", { date })}
+                      >
+                        {t("reopen")}
+                      </Button>
+                    )}
+                  </Stack>
                 </Box>
               );
             })}
@@ -280,6 +296,15 @@ export function DistributionPlanning({
           amapSlug={amapSlug}
           settings={settings}
           onClose={() => setEditingSettings(false)}
+        />
+      )}
+      {editing && (
+        <EditDialog
+          key={editing.id}
+          amapSlug={amapSlug}
+          distribution={editing}
+          today={today}
+          onClose={() => setEditing(null)}
         />
       )}
       {closing && (
@@ -354,6 +379,126 @@ function CloseDialog({
       </form>
     </Dialog>
   );
+}
+
+/**
+ * Modifier une distribution (fiche #159) : nouvelle date dans le même mois (le catalogue, la
+ * période de commande et les chèques sont mensuels) et horaires. Commandes et bénévoles suivent.
+ */
+function EditDialog({
+  amapSlug,
+  distribution,
+  today,
+  onClose,
+}: {
+  amapSlug: string;
+  distribution: DistributionView;
+  today: string;
+  onClose: () => void;
+}) {
+  const t = useTranslations("Admin.planning");
+  const showSnackbar = useSnackbar();
+  const [date, setDate] = useState(distribution.date);
+  const [startTime, setStartTime] = useState(distribution.startTime);
+  const [endTime, setEndTime] = useState(distribution.endTime);
+  const [problems, setProblems] = useState<string[]>([]);
+  const [pending, setPending] = useState(false);
+  const label = day(distribution.date, "EEEE d MMMM");
+  const month = distribution.date.slice(0, 7);
+  const firstDay = `${month}-01`;
+  const min = today > firstDay ? today : firstDay;
+  const max = lastDayOf(month);
+
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (pending) return;
+    setPending(true);
+    const result = await updateDistributionAction(amapSlug, {
+      distributionId: distribution.id,
+      date,
+      startTime,
+      endTime,
+    });
+    setPending(false);
+    if (result.status === "updated") {
+      showSnackbar({
+        message:
+          date === distribution.date
+            ? t("updated", { date: label })
+            : t("distributionMoved", { from: label, to: day(date, "EEEE d MMMM") }),
+      });
+      onClose();
+      return;
+    }
+    setProblems(
+      result.status === "invalid"
+        ? result.problems.length > 0
+          ? result.problems.map((p) => t(`moveErrors.${p}`))
+          : [t("error")]
+        : result.status === "date_taken"
+          ? [t("moveErrors.date_taken")]
+          : result.status === "forbidden"
+            ? [t("forbidden")]
+            : [t("error")],
+    );
+  };
+
+  return (
+    <Dialog open onClose={onClose} aria-labelledby="edit-title" fullWidth maxWidth="sm">
+      <form onSubmit={(e) => void submit(e)} noValidate>
+        <DialogTitle id="edit-title">{t("editTitle", { date: label })}</DialogTitle>
+        <DialogContent>
+          <DialogContentText sx={{ mb: 2 }}>{t("editIntro")}</DialogContentText>
+          <Stack spacing={2}>
+            <TextField
+              label={t("dateLabel")}
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              required
+              slotProps={{ inputLabel: { shrink: true }, htmlInput: { min, max } }}
+            />
+            <Stack direction="row" spacing={2}>
+              <TextField
+                label={t("startTime")}
+                type="time"
+                value={startTime}
+                onChange={(e) => setStartTime(e.target.value)}
+                required
+                fullWidth
+                slotProps={{ inputLabel: { shrink: true } }}
+              />
+              <TextField
+                label={t("endTime")}
+                type="time"
+                value={endTime}
+                onChange={(e) => setEndTime(e.target.value)}
+                required
+                fullWidth
+                slotProps={{ inputLabel: { shrink: true } }}
+              />
+            </Stack>
+            <div role="status" aria-live="polite">
+              {problems.length > 0 && <Alert severity="error">{problems.join(" ")}</Alert>}
+            </div>
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={onClose}>{t("cancel")}</Button>
+          <Button type="submit" variant="contained">
+            {t("save")}
+          </Button>
+        </DialogActions>
+      </form>
+    </Dialog>
+  );
+}
+
+/** Dernier jour d'un mois (« 2027-02 » → « 2027-02-28 »). */
+function lastDayOf(month: string): string {
+  const next = new Date(`${addMonths(month, 1)}-01T12:00:00Z`);
+  next.setUTCDate(0);
+  return next.toISOString().slice(0, 10);
 }
 
 /** Réglages de la distribution habituelle : jour, horaires, lieu. */

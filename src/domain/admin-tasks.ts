@@ -11,6 +11,8 @@ import type { MembershipStatus } from "./memberships";
 export const ADMIN_TASK_KINDS = [
   // Distribution fermée (vacances, jour férié) : prévenir les familles et les producteurs.
   "distribution_closed",
+  // Distribution déplacée (jour férié, fiche #159) : prévenir les familles et les producteurs.
+  "distribution_moved",
   // Signalement reporté de la feuille d'émargement : en parler au producteur.
   "report_follow_up",
 ] as const;
@@ -19,6 +21,8 @@ export type AdminTaskKind = (typeof ADMIN_TASK_KINDS)[number];
 /** Valeurs affichées dans le texte de chaque sorte de tâche. */
 export type AdminTaskDetails = {
   distribution_closed: { date: string; reason: string };
+  /** from : date d'origine (avant le premier déplacement), to : nouvelle date. */
+  distribution_moved: { from: string; to: string };
   report_follow_up: {
     distributionDate: string;
     producer: string;

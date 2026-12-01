@@ -1,11 +1,12 @@
-import { and, asc, eq, gt, gte, lt } from "drizzle-orm";
+import { and, asc, eq, gt, gte, isNull, lt } from "drizzle-orm";
 import { z } from "zod";
 
 import type { Transaction } from "@/db/client";
 import type { AmapContext } from "@/db/context";
-import { amap, distribution } from "@/db/schema";
+import { adminTask, amap, distribution } from "@/db/schema";
 import {
   addMonths,
+  checkDistributionMove,
   closedReason,
   distributionDates,
   isValidTime,
@@ -13,6 +14,7 @@ import {
   parseMonth,
   sameWeekDate,
   WEEKDAYS,
+  type MoveProblem,
   type Weekday,
 } from "@/domain/distributions";
 
@@ -284,6 +286,105 @@ export async function setDistributionOpen(
     entityId: distributionId,
     action: open ? "reopen" : "close",
     after: { date: updated[0]!.date, reason },
+  });
+  return { status: "updated" };
+}
+
+export type UpdateDistributionResult =
+  | { status: "updated" | "not_found" | "date_taken" }
+  | { status: "invalid"; problems: MoveProblem[] };
+
+/**
+ * Change la date et les horaires d'une distribution (fiche #159 : un jour férié). Même mois,
+ * pas dans le passé, pas deux distributions le même jour (voir checkDistributionMove). Les
+ * commandes, disponibilités du catalogue et permanences restent attachées à la distribution :
+ * elles suivent la nouvelle date. Une tâche « À suivre » rappelle de prévenir familles et
+ * producteurs ; revenir à la date d'origine la retire. Journalisé.
+ *
+ * @param today jour de référence (« 2026-12-01 ») : celui de Paris par défaut
+ */
+export async function updateDistribution(
+  tx: Transaction,
+  ctx: AmapContext,
+  input: unknown,
+  today: string = formatDate(new Date(), "yyyy-MM-dd"),
+): Promise<UpdateDistributionResult> {
+  await requireRole(tx, ctx, ["admin"]);
+  const parsed = z
+    .object({
+      distributionId: z.uuid(),
+      date: z.string().max(10),
+      startTime: z.string().max(5),
+      endTime: z.string().max(5),
+    })
+    .safeParse(input);
+  if (!parsed.success) return { status: "invalid", problems: [] };
+  const { distributionId, date, startTime, endTime } = parsed.data;
+  const [before] = await tx
+    .select({
+      date: distribution.date,
+      startTime: distribution.startTime,
+      endTime: distribution.endTime,
+    })
+    .from(distribution)
+    .where(eq(distribution.id, distributionId));
+  if (!before) return { status: "not_found" };
+  const problems = checkDistributionMove({
+    from: before.date,
+    to: date,
+    startTime,
+    endTime,
+    today,
+  });
+  if (problems.length > 0) return { status: "invalid", problems };
+
+  try {
+    // Sous-transaction : une date déjà prise (date unique par AMAP) ne casse pas la suite.
+    await tx.transaction((sub) =>
+      sub
+        .update(distribution)
+        .set({ date, startTime, endTime })
+        .where(eq(distribution.id, distributionId)),
+    );
+  } catch (error) {
+    if (uniqueViolation(error) !== "distribution_amap_date_unique") throw error;
+    return { status: "date_taken" };
+  }
+
+  if (date !== before.date) {
+    // Date d'origine : celle d'avant le premier déplacement, si une tâche est encore ouverte.
+    const [open] = await tx
+      .select({ details: adminTask.details })
+      .from(adminTask)
+      .where(
+        and(
+          eq(adminTask.kind, "distribution_moved"),
+          eq(adminTask.relatedId, distributionId),
+          isNull(adminTask.doneAt),
+          isNull(adminTask.archivedAt),
+        ),
+      );
+    const from = (open?.details as { from?: string } | undefined)?.from ?? before.date;
+    const task = { kind: "distribution_moved" as const, relatedId: distributionId };
+    if (from === date) await dropFollowUpTask(tx, ctx, task);
+    else {
+      await addFollowUpTask(tx, ctx, {
+        ...task,
+        details: { from, to: date },
+        dueDate: from < date ? from : date,
+      });
+    }
+  }
+  await writeAuditLog(tx, ctx, {
+    entityType: "distribution",
+    entityId: distributionId,
+    action: "update",
+    before: {
+      date: before.date,
+      startTime: before.startTime.slice(0, 5),
+      endTime: before.endTime.slice(0, 5),
+    },
+    after: { date, startTime, endTime },
   });
   return { status: "updated" };
 }

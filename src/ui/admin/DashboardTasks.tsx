@@ -109,22 +109,31 @@ export function DashboardTasks({
             opensOn: day(task.opensOn, "d MMMM"),
           });
 
-  const followUpText = (task: FollowUpTaskView) =>
-    task.kind === "distribution_closed"
-      ? t("distributionClosed", {
+  const followUpText = (task: FollowUpTaskView) => {
+    switch (task.kind) {
+      case "distribution_closed":
+        return t("distributionClosed", {
           date: day(task.details.date, "EEEE d MMMM"),
           reason: task.details.reason,
-        })
-      : t("reportFollowUp", {
+        });
+      case "distribution_moved":
+        return t("distributionMoved", {
+          from: day(task.details.from, "EEEE d MMMM"),
+          to: day(task.details.to, "EEEE d MMMM"),
+        });
+      case "report_follow_up":
+        return t("reportFollowUp", {
           date: day(task.details.distributionDate, "EEEE d MMMM"),
           quantity: task.details.quantity,
           product: task.details.product,
           producer: task.details.producer,
         });
+    }
+  };
   const followUpLink = (task: FollowUpTaskView) =>
-    task.kind === "distribution_closed"
-      ? { href: `${admin}/planning`, link: t("seeCalendar") }
-      : { href: `${admin}/signalements`, link: t("treatReports") };
+    task.kind === "report_follow_up"
+      ? { href: `${admin}/signalements`, link: t("treatReports") }
+      : { href: `${admin}/distributions`, link: t("seeCalendar") };
 
   const mark = async (task: FollowUpTaskView, isDone: boolean, undoable = true) => {
     setPending(task.id);
