@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { planReuse, type CurrentProduct, type PreviousProduct } from "./order-reuse";
+import { isOrderEmpty, planReuse, type CurrentProduct, type PreviousProduct } from "./order-reuse";
 
 const prev = (productId: string, byWeek: number[], name = productId): PreviousProduct => ({
   productId,
@@ -54,5 +54,22 @@ describe("planReuse", () => {
       missing: [],
       partial: [],
     });
+  });
+});
+
+describe("isOrderEmpty (#169)", () => {
+  const producer = (...quantities: number[]) => ({
+    items: [{ cells: quantities.map((quantity) => ({ quantity })) }],
+  });
+
+  it("vide : aucune quantité, ou aucun producteur", () => {
+    expect(isOrderEmpty([])).toBe(true);
+    expect(isOrderEmpty([producer(0, 0), producer(0)])).toBe(true);
+    // « Rien ce mois-ci » sans quantité : toujours vide.
+    expect(isOrderEmpty([{ items: [] }])).toBe(true);
+  });
+
+  it("pas vide dès une quantité, chez n'importe quel producteur", () => {
+    expect(isOrderEmpty([producer(0, 0), producer(0, 1)])).toBe(false);
   });
 });

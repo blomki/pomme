@@ -12,7 +12,11 @@ catalogue et disponibles, signaler les autres, et ne rien enregistrer sans confi
 ## Décision
 
 1. **Bouton « Reprendre ma commande de [mois] »** en haut de l'écran de commande (écran 2),
-   pour une famille adhérente quand des catalogues sont publiés.
+   pour une famille adhérente quand des catalogues sont publiés, et **seulement tant que la
+   commande du mois est vide** (aucune quantité, tous producteurs confondus ; fiche #169,
+   `isOrderEmpty`) : la reprise remplace les quantités saisies (point 4). Il disparaît dès la
+   première quantité et revient si tout est remis à zéro. Un producteur « Rien ce mois-ci »
+   sans quantité ne le masque pas. Pas de bouton en mode correction (référent, admin).
 2. **Aperçu d'abord** (`planOrderReuse`), dans une fenêtre :
    - ce qui sera recopié, avec la quantité du mois ;
    - ce qui le sera en partie (produit indisponible certaines semaines) ;

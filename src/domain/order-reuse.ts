@@ -72,3 +72,19 @@ export function planReuse(previous: PreviousProduct[], current: CurrentProduct[]
   }
   return plan;
 }
+
+/**
+ * Le bouton « Reprendre ma commande de [mois] » n'est proposé que pour une commande du mois
+ * vide (fiche #169) : la reprise remplace les quantités déjà saisies, la proposer ensuite
+ * exposerait la famille à écraser sa saisie. Un producteur marqué « Rien ce mois-ci » sans
+ * quantité ne compte pas : la reprise ne touche pas ce choix.
+ *
+ * @example isOrderEmpty([{ items: [{ cells: [{ quantity: 0 }] }] }]) // true
+ */
+export function isOrderEmpty(
+  producers: ReadonlyArray<{
+    items: ReadonlyArray<{ cells: ReadonlyArray<{ quantity: number }> }>;
+  }>,
+): boolean {
+  return producers.every((p) => p.items.every((i) => i.cells.every((c) => c.quantity === 0)));
+}

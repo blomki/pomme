@@ -333,6 +333,18 @@ test.describe("commande du mois (téléphone)", () => {
     await page.goto(ORDER);
     // Jeu de données : la famille a commandé ce mois-ci, base de la commande du mois prochain.
     const button = page.getByRole("button", { name: /^Reprendre ma commande de / });
+    // Le test D3 a déjà saisi des crottins : commande pas vide, pas de reprise (fiche #169).
+    await expect(page.getByRole("heading", { level: 1, name: /^Commande de / })).toBeVisible();
+    await expect(button).toHaveCount(0);
+    // Tout remis à zéro : le bouton revient.
+    await page
+      .getByRole("navigation", { name: "Producteurs" })
+      .getByRole("link", { name: /^Chèvrerie des Hauts Prés/ })
+      .click();
+    const crottin = page.getByRole("region", { name: "Crottin frais" }).getByRole("spinbutton");
+    for (const field of await crottin.all()) await typeQuantity(page, field, "0");
+    await expect(page.getByText("Modifications enregistrées")).toBeVisible();
+    await page.goto(ORDER);
     await button.focus();
     await page.keyboard.press("Enter");
     const dialog = page.getByRole("dialog", { name: /^Reprendre ma commande de .* \?$/ });
@@ -351,6 +363,10 @@ test.describe("commande du mois (téléphone)", () => {
     await dialog.getByRole("button", { name: "Reprendre ces quantités" }).focus();
     await page.keyboard.press("Enter");
     await expect(page.getByText(/^Commande reprise/)).toBeVisible();
+    // Commande remplie : le bouton disparaît, y compris après rechargement.
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1, name: /^Commande de / })).toBeVisible();
+    await expect(button).toHaveCount(0);
   });
 
   test("une famille trouve les contacts du producteur et de ses référents (H4)", async ({
