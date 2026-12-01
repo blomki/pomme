@@ -10,6 +10,8 @@ import {
   nextQuarterStart,
   quarterRange,
   quarterStartOf,
+  emptyQuarterMonths,
+  quarterMonths,
 } from "./duty-plans";
 import { periodInstants } from "./order-periods";
 
@@ -79,5 +81,25 @@ describe("dates cochées", () => {
 
   it("refuse une distribution hors du trimestre", () => {
     expect(keepQuarterDistributions(["a", "z"], quarter)).toBeNull();
+  });
+});
+
+describe("mois du trimestre sans distribution (#158)", () => {
+  it("donne les trois mois du trimestre, y compris en fin d'année", () => {
+    expect(quarterMonths("2027-01-01")).toEqual(["2027-01", "2027-02", "2027-03"]);
+    expect(quarterMonths("2026-10-01")).toEqual(["2026-10", "2026-11", "2026-12"]);
+  });
+
+  it("garde les mois sans aucune distribution, fermée ou non", () => {
+    expect(emptyQuarterMonths("2027-01-01", ["2027-01-07", "2027-01-14"])).toEqual([
+      "2027-02",
+      "2027-03",
+    ]);
+    expect(emptyQuarterMonths("2027-01-01", ["2027-01-07", "2027-02-04", "2027-03-04"])).toEqual(
+      [],
+    );
+    expect(emptyQuarterMonths("2027-01-01", [])).toEqual(["2027-01", "2027-02", "2027-03"]);
+    // Une date hors trimestre ne compte pas.
+    expect(emptyQuarterMonths("2027-01-01", ["2026-12-31", "2027-04-01"])).toHaveLength(3);
   });
 });

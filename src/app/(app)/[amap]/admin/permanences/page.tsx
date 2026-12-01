@@ -7,7 +7,9 @@ import { getAmapParameters } from "@/server/amap-settings";
 import { requireAmapAdminPage } from "@/server/auth/guards";
 import { quarterLabel } from "@/server/duty-notices";
 import { getPlanningBanner } from "@/server/duty-planning";
+import { getQuarterGaps } from "@/server/duty-plans";
 import { DutyBanner } from "@/ui/admin/DutyBanner";
+import { MissingMonthsAlert } from "@/ui/admin/MissingMonthsAlert";
 import { ParametersCard } from "@/ui/admin/ParametersCard";
 import { LinkButton } from "@/ui/navigation/LinkButton";
 import { PageBanner } from "@/ui/layout/PageBanner";
@@ -20,10 +22,15 @@ type Props = { params: Promise<{ amap: string }> };
 export default async function DutiesPage({ params }: Props) {
   const { amap: slug } = await params;
   const { ctx } = await requireAmapAdminPage(slug);
-  const { banner, parameters } = await withAmapContext(getDatabase(), ctx, async (tx, c) => ({
-    banner: await getPlanningBanner(tx, c),
-    parameters: await getAmapParameters(tx, c),
-  }));
+  const { banner, parameters, gaps } = await withAmapContext(getDatabase(), ctx, async (tx, c) => {
+    const planning = await getPlanningBanner(tx, c);
+    return {
+      banner: planning,
+      parameters: await getAmapParameters(tx, c),
+      // Mois du prochain trimestre sans distribution (fiche #158).
+      gaps: await getQuarterGaps(tx, c, planning.quarterStart),
+    };
+  });
   const t = await getTranslations("Admin.dutyPlanning");
   const tn = await getTranslations("Nav.admin");
   const tb = await getTranslations("Banners");
@@ -31,6 +38,7 @@ export default async function DutiesPage({ params }: Props) {
   return (
     <>
       <PageBanner title={tn("duties")}>{tb("adminDuties")}</PageBanner>
+      <MissingMonthsAlert amapSlug={slug} {...gaps} />
       <DutyBanner amapSlug={slug} quarter={quarterLabel(banner.quarterStart)} banner={banner} />
       <Stack direction="row" sx={{ mt: 3, flexWrap: "wrap", gap: 1.5 }}>
         <LinkButton href={`${base}/editeur?trimestre=en-cours`} variant="outlined">

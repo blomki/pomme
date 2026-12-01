@@ -92,3 +92,23 @@ export function keepQuarterDistributions(
   if (picked.some((id) => !quarter.includes(id))) return null;
   return quarter.filter((id) => picked.includes(id));
 }
+
+/** Les trois mois d'un trimestre (« 2027-01-01 » → ["2027-01", "2027-02", "2027-03"]). */
+export function quarterMonths(quarterStart: string): string[] {
+  const first = quarterStart.slice(0, 7);
+  return [0, 1, 2].map((delta) => {
+    const [year, month] = first.split("-").map(Number) as [number, number];
+    const index = year * 12 + (month - 1) + delta;
+    return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
+  });
+}
+
+/**
+ * Mois du trimestre sans aucune distribution (fiche #158) : les amapiens ne peuvent pas y
+ * donner leurs disponibilités. Une distribution fermée compte : le mois a son calendrier.
+ *
+ * @example emptyQuarterMonths("2027-01-01", ["2027-01-07"]) // ["2027-02", "2027-03"]
+ */
+export function emptyQuarterMonths(quarterStart: string, dates: readonly string[]): string[] {
+  return quarterMonths(quarterStart).filter((m) => !dates.some((d) => d.startsWith(`${m}-`)));
+}

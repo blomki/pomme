@@ -555,7 +555,9 @@
       "memberships": "Adhésions",
       "membershipsActive": "{active} foyers adhérents sur {total}",
       "membershipsExpiring": "{count, plural, one {# adhésion expire bientôt} other {# adhésions expirent bientôt}}",
-      "seeHouseholds": "Voir les foyers et adhésions"
+      "seeHouseholds": "Voir les foyers et adhésions",
+      "quarterWithoutDistributions": "Prochain trimestre : {months} sans distribution, alors que les amapiens donnent leurs disponibilités.",
+      "seeDuties": "Voir les permanences"
     },
     "producers": {
       "title": "Producteurs et référents",
@@ -1330,6 +1332,15 @@
       "alt": "Image du bandeau « {group} »",
       "saved": "Image du bandeau « {group} » enregistrée.",
       "removed": "Image du bandeau « {group} » retirée : le logo la remplace."
+    },
+    "quarterGaps": {
+      "alert": "{count, plural, one {{months} n'a} other {{months} n'ont}} pas encore de distributions : les amapiens ne peuvent pas donner leurs disponibilités pour {count, plural, one {ce mois} other {ces mois}}.",
+      "create": "Créer les distributions manquantes du trimestre",
+      "created": "{count, plural, =0 {Aucune distribution créée.} one {# distribution créée.} other {# distributions créées.}}",
+      "noSettings": "Réglez d'abord le jour et les horaires de la distribution habituelle.",
+      "settingsLink": "Régler la distribution habituelle",
+      "forbidden": "Action réservée aux administrateurs de l'AMAP.",
+      "error": "Les distributions n'ont pas pu être créées. Réessayez."
     }
   },
   "Producer": {

@@ -13,6 +13,8 @@ import {
   saveMyAvailability,
   type SaveAvailabilityResult,
   type SaveDutyPlanResult,
+  createMissingQuarterDistributions,
+  type CreateMissingResult,
 } from "./duty-plans";
 
 // Actions des indisponibilités du trimestre (story G1, ADR 0042).
@@ -93,4 +95,18 @@ export async function remindDutyAction(
   );
   revalidatePath(adminPath(amap));
   return { status: "sent", ...counts };
+}
+
+/** « Créer les distributions manquantes du trimestre » (fiche #158). */
+export async function createMissingQuarterDistributionsAction(
+  amap: string,
+  quarterStart: string,
+): Promise<CreateMissingResult | { status: "forbidden" }> {
+  const outcome = await runAmapAction(amap, `/${amap}/admin/permanences`, (tx, ctx) =>
+    createMissingQuarterDistributions(tx, ctx, { quarterStart }),
+  );
+  if ("status" in outcome) return outcome;
+  revalidatePath(`/${amap}/admin`, "layout");
+  revalidatePath(`/${amap}/famille`, "layout");
+  return outcome.result;
 }

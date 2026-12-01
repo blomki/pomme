@@ -16,6 +16,7 @@ import {
   checkDutyPlanDays,
   defaultDutyPlanDays,
   dutyPhase,
+  emptyQuarterMonths,
   isQuarterStart,
   keepQuarterDistributions,
   nextQuarterStart,
@@ -23,9 +24,11 @@ import {
   type DutyPhase,
   type DutyPlanDaysError,
 } from "@/domain/duty-plans";
+import { isValidTimeRange } from "@/domain/distributions";
 import { parisDay, periodDays, periodInstants } from "@/domain/order-periods";
 
 import { requireRole } from "./auth/require-role";
+import { generateDistributions, getDistributionSettings } from "./distributions";
 import { myHousehold } from "./orders";
 
 // Indisponibilités du trimestre (story G1, ADR 0042) : la période de réponse que règle l'admin,
@@ -395,4 +398,83 @@ export async function markReminded(
       target: [dutyResponse.dutyPlanId, dutyResponse.userId],
       set: { lastRemindedAt: now, updatedAt: now },
     });
+}
+
+// --- Mois du trimestre sans distribution (fiche #158) ----------------------------------------
+
+export type QuarterGaps = {
+  quarterStart: string;
+  /** Mois du trimestre sans aucune distribution (« 2027-02 »). */
+  missing: string[];
+  /** Distribution habituelle réglée (jour et horaires) : on peut créer les mois manquants. */
+  configured: boolean;
+};
+
+async function quarterDates(tx: Transaction, quarterStart: string): Promise<string[]> {
+  const { from, to } = quarterRange(quarterStart);
+  const rows = await tx
+    .select({ date: distribution.date })
+    .from(distribution)
+    .where(and(gte(distribution.date, from), lt(distribution.date, to)));
+  return rows.map((r) => r.date);
+}
+
+/** Mois d'un trimestre sans distribution, pour l'alerte de « Permanences » (admins). */
+export async function getQuarterGaps(
+  tx: Transaction,
+  ctx: AmapContext,
+  quarterStart: string,
+): Promise<QuarterGaps> {
+  const settings = await getDistributionSettings(tx, ctx);
+  return {
+    quarterStart,
+    missing: emptyQuarterMonths(quarterStart, await quarterDates(tx, quarterStart)),
+    configured: settings.weekday !== null && isValidTimeRange(settings.startTime, settings.endTime),
+  };
+}
+
+export type CreateMissingResult =
+  | { status: "generated"; created: number; months: string[] }
+  | { status: "invalid" | "no_settings" };
+
+/**
+ * « Créer les distributions manquantes du trimestre » : pour chaque mois sans distribution,
+ * les distributions au jour et aux horaires habituels (generateDistributions, journalisé mois
+ * par mois). Les mois qui ont déjà des distributions ne bougent pas ; relancer ne crée rien.
+ */
+export async function createMissingQuarterDistributions(
+  tx: Transaction,
+  ctx: AmapContext,
+  input: unknown,
+): Promise<CreateMissingResult> {
+  await requireRole(tx, ctx, ["admin"]);
+  const parsed = z.object({ quarterStart: z.string() }).safeParse(input);
+  if (!parsed.success || !isQuarterStart(parsed.data.quarterStart)) return { status: "invalid" };
+  const gaps = await getQuarterGaps(tx, ctx, parsed.data.quarterStart);
+  if (!gaps.configured) return { status: "no_settings" };
+  let created = 0;
+  for (const month of gaps.missing) {
+    const result = await generateDistributions(tx, ctx, { month });
+    if (result.status !== "generated") return { status: result.status };
+    created += result.created;
+  }
+  return { status: "generated", created, months: gaps.missing };
+}
+
+/**
+ * Tâche « Bloquant » du tableau de bord (fiche #158) : la période de réponse du prochain
+ * trimestre est ouverte, mais des mois de ce trimestre n'ont pas de distribution.
+ */
+export async function quarterGapTasks(
+  tx: Transaction,
+  now = new Date(),
+): Promise<
+  Array<{ kind: "quarter_without_distributions"; quarterStart: string; months: string[] }>
+> {
+  const plan = await upcomingPlan(tx, now);
+  if (!plan || phaseOf(plan, now) !== "open") return [];
+  const months = emptyQuarterMonths(plan.quarterStart, await quarterDates(tx, plan.quarterStart));
+  return months.length > 0
+    ? [{ kind: "quarter_without_distributions", quarterStart: plan.quarterStart, months }]
+    : [];
 }
