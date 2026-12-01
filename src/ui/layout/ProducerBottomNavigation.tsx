@@ -11,7 +11,10 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { m3 } from "../theme/create-theme";
+
 import { activeHref } from "./active-href";
+import { SHELL_MAX_WIDTH } from "./MobileShell";
 
 const ITEMS = [
   { href: "/producteur", key: "home", icon: <HomeOutlined /> },
@@ -33,9 +36,19 @@ export function ProducerBottomNavigation() {
       component="nav"
       aria-label={t("label")}
       square
-      sx={{ position: "fixed", bottom: 0, left: 0, right: 0, zIndex: "appBar" }}
+      // Même fond que la barre (thème) sur toute la largeur : sur un grand écran, les entrées
+      // restent centrées sans dessiner un rectangle au milieu (fiche #141).
+      sx={{
+        position: "fixed",
+        bottom: 0,
+        left: 0,
+        right: 0,
+        zIndex: "appBar",
+        bgcolor: m3("surfaceContainer"),
+      }}
     >
-      <BottomNavigation showLabels value={active}>
+      {/* Entrées alignées sur la colonne du gabarit (fiche #141) ; le fond reste pleine largeur. */}
+      <BottomNavigation showLabels value={active} sx={{ maxWidth: SHELL_MAX_WIDTH, mx: "auto" }}>
         {ITEMS.map((item) => (
           <BottomNavigationAction
             key={item.href}

@@ -11,7 +11,10 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { m3 } from "../theme/create-theme";
+
 import { activeHref } from "./active-href";
+import { SHELL_MAX_WIDTH } from "./MobileShell";
 
 /**
  * Barre du bas de l'espace famille (écran 1) : Accueil, Commande, Chèques, Profil. « Commande »
@@ -36,9 +39,19 @@ export function FamilyBottomNavigation({ amapSlug }: { amapSlug: string }) {
       component="nav"
       aria-label={t("label")}
       square
-      sx={{ position: "fixed", bottom: 0, left: 0, right: 0, zIndex: "appBar" }}
+      // Même fond que la barre (thème) sur toute la largeur : sur un grand écran, les entrées
+      // restent centrées sans dessiner un rectangle au milieu (fiche #141).
+      sx={{
+        position: "fixed",
+        bottom: 0,
+        left: 0,
+        right: 0,
+        zIndex: "appBar",
+        bgcolor: m3("surfaceContainer"),
+      }}
     >
-      <BottomNavigation showLabels value={active}>
+      {/* Entrées alignées sur la colonne du gabarit (fiche #141) ; le fond reste pleine largeur. */}
+      <BottomNavigation showLabels value={active} sx={{ maxWidth: SHELL_MAX_WIDTH, mx: "auto" }}>
         {items.map((item) => (
           <BottomNavigationAction
             key={item.href}
