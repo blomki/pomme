@@ -146,8 +146,9 @@ describe("buildSeedData", () => {
   it("crée les distributions jusqu'à la fin du trimestre suivant, dont une fermée à Noël", () => {
     const [first] = data.amaps;
     const ofFirst = data.distributions.filter((d) => d.amapId === first?.id);
-    // Jeudis de novembre 2026 (4), décembre (5), puis janvier, février et mars 2027 (4 chacun).
-    expect(ofFirst).toHaveLength(21);
+    // Jeudis de novembre 2026 (4), décembre (5), puis janvier, février et mars 2027 (4 chacun),
+    // et le dernier jeudi d'octobre (signalements, voir plus bas).
+    expect(ofFirst).toHaveLength(22);
     expect(ofFirst.filter((d) => !d.isOpen)).toEqual([
       expect.objectContaining({ date: "2026-12-31", closedReason: "Vacances de Noël" }),
     ]);
@@ -155,10 +156,11 @@ describe("buildSeedData", () => {
   });
 
   it("prépare des brouillons de catalogue disponibles à chaque distribution ouverte", () => {
-    // 7 producteurs × 2 produits ; 9 producteurs dans les AMAP × 2 mois de catalogues.
+    // 7 producteurs × 2 produits ; 9 producteurs dans les AMAP × 2 mois de catalogues, plus
+    // ceux du mois précédent dans la première AMAP (6 producteurs, un produit chacun).
     expect(data.products).toHaveLength(14);
-    expect(data.catalogs).toHaveLength(18);
-    expect(data.catalogItems).toHaveLength(36);
+    expect(data.catalogs).toHaveLength(24);
+    expect(data.catalogItems).toHaveLength(42);
     expect(data.catalogItems.every((i) => i.priceCents > 0)).toBe(true);
     const closed = new Set(data.distributions.filter((d) => !d.isOpen).map((d) => d.id));
     expect(data.availabilities.some((a) => closed.has(a.distributionId))).toBe(false);
@@ -180,13 +182,50 @@ describe("buildSeedData", () => {
     expect(current!.closesAt < today).toBe(true);
     // 12 foyers, plus celui de amapien.demo pour le mois en cours (F5).
     expect(new Set(data.orders.map((o) => o.householdId)).size).toBe(13);
-    expect(data.orders).toHaveLength(50);
+    // 50 commandes, plus 2 par foyer à la distribution du mois précédent.
+    expect(data.orders).toHaveLength(76);
     expect(data.cheques).toHaveLength(26);
     for (const c of data.cheques) expect(c.expectedCents).toBe(c.grossCents);
     for (const line of data.orderLines) {
       const item = data.catalogItems.find((i) => i.id === line.catalogItemId);
       expect(line.unitPriceCents).toBe(item?.priceCents);
       expect(line.quantity).toBeGreaterThan(0);
+    }
+  });
+
+  it("garde toujours une distribution passée à signaler, même le 1er du mois (F5)", () => {
+    for (const day of ["2026-12-01T09:00:00Z", "2026-11-18T10:00:00Z", "2027-03-02T09:00:00Z"]) {
+      const at = new Date(day);
+      const seeded = buildSeedData(at);
+      const today = day.slice(0, 10);
+      const [first] = seeded.amaps;
+      const past = seeded.distributions.filter(
+        (d) => d.amapId === first?.id && d.isOpen && d.date < today,
+      );
+      const withLines = past.filter((d) =>
+        seeded.orderLines.some((l) => l.distributionId === d.id && l.quantity > 0),
+      );
+      expect(withLines.length, day).toBeGreaterThan(0);
+      // amapien.demo y a reçu des produits.
+      const demo = seeded.users.find((u) => u.email === "amapien.demo@example.org");
+      const household = seeded.householdMembers.find((m) => m.userId === demo?.id)?.householdId;
+      const demoOrders = new Set(
+        seeded.orders.filter((o) => o.householdId === household).map((o) => o.id),
+      );
+      expect(
+        seeded.orderLines.some(
+          (l) => demoOrders.has(l.orderId) && withLines.some((d) => d.id === l.distributionId),
+        ),
+        day,
+      ).toBe(true);
+      // La clôture du mois en cours précède la dernière distribution du mois précédent : elle
+      // reste à signaler jusqu'à la clôture suivante.
+      const closed = seeded.orderPeriods.find((p) => p.status === "closed")!;
+      const lastPast = withLines
+        .map((d) => d.date)
+        .sort()
+        .at(-1)!;
+      expect(closed.closesAt < new Date(`${lastPast}T00:00:00Z`), day).toBe(true);
     }
   });
 
