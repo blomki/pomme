@@ -24,7 +24,7 @@ import { validateAmapSlug } from "@/domain/amap-slug";
 import { addMonths, distributionDates, type Weekday } from "@/domain/distributions";
 import { generatePlanning } from "@/domain/duty-planning";
 import { defaultDutyPlanDays, nextQuarterStart, quarterStartOf } from "@/domain/duty-plans";
-import { addDays, defaultPeriodDays, parisDay, periodInstants } from "@/domain/order-periods";
+import { addDays, parisDay, periodInstants } from "@/domain/order-periods";
 import type { RichDoc } from "@/domain/pages";
 import type { AmapRoleName } from "@/domain/roles";
 
