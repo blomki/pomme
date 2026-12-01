@@ -340,8 +340,14 @@ test.describe("commande du mois (téléphone)", () => {
       .getByRole("navigation", { name: "Producteurs" })
       .getByRole("link", { name: /^Chèvrerie des Hauts Prés/ })
       .click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Chèvrerie des Hauts Prés" }),
+    ).toBeVisible();
     const crottin = page.getByRole("region", { name: "Crottin frais" }).getByRole("spinbutton");
+    await expect(crottin.first()).toBeVisible();
     for (const field of await crottin.all()) await typeQuantity(page, field, "0");
+    const cheque = page.getByRole("status", { name: "Chèque pour ce producteur" });
+    await expect.poll(async () => cents((await cheque.textContent()) ?? "")).toBe(0);
     await expect(page.getByText("Modifications enregistrées")).toBeVisible();
     await page.goto(ORDER);
     await button.focus();
