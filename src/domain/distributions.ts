@@ -87,3 +87,37 @@ export function sameWeekDate(date: string, weekday: Weekday): string {
   current.setUTCDate(current.getUTCDate() + (weekday - isoDay));
   return current.toISOString().slice(0, 10);
 }
+
+/** Jour du calendrier bien formé et réel (« 2027-02-30 » est refusé). */
+export function isValidDay(day: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const parsed = new Date(`${day}T12:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === day;
+}
+
+export type MoveProblem = "invalid_date" | "past" | "other_month" | "invalid_time";
+
+/**
+ * Contrôle le déplacement d'une distribution (fiche #159, jour férié) : une distribution passée
+ * ne bouge plus ; la nouvelle date n'est pas passée et reste dans le même mois, car le
+ * catalogue, la période de commande et les chèques sont mensuels ; le début est avant la fin.
+ * Une distribution du jour peut encore changer d'horaires.
+ *
+ * @example checkDistributionMove({ from: "2027-01-01", to: "2027-01-02", startTime: "18:00", endTime: "19:30", today: "2026-12-01" }) // []
+ */
+export function checkDistributionMove(input: {
+  from: string;
+  to: string;
+  startTime: string;
+  endTime: string;
+  today: string;
+}): MoveProblem[] {
+  const problems: MoveProblem[] = [];
+  if (!isValidDay(input.to)) problems.push("invalid_date");
+  else {
+    if (input.from < input.today || input.to < input.today) problems.push("past");
+    if (monthOf(input.to) !== monthOf(input.from)) problems.push("other_month");
+  }
+  if (!isValidTimeRange(input.startTime, input.endTime)) problems.push("invalid_time");
+  return problems;
+}

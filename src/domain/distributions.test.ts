@@ -8,6 +8,8 @@ import {
   monthOf,
   parseMonth,
   sameWeekDate,
+  checkDistributionMove,
+  isValidDay,
 } from "./distributions";
 
 describe("distributionDates", () => {
@@ -97,5 +99,37 @@ describe("sameWeekDate", () => {
 
   it("ne change rien si c'est déjà le bon jour", () => {
     expect(sameWeekDate("2026-12-10", 4)).toBe("2026-12-10");
+  });
+});
+
+describe("déplacer une distribution (#159)", () => {
+  const base = { from: "2027-01-01", startTime: "18:00", endTime: "19:30", today: "2026-12-01" };
+
+  it("reconnaît un jour réel", () => {
+    expect(isValidDay("2027-02-28")).toBe(true);
+    expect(isValidDay("2027-02-30")).toBe(false);
+    expect(isValidDay("2027-2-3")).toBe(false);
+    expect(isValidDay("")).toBe(false);
+  });
+
+  it("accepte une autre date du même mois, à venir", () => {
+    expect(checkDistributionMove({ ...base, to: "2027-01-02" })).toEqual([]);
+    // Même jour, nouveaux horaires : permis, y compris pour la distribution du jour.
+    expect(checkDistributionMove({ ...base, from: "2026-12-01", to: "2026-12-01" })).toEqual([]);
+  });
+
+  it("refuse un autre mois, une date passée, une distribution passée, des horaires inversés", () => {
+    expect(checkDistributionMove({ ...base, to: "2027-02-01" })).toEqual(["other_month"]);
+    expect(checkDistributionMove({ ...base, from: "2026-11-26", to: "2026-11-27" })).toEqual([
+      "past",
+    ]);
+    expect(checkDistributionMove({ ...base, from: "2026-12-03", to: "2026-11-30" })).toEqual([
+      "past",
+      "other_month",
+    ]);
+    expect(
+      checkDistributionMove({ ...base, to: "2027-01-02", startTime: "19:30", endTime: "18:00" }),
+    ).toEqual(["invalid_time"]);
+    expect(checkDistributionMove({ ...base, to: "2027-01-32" })).toEqual(["invalid_date"]);
   });
 });

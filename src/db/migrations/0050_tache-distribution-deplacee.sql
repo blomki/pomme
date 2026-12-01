@@ -1,0 +1,1 @@
+ALTER TYPE "public"."admin_task_kind" ADD VALUE 'distribution_moved' BEFORE 'report_follow_up';

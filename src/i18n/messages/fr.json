@@ -543,6 +543,7 @@
       "noTask": "Aucune tâche pour l'instant.",
       "autoHint": "Disparaît une fois réglé",
       "distributionClosed": "Distribution du {date} fermée ({reason}) : vérifier que les familles et les producteurs sont prévenus.",
+      "distributionMoved": "Distribution du {from} déplacée au {to} : vérifier que les familles et les producteurs sont prévenus.",
       "reportFollowUp": "Distribution du {date} : {quantity} × {product} signalé ({producer}). À rappeler au producteur.",
       "seeCalendar": "Voir le calendrier",
       "markDone": "Marquer comme fait",
@@ -721,7 +722,21 @@
       "orderPeriod_scheduled": "Commandes de {month} : ouvriront le {opensOn}, jusqu'au {closesOn}.",
       "orderPeriod_open": "Commandes de {month} : ouvertes du {opensOn} au {closesOn}.",
       "orderPeriod_closed": "Commandes de {month} : clôturées (du {opensOn} au {closesOn}).",
-      "orderPeriodNone": "Commandes de {month} : pas encore de période de commande."
+      "orderPeriodNone": "Commandes de {month} : pas encore de période de commande.",
+      "edit": "Modifier",
+      "editOf": "Modifier la distribution du {date}",
+      "editTitle": "Modifier la distribution du {date}",
+      "editIntro": "Pour un jour férié, par exemple. La nouvelle date reste dans le même mois : le catalogue, la période de commande et les chèques sont mensuels. Les commandes et les bénévoles suivent la distribution.",
+      "dateLabel": "Date",
+      "updated": "Distribution du {date} modifiée.",
+      "moveErrors": {
+        "invalid_date": "Choisissez une date valable.",
+        "past": "Cette date est passée.",
+        "other_month": "Choisissez une date du même mois.",
+        "invalid_time": "La fin doit être après le début.",
+        "date_taken": "Une distribution existe déjà ce jour-là."
+      },
+      "distributionMoved": "Distribution du {from} déplacée au {to}."
     },
     "orders": {
       "title": "Commandes de {month}",
