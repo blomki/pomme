@@ -89,23 +89,21 @@ async function planningPeople(
   const persons = await dutyPeople(tx);
   const ids = persons.map((p) => p.userId);
   if (ids.length === 0) return { people: [] };
-  const [history, done, unavailable] = await Promise.all([
-    tx
-      .select({ userId: dutyHistory.userId, n: dutyHistory.importedCount })
-      .from(dutyHistory)
-      .where(inArray(dutyHistory.userId, ids)),
-    tx
-      .select({ userId: dutySlot.userId })
-      .from(dutySlot)
-      .innerJoin(distribution, eq(distribution.id, dutySlot.distributionId))
-      .where(lt(distribution.date, parisDay(now))),
-    planId
-      ? tx
-          .select({ userId: unavailability.userId, distributionId: unavailability.distributionId })
-          .from(unavailability)
-          .where(eq(unavailability.dutyPlanId, planId))
-      : Promise.resolve([]),
-  ]);
+  const history = await tx
+    .select({ userId: dutyHistory.userId, n: dutyHistory.importedCount })
+    .from(dutyHistory)
+    .where(inArray(dutyHistory.userId, ids));
+  const done = await tx
+    .select({ userId: dutySlot.userId })
+    .from(dutySlot)
+    .innerJoin(distribution, eq(distribution.id, dutySlot.distributionId))
+    .where(lt(distribution.date, parisDay(now)));
+  const unavailable = planId
+    ? await tx
+        .select({ userId: unavailability.userId, distributionId: unavailability.distributionId })
+        .from(unavailability)
+        .where(eq(unavailability.dutyPlanId, planId))
+    : [];
   return {
     people: persons.map((p) => ({
       ...p,
@@ -155,11 +153,9 @@ export async function getPlanningEditor(
   await requireRole(tx, ctx, ["admin"]);
   const quarterStart = quarterOf(quarter, now);
   const plan = await planOf(tx, quarterStart);
-  const [distributions, { people }, params] = await Promise.all([
-    quarterDistributions(tx, quarterStart),
-    planningPeople(tx, plan?.id ?? null, now),
-    amapParameters(tx, ctx),
-  ]);
+  const distributions = await quarterDistributions(tx, quarterStart);
+  const { people } = await planningPeople(tx, plan?.id ?? null, now);
+  const params = await amapParameters(tx, ctx);
   const slots = plan
     ? await tx.select().from(dutySlot).where(eq(dutySlot.dutyPlanId, plan.id))
     : [];
@@ -247,12 +243,10 @@ export async function generateQuarterPlanning(
   if (!parsed.success) return { status: "invalid" };
   const plan = await ensurePlan(tx, ctx, quarterOf(parsed.data, now));
   if (plan.status === "sent") return { status: "already_sent" };
-  const [distributions, { people }, params, slots] = await Promise.all([
-    quarterDistributions(tx, plan.quarterStart),
-    planningPeople(tx, plan.id, now),
-    amapParameters(tx, ctx),
-    tx.select().from(dutySlot).where(eq(dutySlot.dutyPlanId, plan.id)),
-  ]);
+  const distributions = await quarterDistributions(tx, plan.quarterStart);
+  const { people } = await planningPeople(tx, plan.id, now);
+  const params = await amapParameters(tx, ctx);
+  const slots = await tx.select().from(dutySlot).where(eq(dutySlot.dutyPlanId, plan.id));
   const editable = distributions.filter((d) => !monthIsPast(d.date.slice(0, 7), now));
   const editableIds = new Set(editable.map((d) => d.id));
   const initialLoad = new Map<string, number>();
@@ -556,24 +550,24 @@ export async function getMonthDuties(
   const parsed = /^\d{4}-\d{2}$/.test(month) ? month : null;
   if (!parsed) return { orderPeriod: null, volunteers: {} };
   const range = quarterRange(quarterStartOf(`${parsed}-01`));
-  const [slots, people, [period]] = await Promise.all([
-    tx
-      .select({
-        userId: dutySlot.userId,
-        distributionId: dutySlot.distributionId,
-        position: dutySlot.position,
-        date: distribution.date,
-      })
-      .from(dutySlot)
-      .innerJoin(distribution, eq(distribution.id, dutySlot.distributionId))
-      .where(and(gte(distribution.date, range.from), lt(distribution.date, range.to)))
-      .orderBy(asc(distribution.date), asc(dutySlot.position)),
-    tx.select({ id: user.id, firstName: user.firstName, lastName: user.lastName }).from(user),
-    tx
-      .select()
-      .from(orderPeriod)
-      .where(eq(orderPeriod.month, `${parsed}-01`)),
-  ]);
+  const slots = await tx
+    .select({
+      userId: dutySlot.userId,
+      distributionId: dutySlot.distributionId,
+      position: dutySlot.position,
+      date: distribution.date,
+    })
+    .from(dutySlot)
+    .innerJoin(distribution, eq(distribution.id, dutySlot.distributionId))
+    .where(and(gte(distribution.date, range.from), lt(distribution.date, range.to)))
+    .orderBy(asc(distribution.date), asc(dutySlot.position));
+  const people = await tx
+    .select({ id: user.id, firstName: user.firstName, lastName: user.lastName })
+    .from(user);
+  const [period] = await tx
+    .select()
+    .from(orderPeriod)
+    .where(eq(orderPeriod.month, `${parsed}-01`));
   const counts = quarterDutyCounts(slots, range);
   const nameOf = (id: string) => {
     const p = people.find((x) => x.id === id);

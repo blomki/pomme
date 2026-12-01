@@ -151,32 +151,30 @@ export async function getMyHousehold(
 ): Promise<MyHouseholdView | null> {
   const home = await myHousehold(tx, ctx);
   if (!home) return null;
-  const [members, invitations] = await Promise.all([
-    tx
-      .select({
-        userId: user.id,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        emailVerified: user.emailVerified,
-        isPrimary: householdMember.isPrimary,
-        createdAt: householdMember.createdAt,
-      })
-      .from(householdMember)
-      .innerJoin(user, eq(user.id, householdMember.userId))
-      .where(and(eq(householdMember.householdId, home.id), isNull(householdMember.archivedAt)))
-      .orderBy(desc(householdMember.isPrimary), asc(user.firstName)),
-    tx
-      .select()
-      .from(householdInvitation)
-      .where(
-        and(
-          eq(householdInvitation.householdId, home.id),
-          isNull(householdInvitation.acceptedAt),
-          isNull(householdInvitation.cancelledAt),
-        ),
-      )
-      .orderBy(asc(householdInvitation.createdAt)),
-  ]);
+  const members = await tx
+    .select({
+      userId: user.id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      emailVerified: user.emailVerified,
+      isPrimary: householdMember.isPrimary,
+      createdAt: householdMember.createdAt,
+    })
+    .from(householdMember)
+    .innerJoin(user, eq(user.id, householdMember.userId))
+    .where(and(eq(householdMember.householdId, home.id), isNull(householdMember.archivedAt)))
+    .orderBy(desc(householdMember.isPrimary), asc(user.firstName));
+  const invitations = await tx
+    .select()
+    .from(householdInvitation)
+    .where(
+      and(
+        eq(householdInvitation.householdId, home.id),
+        isNull(householdInvitation.acceptedAt),
+        isNull(householdInvitation.cancelledAt),
+      ),
+    )
+    .orderBy(asc(householdInvitation.createdAt));
   const day = (d: Date) => d.toISOString().slice(0, 10);
   return {
     amapSlug: amap.slug,

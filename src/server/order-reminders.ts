@@ -91,16 +91,19 @@ export async function runOrderReminders(
           effectiveStatus(p, now) === "open" &&
           reminderDue({ closesOn: periodDays(p).closesOn, today, daysBefore }),
       );
-      return Promise.all(
-        due.map(async (p) => ({
+      // Une requête après l'autre : une transaction n'a qu'une connexion.
+      const result = [];
+      for (const p of due) {
+        result.push({
           periodId: p.id,
           // Auteur de l'envoi automatique dans l'historique : qui a créé la période (H1).
           createdBy: p.createdBy,
           month: p.month.slice(0, 7),
           closesOn: periodDays(p).closesOn,
           recipients: await reminderRecipients(tx, p.month.slice(0, 7)),
-        })),
-      );
+        });
+      }
+      return result;
     });
     for (const { createdBy, ...plan } of plans) {
       const notifications = plan.recipients.map((recipient) =>
