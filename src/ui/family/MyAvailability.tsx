@@ -3,10 +3,10 @@
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Checkbox from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
+import Switch from "@mui/material/Switch";
 import Typography from "@mui/material/Typography";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
@@ -21,8 +21,11 @@ const longDay = (day: string) => formatDate(`${day}T12:00:00Z`, "EEEE d MMMM");
 
 /**
  * « Mes disponibilités » (écran 7, story G1) : les distributions du trimestre, groupées par
- * mois, une case « indisponible » par date. Rien coché = disponible partout. Après l'envoi, la
- * réponse se relit et reste modifiable jusqu'à la date limite ; ensuite, lecture seule.
+ * mois, une carte par date avec un interrupteur (fiche #154). Activé (par défaut) = disponible ;
+ * désactivé = indisponible, date en gris et mention « Indisponible ». On enregistre toujours
+ * les indisponibilités : tout activé = disponible partout. Toute la carte est cliquable (c'est
+ * l'étiquette de l'interrupteur). Après l'envoi, la réponse se relit et reste modifiable jusqu'à
+ * la date limite ; ensuite, lecture seule.
  */
 export function MyAvailability({
   amapSlug,
@@ -110,74 +113,99 @@ export function MyAvailability({
           <Stack spacing={1}>
             {days.map((d) => {
               const off = picked.includes(d.id);
+              const day = longDay(d.date);
               return (
-                <Paper
+                <FormControlLabel
                   key={d.id}
-                  variant="outlined"
+                  // Toute la carte est l'étiquette : un clic n'importe où bascule l'interrupteur.
                   sx={{
-                    px: 1.5,
-                    display: "flex",
-                    alignItems: "center",
+                    m: 0,
+                    width: "100%",
+                    minHeight: 56,
+                    pl: 1,
+                    pr: 2,
                     gap: 1,
-                    bgcolor: off ? m3("tertiaryContainer") : undefined,
-                    color: off ? m3("onTertiaryContainer") : undefined,
+                    borderRadius: 3,
+                    bgcolor: m3("surfaceContainer"),
+                    "& .MuiFormControlLabel-label": {
+                      flex: 1,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 1,
+                    },
+                    "& .MuiFormControlLabel-label.Mui-disabled": { color: "inherit" },
                   }}
-                >
-                  <FormControlLabel
-                    sx={{ flex: 1, m: 0, minHeight: 48 }}
-                    control={
-                      <Checkbox checked={off} disabled={!editable} onChange={() => toggle(d.id)} />
-                    }
-                    label={longDay(d.date)}
-                  />
-                  {(off || !editable) && (
-                    <Typography variant="bodySmall">
-                      {off ? t("unavailable") : t("available")}
-                    </Typography>
-                  )}
-                </Paper>
+                  disabled={!editable}
+                  control={
+                    <Switch
+                      checked={!off}
+                      onChange={() => toggle(d.id)}
+                      slotProps={{
+                        input: {
+                          role: "switch",
+                          // Nom complet ; l'état (activé ou non) est annoncé par le rôle.
+                          "aria-label": t("availableOn", { date: day }),
+                        },
+                      }}
+                    />
+                  }
+                  label={
+                    <>
+                      <Typography
+                        component="span"
+                        sx={{
+                          color: off ? "text.secondary" : "text.primary",
+                          "&::first-letter": { textTransform: "uppercase" },
+                        }}
+                      >
+                        {day}
+                      </Typography>
+                      {off && (
+                        <Typography component="span" variant="labelLarge" color="text.secondary">
+                          {t("unavailable")}
+                        </Typography>
+                      )}
+                    </>
+                  }
+                />
               );
             })}
           </Stack>
         </Box>
       ))}
 
-      {/* Barre du bas : compteur et envoi, toujours à portée de pouce. */}
-      <Paper
-        elevation={3}
-        sx={{
-          // Collée au-dessus de la barre de navigation du bas (56 px).
-          position: "sticky",
-          bottom: "calc(56px + env(safe-area-inset-bottom, 0px))",
-          px: 2,
-          py: 1.5,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 2,
-          bgcolor: m3("surfaceContainer"),
-          zIndex: 2,
-        }}
-      >
-        <Box>
-          <Typography variant="bodySmall" color="text.secondary" component="p">
-            {t("countLabel")}
-          </Typography>
-          <Typography variant="titleMedium" component="p" aria-live="polite">
-            {t("count", { count: picked.length, total: distributions.length })}
-          </Typography>
-        </Box>
-        {editable && (
-          <Button variant="contained" onClick={send} disabled={pending}>
-            {answered ? t("update") : picked.length === 0 ? t("sendNone") : t("send")}
-          </Button>
-        )}
-        {!editable && !late && (
-          <Button variant="outlined" onClick={() => setEditing(true)}>
-            {t("edit")}
-          </Button>
-        )}
-      </Paper>
+      {/* Barre du bas : l'envoi, toujours à portée de pouce (plus de compteur, fiche #154).
+          Rien à faire après la date limite : pas de barre. */}
+      {!late && (
+        <Paper
+          elevation={3}
+          sx={{
+            // Collée au-dessus de la barre de navigation du bas (56 px).
+            position: "sticky",
+            bottom: "calc(56px + env(safe-area-inset-bottom, 0px))",
+            px: 2,
+            py: 1.5,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "flex-end",
+            gap: 2,
+            bgcolor: m3("surfaceContainer"),
+            zIndex: 2,
+          }}
+        >
+          {editable && (
+            <Button variant="contained" onClick={send} disabled={pending}>
+              {answered ? t("update") : picked.length === 0 ? t("sendNone") : t("send")}
+            </Button>
+          )}
+          {!editable && !late && (
+            <Button variant="outlined" onClick={() => setEditing(true)}>
+              {t("edit")}
+            </Button>
+          )}
+        </Paper>
+      )}
     </Stack>
   );
 }

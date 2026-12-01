@@ -27,21 +27,28 @@ test.describe("Mes disponibilités (téléphone)", () => {
     const edit = page.getByRole("button", { name: "Modifier" });
     if (await edit.isVisible()) await edit.click();
 
-    // Une seule date cochée, au clavier.
-    const boxes = page.getByRole("checkbox");
-    const total = await boxes.count();
+    // Interrupteurs (fiche #154) : tout disponible, puis une seule date indisponible, au clavier.
+    const switches = page.getByRole("switch");
+    const total = await switches.count();
     expect(total).toBeGreaterThan(0);
     for (let i = 0; i < total; i++) {
-      if (await boxes.nth(i).isChecked()) {
-        await boxes.nth(i).focus();
+      if (!(await switches.nth(i).isChecked())) {
+        await switches.nth(i).focus();
         await page.keyboard.press("Space");
       }
     }
-    await boxes.first().focus();
+    await expect(page.getByText("Indisponible", { exact: true })).toHaveCount(0);
+    const first = switches.first();
+    await expect(first).toHaveAccessibleName(/^Disponible le \S+ \d+ \S+$/);
+    await first.focus();
     await page.keyboard.press("Space");
-    await expect(boxes.first()).toBeChecked();
-    await expect(page.getByText(`1 distribution sur ${total}`)).toBeVisible();
+    await expect(first).not.toBeChecked();
+    await expect(page.getByText("Indisponible", { exact: true })).toHaveCount(1);
     await expectNoSeriousA11yViolations(page);
+    // Mode sombre aussi.
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expectNoSeriousA11yViolations(page);
+    await page.emulateMedia({ colorScheme: "light" });
 
     await page.getByRole("button", { name: /^(Envoyer|Enregistrer)$/ }).focus();
     await page.keyboard.press("Enter");

@@ -192,6 +192,43 @@ export function createAmapTheme(config: ThemeConfig): Theme {
           },
         },
       },
+      // Interrupteur Material Design 3 (fiche #154) : rail de 52 × 32 px bordé, curseur de 16 px
+      // éteint, 24 px allumé, sur la couleur primaire ; zone cliquable de 48 px de haut.
+      MuiSwitch: {
+        styleOverrides: {
+          root: { width: 68, height: 48, padding: 8 },
+          switchBase: {
+            padding: 12,
+            "&.Mui-checked": {
+              transform: "translateX(20px)",
+              "& + .MuiSwitch-track": {
+                backgroundColor: m3("primary"),
+                borderColor: m3("primary"),
+                opacity: 1,
+              },
+              "& .MuiSwitch-thumb": { backgroundColor: m3("onPrimary"), transform: "scale(1)" },
+            },
+            "&.Mui-disabled + .MuiSwitch-track": { opacity: 0.38 },
+            "&.Mui-disabled .MuiSwitch-thumb": { opacity: 0.6 },
+          },
+          thumb: {
+            width: 24,
+            height: 24,
+            boxShadow: "none",
+            backgroundColor: m3("outline"),
+            transform: "scale(0.667)",
+            transition: "transform 150ms, background-color 150ms",
+          },
+          track: {
+            borderRadius: 16,
+            opacity: 1,
+            boxSizing: "border-box",
+            border: "2px solid",
+            borderColor: m3("outline"),
+            backgroundColor: m3("surfaceContainerHighest"),
+          },
+        },
+      },
       MuiBottomNavigation: {
         styleOverrides: { root: { height: 80, backgroundColor: m3("surfaceContainer") } },
       },
