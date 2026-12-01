@@ -79,6 +79,9 @@ Se connecter en local : http://localhost:3000/connexion avec un compte de démon
 `gestionnaire.demo@example.org`…). Aucun email ne part vraiment : le lien arrive dans
 **Mailpit**, la boîte de réception de test, sur http://localhost:8025. `pnpm db:reset` efface
 tout et recommence (utile après un changement de schéma ou pour retrouver des données propres).
+Pour recharger les données fictives de la **pré-production** (emails des comptes fictifs
+redirigés vers une boîte de test, `SEED_EMAIL_ALIAS`) : voir
+[docs/deploiement.md](docs/deploiement.md#recharger-les-données-fictives-de-la-pré-production).
 
 Les admins et gestionnaires font une deuxième vérification après le lien. Pour `admin.demo` et
 `gestionnaire.demo`, l'application d'authentification est déjà activée avec une clé **publique,

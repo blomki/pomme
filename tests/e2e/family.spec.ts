@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { expectNoSeriousA11yViolations } from "./helpers/accessibility";
 import { signInByEmail } from "./helpers/auth";
-import { inboxSnapshot, newMessage } from "./helpers/mailpit";
+import { inboxSnapshot } from "./helpers/mailpit";
 
 // Commande du mois de la famille (story D3), sur téléphone, avec le jeu de données
 // (pnpm db:seed) : commandes du mois prochain ouvertes dans la première AMAP, catalogues
@@ -123,12 +123,11 @@ test.describe("commande du mois (téléphone)", () => {
       page.getByRole("heading", { level: 1, name: "Commande enregistrée" }),
     ).toBeVisible();
     await expectNoSeriousA11yViolations(page);
-    // Un seul email récapitulatif par mois : seulement à la première validation sur cette base.
-    if (await page.getByText(/Un email récapitulatif vous a été envoyé\./).isVisible()) {
-      const email = await newMessage(request, FAMILY, before);
-      expect(email.Subject).toMatch(/votre commande de .* est enregistrée$/);
-      expect(email.Text).toContain("Chèvrerie des Hauts Prés");
-    }
+    // Plus d'email à la validation : le récapitulatif part à la clôture (fiche #166).
+    await expect(
+      page.getByText(/vous sera envoyé par email à la clôture des commandes\.$/),
+    ).toBeVisible();
+    expect(await inboxSnapshot(request, FAMILY)).toEqual(before);
   });
 
   test("sans adhésion en cours, la quantité saisie est refusée et revient à zéro (D3)", async ({
@@ -333,6 +332,24 @@ test.describe("commande du mois (téléphone)", () => {
     await page.goto(ORDER);
     // Jeu de données : la famille a commandé ce mois-ci, base de la commande du mois prochain.
     const button = page.getByRole("button", { name: /^Reprendre ma commande de / });
+    // Le test D3 a déjà saisi des crottins : commande pas vide, pas de reprise (fiche #169).
+    await expect(page.getByRole("heading", { level: 1, name: /^Commande de / })).toBeVisible();
+    await expect(button).toHaveCount(0);
+    // Tout remis à zéro : le bouton revient.
+    await page
+      .getByRole("navigation", { name: "Producteurs" })
+      .getByRole("link", { name: /^Chèvrerie des Hauts Prés/ })
+      .click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Chèvrerie des Hauts Prés" }),
+    ).toBeVisible();
+    const crottin = page.getByRole("region", { name: "Crottin frais" }).getByRole("spinbutton");
+    await expect(crottin.first()).toBeVisible();
+    for (const field of await crottin.all()) await typeQuantity(page, field, "0");
+    const cheque = page.getByRole("status", { name: "Chèque pour ce producteur" });
+    await expect.poll(async () => cents((await cheque.textContent()) ?? "")).toBe(0);
+    await expect(page.getByText("Modifications enregistrées")).toBeVisible();
+    await page.goto(ORDER);
     await button.focus();
     await page.keyboard.press("Enter");
     const dialog = page.getByRole("dialog", { name: /^Reprendre ma commande de .* \?$/ });
@@ -351,6 +368,10 @@ test.describe("commande du mois (téléphone)", () => {
     await dialog.getByRole("button", { name: "Reprendre ces quantités" }).focus();
     await page.keyboard.press("Enter");
     await expect(page.getByText(/^Commande reprise/)).toBeVisible();
+    // Commande remplie : le bouton disparaît, y compris après rechargement.
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1, name: /^Commande de / })).toBeVisible();
+    await expect(button).toHaveCount(0);
   });
 
   test("une famille trouve les contacts du producteur et de ses référents (H4)", async ({

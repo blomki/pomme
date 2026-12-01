@@ -17,9 +17,9 @@ Le porteur du projet a tranché le 2026-11-18.
    (`order.declined_at`). Il compte comme « traité ». Tout à zéro sans ce choix reste « À
    compléter ». Il est refusé tant qu'il reste des quantités, et une quantité saisie l'annule.
 2. **Pas de statut de commande.** La commande compte dès la première quantité. « Valider ma
-   commande » vérifie qu'elle n'est pas vide et envoie l'email récapitulatif à la personne qui
-   valide, une fois par personne et par mois (clé de dédoublonnage du journal des emails). La
-   commande reste modifiable jusqu'à la clôture.
+   commande » vérifie qu'elle n'est pas vide. La commande reste modifiable jusqu'à la clôture.
+   _Remplacé par l'ADR 0053 (fiche #166)_ : l'email récapitulatif ne part plus à la
+   validation, mais à la clôture des commandes, quand les montants sont définitifs.
 3. **Contrôles refaits par le serveur à chaque saisie** (`setOrderQuantity`) :
    - le compte a un foyer actif dans l'AMAP ;
    - la période est ouverte (l'heure fait foi, ADR 0015) ;

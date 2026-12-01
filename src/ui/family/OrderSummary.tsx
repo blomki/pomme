@@ -53,7 +53,7 @@ export function OrderSummary({
   const to = useTranslations("Family.order");
   const showSnackbar = useSnackbar();
   const [openPayee, setOpenPayee] = useState<string | null>(null);
-  const [confirmed, setConfirmed] = useState<{ emailed: boolean } | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
   const [pending, setPending] = useState(false);
   const confirmation = useRef<HTMLDivElement>(null);
 
@@ -74,7 +74,7 @@ export function OrderSummary({
         showSnackbar({ message: to(`refused.${result.status}`) });
         return;
       }
-      setConfirmed({ emailed: result.emailed });
+      setConfirmed(true);
       // Le message de confirmation prend le focus : il est lu aussitôt.
       requestAnimationFrame(() => confirmation.current?.focus());
     } finally {
@@ -100,10 +100,7 @@ export function OrderSummary({
           <Typography id="commande-enregistree" variant="h1">
             {t("confirmedTitle")}
           </Typography>
-          <Typography>
-            {t("confirmedText", { date: closesLabel })}
-            {confirmed.emailed ? ` ${t("emailed")}` : ""}
-          </Typography>
+          <Typography>{t("confirmedText", { date: closesLabel })}</Typography>
         </Stack>
         <Paper elevation={0} sx={{ p: 2, bgcolor: m3("surfaceContainer") }}>
           <Typography variant="titleMedium" component="h2" sx={{ mb: 1 }}>

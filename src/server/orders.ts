@@ -593,9 +593,9 @@ export type ConfirmPlan =
   | { status: "no_household" };
 
 /**
- * « Valider ma commande » : vérifie qu'il y a au moins une quantité et prépare l'email
- * récapitulatif (envoyé par l'action, une fois par personne et par mois). Aucun statut n'est
- * enregistré : la commande reste modifiable jusqu'à la clôture (décision du 2026-11-18).
+ * « Valider ma commande » : vérifie qu'il y a au moins une quantité. Aucun statut n'est
+ * enregistré : la commande reste modifiable jusqu'à la clôture (décision du 2026-11-18). Le
+ * récapitulatif par email part à la clôture (fiche #166).
  */
 export async function planOrderConfirmation(
   tx: Transaction,

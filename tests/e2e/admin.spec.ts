@@ -1068,7 +1068,7 @@ test.describe("administration (ordinateur)", () => {
       "Modifier la distribution du ",
       "",
     );
-    const move = async (from: string, day: string) => {
+    const move = async (from: string) => {
       await region.getByRole("button", { name: `Modifier la distribution du ${from}` }).focus();
       await page.keyboard.press("Enter");
       const dialog = page.getByRole("dialog", { name: `Modifier la distribution du ${from}` });
@@ -1077,7 +1077,7 @@ test.describe("administration (ordinateur)", () => {
     };
 
     // Le mois suivant est refusé, avec un message clair.
-    let { dialog, field } = await move(date, "");
+    let { dialog, field } = await move(date);
     const original = await field.inputValue();
     await expectNoSeriousA11yViolations(page);
     await field.fill(`${year}-07-01`);
@@ -1090,7 +1090,10 @@ test.describe("administration (ordinateur)", () => {
     await field.fill(next.toISOString().slice(0, 10));
     await dialog.getByRole("button", { name: "Enregistrer" }).focus();
     await page.keyboard.press("Enter");
-    await expect(page.getByText(new RegExp(`^Distribution du ${date} déplacée au `))).toBeVisible();
+    // Message de confirmation (texte de départ fixe : pas d'expression régulière construite).
+    await expect(
+      page.getByText(`Distribution du ${date} déplacée au `, { exact: false }),
+    ).toBeVisible();
     // Liste relue : l'ancienne date a disparu.
     await expect(
       region.getByRole("button", { name: `Modifier la distribution du ${date}` }),
@@ -1112,11 +1115,11 @@ test.describe("administration (ordinateur)", () => {
 
     // Remise à sa date d'origine : la tâche disparaît.
     await page.goto(`/hommesdeterre/admin/distributions?mois=${year}-06`);
-    ({ dialog, field } = await move(newLabel, ""));
+    ({ dialog, field } = await move(newLabel));
     await field.fill(original);
     await dialog.getByRole("button", { name: "Enregistrer" }).click();
     await expect(
-      page.getByText(new RegExp(`^Distribution du ${newLabel} déplacée au ${date}`)),
+      page.getByText(`Distribution du ${newLabel} déplacée au ${date}`, { exact: false }),
     ).toBeVisible();
     await page.goto("/hommesdeterre/admin");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -1338,6 +1341,15 @@ test.describe("administration (ordinateur)", () => {
       page.getByText(/^Commandes de .* clôturées : \d+ chèques attendus\.$/),
     ).toBeVisible();
     await expect(banner.getByText(/^Clôturées le /)).toBeVisible();
+    // Récapitulatifs de commande (fiche #166) : partis au passage suivant de la tâche horaire,
+    // une fois par membre des foyers qui ont commandé.
+    const jobs = execFileSync("pnpm", ["-s", "jobs:hourly"], { encoding: "utf8" });
+    const recap =
+      /Récapitulatifs \d{4}-\d{2}, AMAP \S+ : (\d+) envoyé\(s\), (\d+) déjà fait\(s\), 0 en échec\./.exec(
+        jobs,
+      );
+    expect(recap, jobs).not.toBeNull();
+    expect(Number(recap![1]) + Number(recap![2])).toBeGreaterThan(0);
     await expect(banner.getByRole("button", { name: "Relancer" })).toHaveCount(0);
 
     // Rouvrir jusqu'à un nouveau jour.

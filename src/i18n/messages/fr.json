@@ -72,8 +72,7 @@
         "edit": "Modifier",
         "confirm": "Valider ma commande",
         "confirmedTitle": "Commande enregistrée",
-        "confirmedText": "Vous pouvez la modifier jusqu'au {date} inclus.",
-        "emailed": "Un email récapitulatif vous a été envoyé.",
+        "confirmedText": "Vous pouvez la modifier jusqu'au {date} inclus. Le récapitulatif, avec l'ordre des chèques, vous sera envoyé par email à la clôture des commandes.",
         "total": "Total",
         "backHome": "Retour à l'accueil",
         "payeeLabel": "Ordre",
@@ -1855,17 +1854,19 @@
       "button": "Passer ma commande",
       "footer": "Vous recevez cet email parce que votre foyer fait partie de « {amap} ». Une seule relance par mois."
     },
-    "orderConfirmation": {
-      "subject": "{amap} : votre commande de {month} est enregistrée",
+    "orderRecap": {
+      "subject": "{amap} : récapitulatif de votre commande de {month}",
       "preview": "{count, plural, one {# chèque} other {# chèques}} à préparer, {total} au total.",
+      "badge": "✓ Commande enregistrée",
       "greeting": "Bonjour {firstName},",
-      "intro": "Votre commande de {month} est enregistrée. Vous pouvez encore la modifier jusqu'au {closesOn} inclus.",
-      "cheques": "Chèques à préparer, un par producteur :",
-      "cheque": "{producer} : {amount}, à l'ordre de « {payee} »",
-      "chequeNoPayee": "{producer} : {amount}",
-      "total": "Total provisoire : {total}. Un avoir éventuel sera déduit à la clôture.",
+      "intro": "Votre commande de {month} est enregistrée.",
+      "chequesTitle": "Chèques à préparer (1 par producteur)",
+      "payeeLabel": "Ordre :",
+      "noPayee": "à demander au référent",
+      "total": "Total",
+      "handOver": "Chèques à déposer à l'AMAP lors de la distribution du {date}.",
       "button": "Voir ma commande",
-      "footer": "Vous recevez cet email parce que vous avez validé votre commande sur « {amap} »."
+      "footer": "Vous recevez cet email parce que votre foyer a commandé à « {amap} » pour {month}."
     },
     "orderForm": {
       "subject": "{amap} : bon de commande de {month}",

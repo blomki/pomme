@@ -24,7 +24,10 @@ export const NOTIFICATION_TEMPLATES = [
   "admin_invitation",
   "new_device",
   "order_reminder",
+  // Ancien récapitulatif envoyé à la validation (avant la fiche #166), gardé pour le journal.
   "order_confirmation",
+  // Récapitulatif de commande envoyé à la clôture (fiche #166).
+  "order_recap",
   "order_form",
   "duty_opening",
   "duty_reminder",

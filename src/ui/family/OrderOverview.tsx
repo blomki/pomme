@@ -16,6 +16,7 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 
 import { formatEuros } from "@/domain/catalog";
+import { isOrderEmpty } from "@/domain/order-reuse";
 import { treatedCount, type ProducerOrderStatus } from "@/domain/orders";
 import { formatDate } from "@/i18n/dates";
 import type { OrderProducer } from "@/server/orders";
@@ -77,7 +78,8 @@ export function OrderOverview({
 
       {!membershipActive && <Alert severity="warning">{t("membership")}</Alert>}
 
-      {membershipActive && producers.length > 0 && (
+      {/* Seulement pour une commande vide (fiche #169) : la reprise remplacerait la saisie. */}
+      {membershipActive && producers.length > 0 && isOrderEmpty(producers) && (
         <ReuseLastMonth amapSlug={amapSlug} month={month} />
       )}
 
