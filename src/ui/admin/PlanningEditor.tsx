@@ -21,7 +21,13 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 
-import { checkRow, isExperienced, loadSpread, type RowCheck } from "@/domain/duty-planning";
+import {
+  checkRow,
+  isExperienced,
+  loadSpread,
+  slotCandidates,
+  type RowCheck,
+} from "@/domain/duty-planning";
 import { formatDate } from "@/i18n/dates";
 import {
   generatePlanningAction,
@@ -293,7 +299,8 @@ export function PlanningEditor({ amapSlug, view }: { amapSlug: string; view: Pla
                                 }}
                               >
                                 <option value="">{t("empty")}</option>
-                                {view.people.map((p) => (
+                                {/* Sans les personnes indisponibles ce jour-là (fiche #161). */}
+                                {slotCandidates(view.people, d.id, userId).map((p) => (
                                   <option key={p.userId} value={p.userId}>
                                     {t("option", {
                                       name: p.name,

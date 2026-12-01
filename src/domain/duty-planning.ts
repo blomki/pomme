@@ -175,3 +175,18 @@ export function quarterDutyCounts(
   }
   return counts;
 }
+
+/**
+ * Personnes proposées dans la liste d'une place, pour une distribution (fiche #161) : pas celles
+ * qui se sont déclarées indisponibles ce jour-là, sauf la personne déjà placée, pour qu'on la
+ * voie et qu'on la remplace (le contrôle de la ligne la signale « indisponible »).
+ *
+ * @example slotCandidates([{ userId: "a", unavailable: ["d1"] }], "d1", null) // []
+ */
+export function slotCandidates<P extends { userId: string; unavailable: readonly string[] }>(
+  people: readonly P[],
+  distributionId: string,
+  selected: string | null,
+): P[] {
+  return people.filter((p) => p.userId === selected || !p.unavailable.includes(distributionId));
+}
