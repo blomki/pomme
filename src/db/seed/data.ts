@@ -896,7 +896,11 @@ export function buildSeedData(today: Date = new Date()): SeedData {
   // (F1). Deux producteurs par foyer, une quantité à chaque distribution ouverte.
   const cheques: SeedCheque[] = [];
   if (firstAmap) {
-    const days = defaultPeriodDays(firstMonth);
+    // Clôturées le 20 du mois précédent (et non le 25, valeur par défaut) : la dernière
+    // distribution du mois précédent (le 22 au plus tôt, ajoutée plus bas) a ainsi lieu après
+    // cette clôture, et reste à signaler jusqu'à la clôture suivante (story F5).
+    const previousMonth = addMonths(firstMonth, -1);
+    const days = { opensOn: `${previousMonth}-10`, closesOn: `${previousMonth}-20` };
     const periodId = nextId();
     const instants = periodInstants(days.opensOn, days.closesOn);
     orderPeriods.push({
@@ -1259,6 +1263,124 @@ export function buildSeedData(today: Date = new Date()): SeedData {
         userId: a.userId,
         position: a.position + 1,
       });
+    }
+  }
+
+  // Dernière distribution du mois précédent dans la première AMAP, avec des produits reçus par
+  // les foyers qui commandent (dont amapien.demo). Sans elle, du 1er du mois au premier jour de
+  // distribution, aucune distribution passée n'a de commande : rien à signaler (F5) ni à
+  // reporter de la feuille d'émargement, et les tests correspondants échouaient en début de
+  // mois. Pas de période de commande ni de chèques pour ce mois : il n'est là que pour les
+  // signalements. Ajoutée en dernier : les identifiants du reste ne changent pas.
+  if (firstAmap) {
+    const previousMonth = addMonths(firstMonth, -1);
+    const definition = AMAPS[0]!;
+    const dates = distributionDates(previousMonth, definition.distribution.weekday as Weekday);
+    // En décembre, la dernière distribution est celle des vacances de Noël : la précédente.
+    const date = previousMonth.endsWith("-12") ? dates.at(-2) : dates.at(-1);
+    if (date) {
+      const past: SeedDistribution = {
+        id: nextId(),
+        amapId: firstAmap.id,
+        date,
+        startTime: definition.distribution.start,
+        endTime: definition.distribution.end,
+        isOpen: true,
+        closedReason: null,
+      };
+      distributions.push(past);
+      // Dans le trimestre en cours, déjà planifié et envoyé : ses bénévoles aussi, avec la règle
+      // de l'application, comme les autres distributions du trimestre.
+      const plan = dutyPlans.find(
+        (p) => p.amapId === firstAmap.id && p.quarterStart === quarterStartOf(date),
+      );
+      if (plan) {
+        const members = [
+          ...new Set(
+            householdMembers.filter((m) => m.amapId === firstAmap.id).map((m) => m.userId),
+          ),
+        ];
+        const assignments = generatePlanning({
+          distributions: [past.id],
+          people: members.map((userId) => ({
+            userId,
+            name: userId,
+            experience: dutyHistories.find((h) => h.userId === userId)?.importedCount ?? 0,
+            unavailable: [],
+          })),
+          perDistribution: 3,
+          threshold: 6,
+        });
+        for (const a of assignments) {
+          dutySlots.push({
+            id: nextId(),
+            amapId: firstAmap.id,
+            dutyPlanId: plan.id,
+            distributionId: a.distributionId,
+            userId: a.userId,
+            position: a.position + 1,
+          });
+        }
+      }
+      const previousItems: SeedCatalogItem[] = [];
+      for (const ap of amapProducers.filter((a) => a.amapId === firstAmap.id)) {
+        const catalogId = nextId();
+        catalogs.push({
+          id: catalogId,
+          amapId: firstAmap.id,
+          producerId: ap.producerId,
+          month: `${previousMonth}-01`,
+          status: "published",
+          publishedAt: today,
+        });
+        const [first] = products.filter((p) => p.producerId === ap.producerId);
+        const priced = catalogItems.find((i) => i.productId === first?.id);
+        if (!first || !priced) continue;
+        const item: SeedCatalogItem = {
+          id: nextId(),
+          amapId: firstAmap.id,
+          catalogId,
+          productId: first.id,
+          priceCents: priced.priceCents,
+          position: 0,
+        };
+        catalogItems.push(item);
+        previousItems.push(item);
+        availabilities.push({
+          id: nextId(),
+          amapId: firstAmap.id,
+          catalogItemId: item.id,
+          distributionId: past.id,
+        });
+      }
+      const demoFamily = demoUsers.find(
+        ({ demoUser: u }) => u.email === "amapien.demo@example.org",
+      );
+      const demoHousehold = householdMembers.find((m) => m.userId === demoFamily?.demoUser.id);
+      households
+        .filter((h) => h.amapId === firstAmap.id)
+        .filter((h, index) => index < 12 || h.id === demoHousehold?.householdId)
+        .forEach((h, index) => {
+          for (const item of [0, 1].map((k) => previousItems[(index + k) % previousItems.length])) {
+            if (!item) continue;
+            const orderId = nextId();
+            orders.push({
+              id: orderId,
+              amapId: firstAmap.id,
+              householdId: h.id,
+              catalogId: item.catalogId,
+            });
+            orderLines.push({
+              id: nextId(),
+              amapId: firstAmap.id,
+              orderId,
+              catalogItemId: item.id,
+              distributionId: past.id,
+              quantity: 1 + (index % 2),
+              unitPriceCents: item.priceCents,
+            });
+          }
+        });
     }
   }
 
