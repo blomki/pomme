@@ -93,3 +93,24 @@ courante (ADR 0003).
 - L'éditeur est remonté (`key`) à chaque changement de producteur, de mois ou de statut : il
   repart toujours du catalogue enregistré (auparavant, passer d'un onglet à l'autre pouvait
   garder les lignes saisies sur l'onglet précédent).
+
+## Complément du 2026-12-01 : produits proposés d'office, reprise des semaines (fiche #163)
+
+Retour d'usage : il fallait cliquer « Préparer à partir de [mois précédent] » pour voir les
+produits, puis recocher toutes les semaines à la main, chaque mois.
+
+- **Produits proposés d'office** : un mois sans catalogue affiche les produits du catalogue le
+  plus récent de ce producteur **dans cette AMAP**, non retirés, à leur dernier prix et dans
+  leur ordre, sans semaine cochée. Rien n'est enregistré avant « Enregistrer le brouillon » ;
+  l'enregistrement réutilise les fiches produit existantes (point 3). Un mois passé sans
+  catalogue reste vide.
+- **« Reprendre les disponibilités de [mois précédent] »** remplace « Préparer à partir de… » :
+  chaque produit prend les mêmes **numéros de semaine** qu'au mois précédent (la semaine 1 est
+  la première distribution du mois). Une distribution fermée n'est jamais cochée ; une semaine
+  sans équivalent (5ᵉ distribution) reste décochée ; un produit absent du mois précédent est
+  décoché. Le bouton reste proposé tant que le mois est modifiable ; il ne modifie que l'écran,
+  avec « Annuler » dans le message.
+- Cela revient sur « Aucune semaine n'est cochée » (complément C3) : la reprise est un geste
+  volontaire, son résultat reste à l'écran avant tout enregistrement, et la publication
+  demande toujours au moins une semaine par produit.
+- Règles pures : `availableWeeks` et `availabilityForWeeks` (`src/domain/catalog.ts`).

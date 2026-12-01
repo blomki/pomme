@@ -10,6 +10,8 @@ import {
   publishDeadline,
   publishProblem,
   sameProductName,
+  availabilityForWeeks,
+  availableWeeks,
 } from "./catalog";
 
 describe("parsePriceCents", () => {
@@ -111,5 +113,33 @@ describe("publishDeadline", () => {
   it("tombe trois jours avant l'ouverture, en changeant de mois si besoin", () => {
     expect(publishDeadline("2026-11-15")).toBe("2026-11-12");
     expect(publishDeadline("2026-12-02")).toBe("2026-11-29");
+  });
+});
+
+describe("reprise des disponibilités par semaine (#163)", () => {
+  const november = [{ id: "n5" }, { id: "n12" }, { id: "n19" }, { id: "n26" }];
+  const december = [
+    { id: "d3", isOpen: true },
+    { id: "d10", isOpen: true },
+    { id: "d17", isOpen: false },
+    { id: "d24", isOpen: true },
+    { id: "d31", isOpen: true },
+  ];
+
+  it("donne les rangs des semaines cochées", () => {
+    expect(availableWeeks(["n5", "n19"], november)).toEqual([0, 2]);
+    expect(availableWeeks([], november)).toEqual([]);
+  });
+
+  it("coche les mêmes semaines, jamais une distribution fermée ni une 5ᵉ semaine sans équivalent", () => {
+    // Semaine 1 cochée, semaine 2 décochée…
+    expect(availabilityForWeeks([0], december)).toEqual(["d3"]);
+    // La 3ᵉ distribution de décembre est fermée.
+    expect(availabilityForWeeks([0, 1, 2, 3], december)).toEqual(["d3", "d10", "d24"]);
+    // Novembre n'avait que 4 semaines : la 5ᵉ de décembre reste décochée.
+    expect(
+      availabilityForWeeks(availableWeeks(["n5", "n12", "n19", "n26"], november), december),
+    ).not.toContain("d31");
+    expect(availabilityForWeeks([], december)).toEqual([]);
   });
 });

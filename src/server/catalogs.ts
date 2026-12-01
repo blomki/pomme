@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, isNull, lt, ne } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lt, ne } from "drizzle-orm";
 import { z } from "zod";
 
 import type { Transaction } from "@/db/client";
@@ -17,6 +17,7 @@ import {
 } from "@/db/schema";
 import { uuidv7 } from "@/db/uuid";
 import {
+  availableWeeks,
   duplicateNames,
   isCatalogReadOnly,
   normalizeProductName,
@@ -85,7 +86,8 @@ export async function requireCatalogEditor(
 export type CatalogDistribution = { id: string; date: string; isOpen: boolean };
 
 export type CatalogLine = {
-  itemId: string;
+  /** null : produit proposé d'office, pas encore enregistré dans le catalogue de ce mois. */
+  itemId: string | null;
   productId: string;
   name: string;
   priceCents: number;
@@ -102,10 +104,11 @@ export type CatalogDraft = {
   /** Mois passé ou commandes clôturées : consultation seulement (story C3). */
   readOnly: boolean;
   /**
-   * Catalogue du mois précédent à reprendre (« Préparer à partir de … ») : seulement tant que
-   * ce mois n'a pas de catalogue et que le précédent propose au moins un produit.
+   * Disponibilités du mois précédent, à reprendre par numéro de semaine (fiche #163) : pour
+   * chaque fiche produit, les rangs des semaines cochées. null si le mois précédent n'a pas de
+   * catalogue, ou si ce mois est en lecture seule.
    */
-  previous: { month: string; products: number } | null;
+  previous: { month: string; weeks: Record<string, number[]> } | null;
   distributions: CatalogDistribution[];
   lines: CatalogLine[];
 };
@@ -167,6 +170,74 @@ async function distributionsOf(tx: Transaction, month: string): Promise<CatalogD
     .orderBy(asc(distribution.date));
 }
 
+/** Disponibilités du catalogue du mois précédent, par fiche produit et rang de semaine. */
+async function previousWeeks(
+  tx: Transaction,
+  producerId: string,
+  month: string,
+): Promise<CatalogDraft["previous"]> {
+  const previousMonth = addMonths(month, -1);
+  const before = await findCatalog(tx, producerId, previousMonth);
+  if (!before) return null;
+  const items = await offeredItems(tx, before.id);
+  if (items.length === 0) return null;
+  const distributions = await distributionsOf(tx, previousMonth);
+  const availability = await tx
+    .select({
+      itemId: catalogItemAvailability.catalogItemId,
+      distributionId: catalogItemAvailability.distributionId,
+    })
+    .from(catalogItemAvailability)
+    .where(
+      inArray(
+        catalogItemAvailability.catalogItemId,
+        items.map((i) => i.id),
+      ),
+    );
+  return {
+    month: previousMonth,
+    weeks: Object.fromEntries(
+      items.map((item) => [
+        item.productId,
+        availableWeeks(
+          availability.filter((a) => a.itemId === item.id).map((a) => a.distributionId),
+          distributions,
+        ),
+      ]),
+    ),
+  };
+}
+
+/**
+ * Produits proposés d'office pour un mois sans catalogue (fiche #163) : ceux du catalogue le
+ * plus récent de ce producteur dans cette AMAP (la Row Level Security limite à l'AMAP
+ * courante), non retirés, à leur dernier prix et dans leur ordre. Aucune semaine cochée.
+ */
+async function latestOfferedLines(
+  tx: Transaction,
+  producerId: string,
+  month: string,
+): Promise<CatalogLine[]> {
+  const [latest] = await tx
+    .select({ id: catalog.id })
+    .from(catalog)
+    .where(and(eq(catalog.producerId, producerId), lt(catalog.month, `${month}-01`)))
+    .orderBy(desc(catalog.month))
+    .limit(1);
+  if (!latest) return [];
+  const items = await tx
+    .select({
+      productId: product.id,
+      name: product.name,
+      priceCents: catalogItem.priceCents,
+    })
+    .from(catalogItem)
+    .innerJoin(product, eq(product.id, catalogItem.productId))
+    .where(and(eq(catalogItem.catalogId, latest.id), isNull(catalogItem.removedAt)))
+    .orderBy(asc(catalogItem.position), asc(product.name));
+  return items.map((item) => ({ ...item, itemId: null, available: [], removed: false }));
+}
+
 /** Catalogue d'un producteur pour un mois (« 2026-12 »), tel que l'éditeur le voit. */
 export async function getCatalogDraft(
   tx: Transaction,
@@ -181,18 +252,17 @@ export async function getCatalogDraft(
   const distributions = await distributionsOf(tx, month);
   const readOnly = await isReadOnly(tx, month, now);
   const found = await findCatalog(tx, editor.producerId, month);
+  const previous = readOnly ? null : await previousWeeks(tx, editor.producerId, month);
   if (!found) {
-    const previousMonth = addMonths(month, -1);
-    const before = await findCatalog(tx, editor.producerId, previousMonth);
-    const products = before ? (await offeredItems(tx, before.id)).length : 0;
     return {
       producerName: editor.producerName,
       month,
       status: null,
       readOnly,
-      previous: !readOnly && products > 0 ? { month: previousMonth, products } : null,
+      previous,
       distributions,
-      lines: [],
+      // Un mois passé sans catalogue reste vide : rien n'y a été proposé.
+      lines: readOnly ? [] : await latestOfferedLines(tx, editor.producerId, month),
     };
   }
 
@@ -228,7 +298,7 @@ export async function getCatalogDraft(
     month,
     status: found.status,
     readOnly,
-    previous: null,
+    previous,
     distributions,
     lines: items.map(({ removedAt, ...item }) => ({
       ...item,
@@ -419,59 +489,6 @@ export async function saveCatalogDraft(
 // --- Préparer et publier (story C3) -----------------------------------------------------------
 
 const monthInput = z.object({ amapProducerId: z.string(), month: z.string() });
-
-export type CopyResult =
-  | { status: "copied"; products: number }
-  | { status: "exists" }
-  | { status: "nothing" }
-  | { status: "read_only" };
-
-/**
- * « Préparer à partir de [mois précédent] » : crée le brouillon du mois avec les produits
- * proposés du catalogue précédent, à leurs prix et dans leur ordre. Aucune semaine n'est
- * cochée : les disponibilités sont à revoir (les distributions changent d'un mois à l'autre).
- */
-export async function copyPreviousCatalog(
-  tx: Transaction,
-  ctx: AmapContext,
-  input: unknown,
-  now = new Date(),
-): Promise<CopyResult> {
-  const raw = monthInput.safeParse(input);
-  const editor = await requireCatalogEditor(tx, ctx, raw.success ? raw.data.amapProducerId : "");
-  const month = raw.success ? parseMonth(raw.data.month) : null;
-  if (!month) return { status: "nothing" };
-  if (await isReadOnly(tx, month, now)) return { status: "read_only" };
-  if (await findCatalog(tx, editor.producerId, month)) return { status: "exists" };
-  const before = await findCatalog(tx, editor.producerId, addMonths(month, -1));
-  const items = before ? await offeredItems(tx, before.id) : [];
-  if (items.length === 0) return { status: "nothing" };
-
-  const catalogId = uuidv7();
-  await tx.insert(catalog).values({
-    id: catalogId,
-    amapId: ctx.amapId!,
-    producerId: editor.producerId,
-    month: `${month}-01`,
-    createdBy: ctx.userId,
-  });
-  await tx.insert(catalogItem).values(
-    items.map((item) => ({
-      amapId: ctx.amapId!,
-      catalogId,
-      productId: item.productId,
-      priceCents: item.priceCents,
-      position: item.position,
-    })),
-  );
-  await writeAuditLog(tx, ctx, {
-    entityType: "catalog",
-    entityId: catalogId,
-    action: "copy_previous",
-    after: { month, from: before!.id, products: items.length },
-  });
-  return { status: "copied", products: items.length };
-}
 
 export type PublishResult =
   | { status: "published" }
