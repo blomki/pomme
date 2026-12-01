@@ -1,9 +1,6 @@
 "use client";
 
-import Call from "@mui/icons-material/CallOutlined";
-import Chat from "@mui/icons-material/ChatOutlined";
 import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
@@ -11,7 +8,7 @@ import { useTranslations } from "next-intl";
 
 import type { Contact } from "@/server/contacts";
 
-import { visuallyHidden } from "../visually-hidden";
+import { ContactButtons } from "./ContactButtons";
 
 /**
  * Contacts du producteur et de ses référents (story H4) : « Appeler » et « Écrire sur Signal »,
@@ -40,27 +37,7 @@ export function ProducerContacts({ contacts }: { contacts: Contact[] }) {
               {t(c.role)}
             </Typography>
             {c.links ? (
-              <Stack direction="row" sx={{ gap: 1, mt: 0.5, flexWrap: "wrap" }}>
-                <Button size="small" variant="outlined" startIcon={<Call />} href={c.links.tel}>
-                  {t("call")}
-                  <Box component="span" sx={visuallyHidden}>
-                    {` ${c.name}`}
-                  </Box>
-                </Button>
-                <Button
-                  size="small"
-                  variant="outlined"
-                  startIcon={<Chat />}
-                  href={c.links.signal}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {t("signal")}
-                  <Box component="span" sx={visuallyHidden}>
-                    {` ${c.name} ${t("newWindow")}`}
-                  </Box>
-                </Button>
-              </Stack>
+              <ContactButtons name={c.name} links={c.links} />
             ) : (
               <Typography variant="bodySmall" component="p" color="text.secondary">
                 {t("noPhone")}

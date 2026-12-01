@@ -33,6 +33,7 @@ export function FamilyHome({
   period,
   nextDistribution,
   duty = null,
+  myDuty = null,
 }: {
   amapSlug: string;
   title: string;
@@ -41,6 +42,11 @@ export function FamilyHome({
   nextDistribution: NextDistribution | null;
   /** Carte « Permanences » (story G1), pendant la période de réponse seulement. */
   duty?: DutyCardView | null;
+  /**
+   * Carte « Ma prochaine permanence » (fiche #146), dès qu'un planning est envoyé ; duty: null
+   * quand aucune permanence n'est prévue pour la personne.
+   */
+  myDuty?: { duty: NextDutyView | null } | null;
 }) {
   const t = useTranslations("Family.home");
   const base = `/${amapSlug}/famille`;
@@ -62,6 +68,8 @@ export function FamilyHome({
       )}
 
       <PeriodCard base={base} period={period} />
+
+      {myDuty && <NextDutyCard base={base} duty={myDuty.duty} />}
 
       {duty && <DutyCard base={base} duty={duty} />}
 
@@ -128,6 +136,63 @@ export type DutyCardView = {
   answered: boolean;
   unavailableCount: number;
 };
+
+export type NextDutyView = {
+  date: string;
+  startTime: string;
+  endTime: string;
+  /** Noms des autres bénévoles de cette distribution. */
+  mates: string[];
+};
+
+/** Carte « Ma prochaine permanence » : la date, les autres bénévoles, et le lien vers toutes. */
+function NextDutyCard({ base, duty }: { base: string; duty: NextDutyView | null }) {
+  const t = useTranslations("Family.home");
+  return (
+    <Paper
+      component="section"
+      aria-labelledby="ma-permanence"
+      elevation={0}
+      sx={{ p: 3, bgcolor: m3("surfaceContainer") }}
+    >
+      <Stack spacing={1.5} sx={{ alignItems: "flex-start" }}>
+        <Typography
+          variant="labelLarge"
+          sx={{ textTransform: "uppercase", letterSpacing: "0.04em" }}
+        >
+          {t("nextDutyLabel")}
+        </Typography>
+        <Typography
+          id="ma-permanence"
+          variant="titleLarge"
+          component="h2"
+          sx={{ "&::first-letter": { textTransform: "uppercase" } }}
+        >
+          {duty ? longDay(duty.date) : t("nextDutyNone")}
+        </Typography>
+        {duty && (
+          <Typography>
+            {t("nextDutyWhen", {
+              start: duty.startTime.replace(":", " h "),
+              end: duty.endTime.replace(":", " h "),
+            })}{" "}
+            {duty.mates.length > 0
+              ? t("nextDutyWith", { names: duty.mates.join(", ") })
+              : t("nextDutyAlone")}
+          </Typography>
+        )}
+        <Button
+          component={Link}
+          nativeButton={false}
+          href={`${base}/permanences`}
+          variant="outlined"
+        >
+          {t("nextDutyButton")}
+        </Button>
+      </Stack>
+    </Paper>
+  );
+}
 
 /** Carte « Permanences » : disponibilités du trimestre à renseigner, ou réponse enregistrée. */
 function DutyCard({ base, duty }: { base: string; duty: DutyCardView }) {

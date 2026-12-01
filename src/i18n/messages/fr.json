@@ -132,7 +132,13 @@
       "dutyTodoText": "Indiquez les distributions où vous ne pouvez pas tenir de permanence. {count, plural, one {# distribution} other {# distributions}} sur le trimestre.",
       "dutyDoneText": "{count, plural, =0 {Disponible partout.} one {# indisponibilité déclarée.} other {# indisponibilités déclarées.}} Modifiable jusqu'au {date}.",
       "dutyTodoButton": "Renseigner mes disponibilités",
-      "dutyDoneButton": "Modifier mes disponibilités"
+      "dutyDoneButton": "Modifier mes disponibilités",
+      "nextDutyLabel": "Ma prochaine permanence",
+      "nextDutyNone": "Aucune permanence prévue pour vous",
+      "nextDutyWhen": "De {start} à {end}.",
+      "nextDutyWith": "Avec {names}.",
+      "nextDutyAlone": "Pas encore d'autre bénévole.",
+      "nextDutyButton": "Mes permanences"
     },
     "cheques": {
       "title": "Liste des chèques",
@@ -194,6 +200,21 @@
       "error": "Envoi impossible : la période de réponse est peut-être terminée. Rechargez la page.",
       "none": "Pas de disponibilités à donner pour le moment. Vous recevrez un email quand le planning du prochain trimestre se préparera.",
       "noDistribution": "Aucune distribution n'est encore prévue sur ce trimestre."
+    },
+    "duties": {
+      "title": "Mes permanences",
+      "intro": "Les distributions où vous êtes bénévole, d'après les plannings envoyés par l'AMAP.",
+      "availabilityTitle": "Vos disponibilités pour {quarter}",
+      "availabilityTodo": "Indiquez avant le {date} les distributions où vous ne pouvez pas tenir de permanence.",
+      "availabilityDone": "Réponse enregistrée, modifiable jusqu'au {date}.",
+      "availabilityGive": "Renseigner mes disponibilités",
+      "availabilityEdit": "Modifier mes disponibilités",
+      "none": "Aucune permanence prévue pour vous pour le moment.",
+      "noPlan": "Le planning des permanences n'est pas encore envoyé. Vous recevrez un email quand il le sera.",
+      "when": "De {start} à {end}",
+      "mates": "Avec",
+      "noMates": "Pas encore d'autre bénévole.",
+      "noPhone": "Pas de numéro renseigné."
     }
   },
   "Referent": {
