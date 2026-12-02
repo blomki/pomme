@@ -27,7 +27,8 @@ injecter de code dans la page.
    (`RichTextView`) : jamais de HTML brut injecté, donc pas de faille XSS possible par ce
    chemin.
 4. **Menu du site** : case « Dans le menu » sur les pages principales, ordre par flèches
-   (avancer, reculer). Le menu public ne montre que les pages publiées.
+   (avancer, reculer). Le menu public ne montre que les pages publiées. Présentation de
+   l'en-tête et du pied de page : ADR 0055.
 5. **Adresse proposée d'après le titre** ; changée après une première publication, l'ancienne
    adresse est gardée (table `page_redirect`) et **redirige définitivement** vers la nouvelle,
    sous-pages comprises. Next.js répond 308, l'équivalent moderne de 301 (même traitement par
