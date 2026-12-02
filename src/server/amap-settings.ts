@@ -16,6 +16,12 @@ import {
 } from "@/domain/amap-settings";
 import { isBannerGroup, type BannerGroup, type BannerImages } from "@/domain/banner-images";
 import { checkUpload, IMAGE_USAGES, MAX_UPLOAD_BYTES, type UploadProblem } from "@/domain/images";
+import {
+  parseSocialLinks,
+  SOCIAL_NETWORKS,
+  type SocialLinksProblem,
+  type SocialNetwork,
+} from "@/domain/social-links";
 import { HEADING_FONTS, resolveThemeConfig, type HeadingFont } from "@/ui/theme/key-colors";
 
 import { writeAuditLog } from "./audit";
@@ -36,6 +42,8 @@ export type AmapSettingsView = {
   colors: { primary: string; secondary: string; tertiary: string };
   headingFont: HeadingFont;
   contactEmail: string;
+  /** Réseaux sociaux (story H6) : une adresse par réseau, vide s'il n'y en a pas. */
+  socialLinks: Record<SocialNetwork, string>;
 };
 
 async function loadAmap(tx: Transaction, ctx: AmapContext) {
@@ -64,7 +72,44 @@ export async function getAmapSettings(
     },
     headingFont: theme.headingFont,
     contactEmail: row.contactEmail ?? "",
+    socialLinks: {
+      facebook: row.socialLinks.facebook ?? "",
+      instagram: row.socialLinks.instagram ?? "",
+      youtube: row.socialLinks.youtube ?? "",
+    },
   };
+}
+
+export type SaveSocialLinksResult =
+  { status: "saved" } | { status: "invalid"; problems: SocialLinksProblem[] };
+
+/**
+ * Enregistre les réseaux sociaux de l'AMAP (story H6) : trois adresses facultatives, chacune en
+ * https et sur le domaine de son réseau (domain/social-links). Toutes sont envoyées ensemble ;
+ * une adresse vide retire l'icône. Journalisé, avec l'avant et l'après.
+ */
+export async function saveSocialLinks(
+  tx: Transaction,
+  ctx: AmapContext,
+  input: unknown,
+): Promise<SaveSocialLinksResult> {
+  await requireRole(tx, ctx, ["admin"]);
+  const parsed = z
+    .object(Object.fromEntries(SOCIAL_NETWORKS.map((n) => [n, z.string().default("")])))
+    .safeParse(input);
+  if (!parsed.success) return { status: "invalid", problems: [] };
+  const result = parseSocialLinks(parsed.data);
+  if ("problems" in result) return { status: "invalid", problems: result.problems };
+  const before = await loadAmap(tx, ctx);
+  await tx.update(amap).set({ socialLinks: result.links }).where(eq(amap.id, ctx.amapId!));
+  await writeAuditLog(tx, ctx, {
+    entityType: "amap",
+    entityId: ctx.amapId!,
+    action: "update_social_links",
+    before: before.socialLinks,
+    after: result.links,
+  });
+  return { status: "saved" };
 }
 
 const schema = z.object({

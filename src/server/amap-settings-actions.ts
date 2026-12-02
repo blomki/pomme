@@ -10,7 +10,9 @@ import {
   type SaveBannerImageResult,
   saveAmapParameters,
   saveAmapSettings,
+  saveSocialLinks,
   type SaveLogoResult,
+  type SaveSocialLinksResult,
   type SaveParametersResult,
   type SaveSettingsResult,
 } from "./amap-settings";
@@ -31,6 +33,19 @@ export async function saveAmapSettingsAction(
 ): Promise<SaveSettingsResult | Forbidden> {
   const outcome = await runAmapAction(amap, settingsPath(amap), (tx, ctx) =>
     saveAmapSettings(tx, ctx, input),
+  );
+  if ("status" in outcome) return outcome;
+  if (outcome.result.status === "saved") revalidatePath(`/${amap}`, "layout");
+  return outcome.result;
+}
+
+/** Enregistre les réseaux sociaux (story H6) : icônes du pied de page du site public. */
+export async function saveSocialLinksAction(
+  amap: string,
+  input: Record<string, unknown>,
+): Promise<SaveSocialLinksResult | Forbidden> {
+  const outcome = await runAmapAction(amap, settingsPath(amap), (tx, ctx) =>
+    saveSocialLinks(tx, ctx, input),
   );
   if ("status" in outcome) return outcome;
   if (outcome.result.status === "saved") revalidatePath(`/${amap}`, "layout");

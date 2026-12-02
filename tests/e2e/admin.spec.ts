@@ -570,6 +570,48 @@ test.describe("administration (ordinateur)", () => {
     await expect(page.getByRole("link", { name: "Exporter les données (JSON)" })).toHaveCount(0);
   });
 
+  test("un admin règle les réseaux sociaux du pied de page au clavier (H6)", async ({
+    page,
+    request,
+  }) => {
+    await signInWithSecondFactor(page, request, ADMIN_DEMO);
+    await page.goto("/hommesdeterre/admin/reglages");
+    const card = page.getByRole("region", { name: "Réseaux sociaux" });
+    const facebook = card.getByRole("textbox", { name: "Facebook" });
+    const instagram = card.getByRole("textbox", { name: "Instagram" });
+    const save = card.getByRole("button", { name: "Enregistrer les réseaux sociaux" });
+    await expectNoSeriousA11yViolations(page);
+    try {
+      // Une adresse d'un autre site est refusée, sous son champ.
+      await facebook.fill("https://facebook.example.org/amap");
+      await save.focus();
+      await page.keyboard.press("Enter");
+      await expect(facebook).toHaveAccessibleDescription("Ce n'est pas une adresse Facebook.");
+      await expectNoSeriousA11yViolations(page);
+
+      await facebook.fill("https://www.facebook.com/amap.demo");
+      await instagram.fill("");
+      await save.focus();
+      await page.keyboard.press("Enter");
+      await expect(page.getByText("Réseaux sociaux enregistrés.")).toBeVisible();
+
+      // Sur le site public : l'icône Facebook dans le pied de page, pas d'Instagram.
+      await page.goto("/hommesdeterre");
+      const footer = page.getByRole("contentinfo");
+      await expect(
+        footer.getByRole("link", { name: "Facebook de AMAP de démonstration de Cambremer" }),
+      ).toHaveAttribute("href", "https://www.facebook.com/amap.demo");
+      await expect(footer.getByRole("link", { name: /^Instagram de / })).toHaveCount(0);
+      await expectNoSeriousA11yViolations(page);
+    } finally {
+      // Remet le jeu de données comme avant.
+      await page.goto("/hommesdeterre/admin/reglages");
+      await facebook.fill("");
+      await save.click();
+      await expect(page.getByText("Réseaux sociaux enregistrés.")).toBeVisible();
+    }
+  });
+
   test("un admin modifie les réglages de son AMAP au clavier (A4)", async ({ page, request }) => {
     await signInWithSecondFactor(page, request, ADMIN_DEMO);
     await page.goto("/hommesdeterre/admin");

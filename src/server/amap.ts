@@ -9,7 +9,7 @@ import { validateAmapSlug } from "@/domain/amap-slug";
 /** Informations publiques d'une AMAP : de quoi afficher sa page et appliquer son thème. */
 export type PublicAmap = Pick<
   typeof amap.$inferSelect,
-  "id" | "slug" | "name" | "theme" | "logoUrl" | "bannerImages"
+  "id" | "slug" | "name" | "theme" | "logoUrl" | "bannerImages" | "socialLinks"
 >;
 
 const publicColumns = {
@@ -20,6 +20,8 @@ const publicColumns = {
   logoUrl: amap.logoUrl,
   // Images décoratives déjà publiques (stockage en lecture seule), comme le logo.
   bannerImages: amap.bannerImages,
+  // Réseaux sociaux (story H6), affichés dans le pied de page du site public.
+  socialLinks: amap.socialLinks,
 };
 
 /**

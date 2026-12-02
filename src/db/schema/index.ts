@@ -42,6 +42,7 @@ import { EMAIL_AUDIENCES } from "@/domain/email-campaigns";
 import { NOTIFICATION_STATUSES } from "@/domain/notifications";
 import { ORDER_PERIOD_STATUSES } from "@/domain/order-periods";
 import type { HomeSections } from "@/domain/home-sections";
+import type { SocialLinks } from "@/domain/social-links";
 import { CHILDREN_ORDERS, PAGE_ROLES, PAGE_STATUSES, type RichDoc } from "@/domain/pages";
 import { REPORT_REASONS, REPORT_STATUSES } from "@/domain/reports";
 import { ADMIN_TASK_KINDS } from "@/domain/admin-tasks";
@@ -268,6 +269,9 @@ export const amap = pgTable(
     // images ré-encodées, comme le logo. Famille absente : le bandeau montre le logo.
     bannerImages: jsonb("banner_images").$type<BannerImages>().notNull().default({}),
     contactEmail: text("contact_email"),
+    // Réseaux sociaux (story H6) : icônes du pied de page du site public. Adresses contrôlées
+    // par domain/social-links (https, domaine du réseau) ; publiques, comme le nom et le logo.
+    socialLinks: jsonb("social_links").$type<SocialLinks>().notNull().default({}),
     distributionPlace: text("distribution_place"),
     timezone: text("timezone").notNull().default("Europe/Paris"),
     settings: jsonb("settings").$type<AmapSettings>().notNull().default({}),

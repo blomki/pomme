@@ -32,13 +32,29 @@ test("un visiteur parcourt le site public au clavier : accueil, blog, billet, me
   // Ordinateur et téléphone (projets chromium et webkit-mobile) : mêmes sections.
   await expectNoSeriousA11yViolations(page);
 
+  // En-tête (H6) : bouton « Connexion » ; sur téléphone, menu et connexion sont dans le tiroir
+  // ouvert par le bouton « Menu ».
+  const openMenu = page.getByRole("button", { name: "Menu", exact: true });
+  const isPhone = await openMenu.isVisible();
+  const showMenu = async () => {
+    if (!isPhone) return;
+    await openMenu.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", { name: "Fermer le menu" })).toBeVisible();
+  };
+  await showMenu();
+  await expect(page.getByRole("link", { name: "Connexion" })).toHaveAttribute("href", "/connexion");
+  if (isPhone) await expectNoSeriousA11yViolations(page);
+
   // Le menu du site, au clavier.
   const menu = page.getByRole("navigation", { name: "Menu du site" });
   await menu.getByRole("link", { name: "Le blog" }).focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/hommesdeterre\/blog$/);
   await expect(page.getByRole("heading", { level: 1, name: "Le blog" })).toBeVisible();
+  await showMenu();
   await expect(menu.getByRole("link", { name: "Le blog" })).toHaveAttribute("aria-current", "page");
+  if (isPhone) await page.keyboard.press("Escape");
   const children = page.getByRole("region", { name: "À lire aussi" });
   await expect(children.getByText("Visite à la ferme d'essai")).toBeVisible();
   // Le brouillon n'apparaît pas.

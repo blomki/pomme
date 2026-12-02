@@ -6,13 +6,14 @@ import { getAmapSettings } from "@/server/amap-settings";
 import { requireAmapAdminPage } from "@/server/auth/guards";
 import { getFileStore } from "@/server/files/storage";
 import { AmapSettingsForm } from "@/ui/admin/AmapSettingsForm";
+import { SocialLinksForm } from "@/ui/admin/SocialLinksForm";
 import { LinkButton } from "@/ui/navigation/LinkButton";
 import { PageBanner } from "@/ui/layout/PageBanner";
 
 type Props = { params: Promise<{ amap: string }> };
 
 // /<amap>/admin/reglages : réglages de l'AMAP (story A4), réservés à ses administrateurs :
-// identité et apparence. Les paramètres se règlent sur la page de leur thème (ADR 0051).
+// identité, apparence et réseaux sociaux (story H6). Les paramètres se règlent sur la page de leur thème (ADR 0051).
 export default async function AmapSettingsPage({ params }: Props) {
   const { amap: slug } = await params;
   const { ctx } = await requireAmapAdminPage(slug);
@@ -30,6 +31,7 @@ export default async function AmapSettingsPage({ params }: Props) {
         settings={settings}
         storageEnabled={getFileStore() !== null}
       />
+      <SocialLinksForm amapSlug={slug} links={settings.socialLinks} />
     </>
   );
 }

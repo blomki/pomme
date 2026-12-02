@@ -859,7 +859,30 @@
       "saved": "Réglages enregistrés.",
       "fixErrors": "Rien n'a été enregistré. Corrigez les champs signalés.",
       "forbidden": "Action réservée aux administrateurs de l'AMAP.",
-      "importLink": "Reprendre des données depuis AmapJ"
+      "importLink": "Reprendre des données depuis AmapJ",
+      "social": {
+        "title": "Réseaux sociaux",
+        "intro": "Adresses des pages de l'AMAP, facultatives. Chacune s'affiche en icône dans le pied de page du site public ; une adresse vide n'affiche rien.",
+        "networks": {
+          "facebook": "Facebook",
+          "instagram": "Instagram",
+          "youtube": "YouTube"
+        },
+        "placeholders": {
+          "facebook": "https://www.facebook.com/…",
+          "instagram": "https://www.instagram.com/…",
+          "youtube": "https://www.youtube.com/@…"
+        },
+        "problems": {
+          "not_https": "L'adresse doit commencer par https://.",
+          "wrong_domain": "Ce n'est pas une adresse {network}.",
+          "too_long": "Adresse trop longue.",
+          "invalid": "Adresse non valable : copiez-la depuis votre navigateur."
+        },
+        "save": "Enregistrer les réseaux sociaux",
+        "saved": "Réseaux sociaux enregistrés.",
+        "forbidden": "Action réservée aux administrateurs de l'AMAP."
+      }
     },
     "parameters": {
       "titles": {
@@ -2234,6 +2257,19 @@
     "menu": "Menu du site",
     "legal": "Mentions légales",
     "members": "Espace des membres",
+    "home": "Accueil",
+    "joinUs": "Nous rejoindre",
+    "signIn": "Connexion",
+    "mySpace": "Mon espace",
+    "menuButton": "Menu",
+    "closeMenu": "Fermer le menu",
+    "footerNav": "Liens du site",
+    "socialLink": "{network} de {amap}",
+    "networks": {
+      "facebook": "Facebook",
+      "instagram": "Instagram",
+      "youtube": "YouTube"
+    },
     "backTo": "← {title}",
     "publishedOn": "Publié le {date}",
     "children": "À lire aussi",
@@ -2245,7 +2281,6 @@
     "distanceLabel": "Distance : ",
     "latestPostTitle": "Le billet de blog",
     "readMore": "Lire la suite",
-    "join": "Demander à adhérer",
     "joinAmap": "Rejoindre l'AMAP"
   },
   "JoinForm": {

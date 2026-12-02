@@ -13,6 +13,7 @@ import {
   saveAmapParameters,
   saveAmapSettings,
   saveBannerImage,
+  saveSocialLinks,
 } from "@/server/amap-settings";
 import { ForbiddenError, SecondFactorRequiredError } from "@/server/auth/errors";
 import type { FileStore } from "@/server/files/storage";
@@ -217,6 +218,73 @@ describe("Réglages de l'AMAP (A4)", () => {
     ).rejects.toThrow(SecondFactorRequiredError);
     await expect(
       run(as(admin.id, true, amapB.id), (tx, c) => saveAmapParameters(tx, c, input)),
+    ).rejects.toThrow(ForbiddenError);
+  });
+
+  it("l'admin enregistre les réseaux sociaux, lus par le site public, journalisés (accès autorisé, H6)", async () => {
+    const save = (input: Record<string, unknown>) =>
+      run(as(admin.id), (tx, c) => saveSocialLinks(tx, c, input));
+    expect(
+      await save({
+        facebook: " https://www.facebook.com/amap.a ",
+        instagram: "",
+        youtube: "https://youtube.com/@amapa",
+      }),
+    ).toEqual({ status: "saved" });
+    const [row] = await db.owner.select().from(amap).where(eq(amap.id, amapA.id));
+    expect(row?.socialLinks).toEqual({
+      facebook: "https://www.facebook.com/amap.a",
+      youtube: "https://youtube.com/@amapa",
+    });
+    // Le site public les lit sans compte (la ligne de l'AMAP est publique).
+    const [publicRow] = await withAmapContext(db.app, { amapId: amapA.id, userId: null }, (tx) =>
+      tx.select({ socialLinks: amap.socialLinks }).from(amap).where(eq(amap.id, amapA.id)),
+    );
+    expect(publicRow?.socialLinks).toEqual(row?.socialLinks);
+    expect((await run(as(admin.id), (tx, c) => getAmapSettings(tx, c))).socialLinks).toEqual({
+      facebook: "https://www.facebook.com/amap.a",
+      instagram: "",
+      youtube: "https://youtube.com/@amapa",
+    });
+
+    // Adresse en http ou d'un autre site : refusée, rien ne change.
+    expect(
+      await save({ facebook: "http://facebook.com/x", instagram: "https://pirate.example/x" }),
+    ).toEqual({
+      status: "invalid",
+      problems: [
+        { field: "facebook", problem: "not_https" },
+        { field: "instagram", problem: "wrong_domain" },
+      ],
+    });
+    // Une adresse vidée retire l'icône.
+    expect(await save({ facebook: "https://facebook.com/amap.a", youtube: "" })).toEqual({
+      status: "saved",
+    });
+    const [after] = await db.owner.select().from(amap).where(eq(amap.id, amapA.id));
+    expect(after?.socialLinks).toEqual({ facebook: "https://facebook.com/amap.a" });
+
+    const journal = await db.owner
+      .select()
+      .from(auditLog)
+      .where(and(eq(auditLog.amapId, amapA.id), eq(auditLog.action, "update_social_links")));
+    expect(journal).toHaveLength(2);
+    expect(journal.at(-1)).toMatchObject({
+      actorUserId: admin.id,
+      after: { facebook: "https://facebook.com/amap.a" },
+    });
+  });
+
+  it("réseaux sociaux : refusés au référent, à l'admin sans deuxième vérification et à l'admin d'une autre AMAP (accès refusé, H6)", async () => {
+    const input = { facebook: "https://facebook.com/pirate" };
+    await expect(run(as(referent.id), (tx, c) => saveSocialLinks(tx, c, input))).rejects.toThrow(
+      ForbiddenError,
+    );
+    await expect(
+      run(as(admin.id, false), (tx, c) => saveSocialLinks(tx, c, input)),
+    ).rejects.toThrow(SecondFactorRequiredError);
+    await expect(
+      run(as(admin.id, true, amapB.id), (tx, c) => saveSocialLinks(tx, c, input)),
     ).rejects.toThrow(ForbiddenError);
   });
 
