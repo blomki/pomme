@@ -37,6 +37,7 @@ injecter de code dans la page.
    l'image principale ou le logo de l'AMAP.
 7. **Accueil** : le contenu de la page d'accueil, puis des blocs remplis automatiquement :
    prochaine distribution, cartes des producteurs, dernier billet publié.
+   Remplacé par des sections à la mise en page fixe : voir ADR 0054.
 8. **Droits** : lecture des pages publiées par tout le monde ; tout le reste (brouillons,
    écriture) réservé aux administrateurs de l'AMAP (requireRole et Row Level Security). Les
    pages publiques sont rendues côté serveur.

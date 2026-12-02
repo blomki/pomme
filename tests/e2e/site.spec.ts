@@ -15,12 +15,12 @@ test("un visiteur parcourt le site public au clavier : accueil, blog, billet, me
   // Blocs remplis automatiquement.
   await expect(page.getByRole("region", { name: "Prochaine distribution" })).toBeVisible();
   await expect(
-    page.getByRole("region", { name: "Nos producteurs" }).getByRole("listitem").first(),
+    page.getByRole("region", { name: "Les producteurs" }).getByRole("listitem").first(),
   ).toBeVisible();
   await expect(
     page
-      .getByRole("region", { name: "Dernières nouvelles" })
-      .getByText("Visite à la ferme d'essai"),
+      .getByRole("region", { name: "Le billet du blog" })
+      .getByRole("heading", { name: "Visite à la ferme d'essai" }),
   ).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 

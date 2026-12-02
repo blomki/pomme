@@ -825,6 +825,46 @@ test.describe("administration (ordinateur)", () => {
     ).toBeVisible();
   });
 
+  test("un admin remplit le bandeau de l'accueil et masque une section au clavier (#174)", async ({
+    page,
+    request,
+  }) => {
+    const heroTitle = `Ceci n'est pas une carotte ${Date.now().toString(36)}`;
+    await signInWithSecondFactor(page, request, ADMIN_DEMO);
+    await page.goto("/hommesdeterre/admin/pages");
+    await page.getByRole("link", { name: "Modifier Accueil" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Modifier la page" })).toBeVisible();
+    // L'accueil se compose de sections : pas d'éditeur de texte.
+    const sections = page.getByRole("region", { name: "Sections de l'accueil" });
+    await expect(sections).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Texte", exact: true })).toHaveCount(0);
+    await expectNoSeriousA11yViolations(page);
+
+    const title = sections.getByRole("textbox", { name: "Titre du bandeau" });
+    await title.focus();
+    await page.keyboard.type(heroTitle);
+    const post = sections.getByRole("switch", { name: "Afficher : Billet du blog" });
+    await post.focus();
+    await page.keyboard.press("Space");
+    await expect(post).not.toBeChecked();
+    await page.getByRole("button", { name: "Enregistrer les modifications" }).click();
+    await expect(page.getByText("Page enregistrée.")).toBeVisible();
+
+    await page.goto("/hommesdeterre");
+    await expect(page.getByRole("heading", { level: 1, name: heroTitle })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Le billet du blog" })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Prochaine distribution" })).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
+
+    // Retour à l'accueil du jeu de données, pour les tests suivants.
+    await page.goBack();
+    await expect(title).toHaveValue(heroTitle);
+    await title.clear();
+    await post.check();
+    await page.getByRole("button", { name: "Enregistrer les modifications" }).click();
+    await expect(page.getByText("Page enregistrée.")).toBeVisible();
+  });
+
   test("un admin traite une demande d'adhésion : contactée, puis acceptée (B2)", async ({
     page,
     request,

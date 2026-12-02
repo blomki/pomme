@@ -33,6 +33,7 @@ export function PublicSiteShell({
   const t = useTranslations("PublicSite");
   const pathname = usePathname();
   const base = `/${amap.slug}`;
+  const isHome = pathname === base;
 
   return (
     <Box sx={{ minHeight: "100dvh", display: "flex", flexDirection: "column" }}>
@@ -109,7 +110,17 @@ export function PublicSiteShell({
         component="main"
         id="contenu"
         tabIndex={-1}
-        sx={{ flex: 1, width: "100%", maxWidth: 760, mx: "auto", px: 2, py: 4, outline: "none" }}
+        sx={{
+          flex: 1,
+          width: "100%",
+          // L'accueil (sections côte à côte, quatre cartes de producteurs) prend plus de place
+          // qu'une page de texte, qui reste à une largeur confortable à lire.
+          maxWidth: isHome ? 1240 : 760,
+          mx: "auto",
+          px: 2,
+          py: 4,
+          outline: "none",
+        }}
       >
         {children}
       </Box>

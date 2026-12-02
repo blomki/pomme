@@ -28,7 +28,11 @@ export const loadPublicPage = cache((amapId: string, segments: string[]) =>
  */
 export function pageMetadata(amap: PublicAmap, page: PublicPage): Metadata {
   const { title, description } = shareTexts(page);
-  const image = page.imageUrl ?? amap.logoUrl;
+  // Accueil sans image principale : l'illustration du bandeau, sinon le logo.
+  const image =
+    page.imageUrl ??
+    (page.role === "home" ? page.homeSections.hero.imageUrl : null) ??
+    amap.logoUrl;
   const fullTitle = page.role === "home" ? amap.name : `${title} · ${amap.name}`;
   return {
     title: fullTitle,

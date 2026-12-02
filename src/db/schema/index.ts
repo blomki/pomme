@@ -37,6 +37,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import type { BannerImages } from "@/domain/banner-images";
+import type { HomeSections } from "@/domain/home-sections";
 import { JOIN_REQUEST_STATUSES } from "@/domain/join-requests";
 import { EMAIL_AUDIENCES } from "@/domain/email-campaigns";
 import { NOTIFICATION_STATUSES } from "@/domain/notifications";
@@ -1386,6 +1387,9 @@ export const page = pgTable(
     // Partage (Open Graph) et référencement ; vides, ils reprennent le titre et le résumé.
     ogTitle: text("og_title").notNull().default(""),
     ogDescription: text("og_description").notNull().default(""),
+    // Accueil seulement (fiche #174, ADR 0054) : contenu de ses sections (bandeau, sections
+    // affichées). Lu avec readHomeSections : une clé absente prend sa valeur par défaut.
+    homeSections: jsonb("home_sections").$type<Partial<HomeSections>>().notNull().default({}),
     createdBy: uuid("created_by").references(() => user.id),
     updatedBy: uuid("updated_by").references(() => user.id),
     createdAt: createdAt(),
