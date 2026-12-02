@@ -14,7 +14,7 @@ type Props = { params: Promise<{ amap: string; id: string }> };
 // /<amap>/admin/pages/<page> : modifier une page du site (story H2, écran A7).
 export default async function EditPagePage({ params }: Props) {
   const { amap: slug, id } = await params;
-  const { ctx } = await requireAmapAdminPage(slug);
+  const { amap, ctx } = await requireAmapAdminPage(slug);
   const page = await withAmapContext(getDatabase(), ctx, (tx, c) =>
     getPageForEdit(tx, c, { pageId: id }),
   );
@@ -24,6 +24,7 @@ export default async function EditPagePage({ params }: Props) {
       // key : repart des valeurs enregistrées quand on change de page.
       key={page.id}
       amapSlug={slug}
+      amapName={amap.name}
       siteAddress={siteAddress(slug)}
       page={page}
       imagesEnabled={getFileStore() !== null}

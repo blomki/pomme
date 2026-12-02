@@ -1,0 +1,2 @@
+ALTER TABLE "page" ADD COLUMN "home_sections" jsonb;--> statement-breakpoint
+ALTER TABLE "page" ADD CONSTRAINT "page_home_sections" CHECK ("page"."home_sections" is null or "page"."role" is not distinct from 'home');

@@ -266,7 +266,86 @@ describe("Pages du site (H2)", () => {
     expect(list.pages[0]?.role).toBe("home");
   });
 
+  it("sections de l'accueil (H5) : enregistrées avec l'accueil, lues par le site public", async () => {
+    const sections = {
+      hero: {
+        visible: true,
+        title: "Ceci n'est pas une carotte",
+        subtitle: "Un témoin de relais.",
+        imageUrl: `${STORAGE}pages/carotte.webp`,
+        imageAlt: "",
+      },
+      latestPost: { visible: true },
+      nextDistribution: { visible: false },
+      producers: { visible: true },
+    };
+    const home = { pageId: homeId, title: "Accueil", slug: "accueil", body: paragraph("x") };
+    expect(await save({ ...home, homeSections: sections, intent: "publish" })).toMatchObject({
+      status: "saved",
+      path: "",
+    });
+    const [row] = await db.owner.select().from(page).where(eq(page.id, homeId));
+    expect(row?.homeSections).toEqual(sections);
+    const found = await visitor((tx) => findPublicPage(tx, []));
+    expect(found.status === "found" && found.page.homeSections).toEqual(sections);
+    const edit = await run(as(admin.id), (tx, c) => getPageForEdit(tx, c, { pageId: homeId }));
+    expect(edit?.homeSections).toEqual(sections);
+
+    // Enregistrer l'accueil sans les sections (autre écran, ancien formulaire) les garde.
+    await save({ ...home, summary: "Des paniers chaque jeudi." });
+    const [kept] = await db.owner.select().from(page).where(eq(page.id, homeId));
+    expect(kept?.homeSections).toEqual(sections);
+
+    // Illustration venue d'ailleurs : refusée, rien n'est enregistré.
+    expect(
+      await save({
+        ...home,
+        homeSections: {
+          ...sections,
+          hero: { ...sections.hero, imageUrl: "https://x.example/a.png" },
+        },
+      }),
+    ).toEqual({ status: "invalid", problems: [{ field: "heroImageUrl", problem: "invalid" }] });
+
+    // Une autre page ne prend pas de sections.
+    await save({
+      pageId: blogId,
+      title: "Le blog",
+      slug: "blog",
+      body: paragraph("Nos nouvelles"),
+      homeSections: sections,
+    });
+    const [blog] = await db.owner.select().from(page).where(eq(page.id, blogId));
+    expect(blog?.homeSections).toBeNull();
+    // Une page autre que l'accueil n'a pas de sections, pour le site public non plus.
+    const blogPage = await visitor((tx) => findPublicPage(tx, ["blog"]));
+    expect(blogPage.status === "found" && blogPage.page.homeSections).toBeNull();
+    // Et la base le garantit.
+    await expect(
+      db.owner.update(page).set({ homeSections: sections }).where(eq(page.id, blogId)),
+    ).rejects.toThrow();
+
+    // Billet mis en avant : avec son image (ici, aucune).
+    expect(await visitor((tx) => latestPublishedPost(tx))).toMatchObject({
+      imageUrl: null,
+      imageAlt: "",
+    });
+  });
+
   it("refuse le référent, l'admin sans deuxième vérification et les autres AMAP (accès refusé)", async () => {
+    // Sections de l'accueil (H5) : réservées aux admins aussi.
+    await expect(
+      save(
+        {
+          pageId: homeId,
+          title: "Accueil",
+          slug: "accueil",
+          body: paragraph("x"),
+          homeSections: { hero: { title: "Pirate" } },
+        },
+        referent.id,
+      ),
+    ).rejects.toThrow(ForbiddenError);
     await expect(
       save({ title: "Pirate", slug: "pirate", body: paragraph("x") }, referent.id),
     ).rejects.toThrow(ForbiddenError);

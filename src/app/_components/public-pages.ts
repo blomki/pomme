@@ -28,7 +28,11 @@ export const loadPublicPage = cache((amapId: string, segments: string[]) =>
  */
 export function pageMetadata(amap: PublicAmap, page: PublicPage): Metadata {
   const { title, description } = shareTexts(page);
-  const image = page.imageUrl ?? amap.logoUrl;
+  // Accueil : l'illustration du bandeau (story H5) remplace l'image principale.
+  const heroImage = page.homeSections?.hero.imageUrl ?? null;
+  const ownImage = heroImage ?? page.imageUrl;
+  const image = ownImage ?? amap.logoUrl;
+  const imageAlt = heroImage ? page.homeSections!.hero.imageAlt || amap.name : page.imageAlt;
   const fullTitle = page.role === "home" ? amap.name : `${title} · ${amap.name}`;
   return {
     title: fullTitle,
@@ -40,9 +44,7 @@ export function pageMetadata(amap: PublicAmap, page: PublicPage): Metadata {
       locale: "fr_FR",
       type: page.parent ? "article" : "website",
       url: `/${amap.slug}${page.path}`,
-      ...(image
-        ? { images: [{ url: image, alt: page.imageUrl ? page.imageAlt : amap.name }] }
-        : {}),
+      ...(image ? { images: [{ url: image, alt: ownImage ? imageAlt : amap.name }] } : {}),
     },
   };
 }

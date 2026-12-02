@@ -825,6 +825,54 @@ test.describe("administration (ordinateur)", () => {
     ).toBeVisible();
   });
 
+  test("un admin règle les sections de l'accueil au clavier (H5)", async ({ page, request }) => {
+    const token = Date.now().toString(36);
+    const heroTitle = `Bienvenue ${token}`;
+    await signInWithSecondFactor(page, request, ADMIN_DEMO);
+    await page.goto("/hommesdeterre/admin/pages");
+    await page.getByRole("link", { name: "Modifier Accueil" }).focus();
+    await page.keyboard.press("Enter");
+    const form = page.getByRole("region", { name: "Sections de l'accueil" });
+    await expect(form).toBeVisible();
+    // L'accueil n'a plus de texte libre ni d'image principale : les sections les remplacent.
+    await expect(page.getByRole("textbox", { name: "Texte" })).toHaveCount(0);
+    await expect(page.getByText("Image principale (facultative)")).toHaveCount(0);
+    await expectNoSeriousA11yViolations(page);
+
+    const title = form.getByRole("textbox", { name: "Titre du bandeau" });
+    const producers = form.getByRole("checkbox", { name: "Afficher : Les producteurs" });
+    const save = async () => {
+      await page.getByRole("button", { name: "Enregistrer les modifications" }).focus();
+      await page.keyboard.press("Enter");
+      await expect(page.getByText("Page enregistrée.")).toBeVisible();
+    };
+    try {
+      await title.fill(heroTitle);
+      await producers.focus();
+      await page.keyboard.press("Space");
+      await expect(producers).not.toBeChecked();
+      await save();
+
+      // Sur le site public : le titre saisi, plus de section des producteurs.
+      await page.goto("/hommesdeterre");
+      await expect(page.getByRole("heading", { level: 1, name: heroTitle })).toBeVisible();
+      await expect(page.getByRole("region", { name: "Les producteurs" })).toHaveCount(0);
+      await expect(page.getByRole("region", { name: "Prochaine distribution" })).toBeVisible();
+      await expectNoSeriousA11yViolations(page);
+      await page.goBack();
+    } finally {
+      // Remet l'accueil du jeu de données comme avant (les autres tests le lisent).
+      await expect(form).toBeVisible();
+      await title.fill("");
+      await producers.check();
+      await save();
+    }
+    await page.goto("/hommesdeterre");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "AMAP de démonstration de Cambremer" }),
+    ).toBeVisible();
+  });
+
   test("un admin traite une demande d'adhésion : contactée, puis acceptée (B2)", async ({
     page,
     request,

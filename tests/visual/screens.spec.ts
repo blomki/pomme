@@ -6,15 +6,22 @@ import { expect, test } from "@playwright/test";
 // met à jour les références (étiquette « captures » sur la PR, voir README).
 const screens = [
   { name: "accueil", path: "/", viewport: "mobile" },
-  // Blocs datés de l'accueil (prochaine distribution, dernier billet) masqués : ils changent
-  // chaque jour.
+  // Accueil en sections (H5), sur téléphone et sur ordinateur. Sections datées (billet mis en
+  // avant, prochaine distribution) masquées : elles changent chaque jour.
   {
     name: "amap-page-publique",
     path: "/hommesdeterre",
     viewport: "mobile",
-    mask: ["Prochaine distribution", "Dernières nouvelles"],
+    mask: ["Prochaine distribution", "Le billet de blog"],
     // Haut de page seulement : les tests de bout en bout, lancés avant dans la même base,
     // ajoutent des producteurs à cette AMAP (la liste s'allonge).
+    fullPage: false,
+  },
+  {
+    name: "amap-page-publique-ordinateur",
+    path: "/hommesdeterre",
+    viewport: "desktop",
+    mask: ["Prochaine distribution", "Le billet de blog"],
     fullPage: false,
   },
   { name: "referent", path: "/hommesdeterre/referent", viewport: "desktop" },

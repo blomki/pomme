@@ -6,6 +6,12 @@ import type { AmapContext } from "@/db/context";
 import { amap, amapProducer, distribution, page, pageRedirect, producer } from "@/db/schema";
 import { uuidv7 } from "@/db/uuid";
 import { checkUpload, IMAGE_USAGES, MAX_UPLOAD_BYTES, type UploadProblem } from "@/domain/images";
+import {
+  parseHomeSections,
+  readHomeSections,
+  type HomeSections,
+  type HomeSectionsProblem,
+} from "@/domain/home-sections";
 import { parisDay } from "@/domain/order-periods";
 import {
   CHILDREN_ORDERS,
@@ -112,6 +118,8 @@ export type PageEditView = {
   childrenOrder: ChildrenOrder;
   ogTitle: string;
   ogDescription: string;
+  /** Accueil seulement : sections de la page (valeurs par défaut si rien n'est réglé). */
+  homeSections: HomeSections | null;
   /** Pages principales qui peuvent recevoir une sous-page (ni l'accueil ni les mentions). */
   parents: Array<{ id: string; title: string; slug: string }>;
   /** A des sous-pages : ne peut pas devenir elle-même une sous-page. */
@@ -155,6 +163,7 @@ export async function getPageForEdit(
       childrenOrder: "date_desc",
       ogTitle: "",
       ogDescription: "",
+      homeSections: null,
       parents,
       hasChildren: false,
     };
@@ -189,6 +198,7 @@ export async function getPageForEdit(
     childrenOrder: row.childrenOrder,
     ogTitle: row.ogTitle,
     ogDescription: row.ogDescription,
+    homeSections: row.role === "home" ? readHomeSections(row.homeSections) : null,
     parents,
     hasChildren: Boolean(child),
   };
@@ -208,12 +218,15 @@ const saveSchema = z.object({
   publishedOn: z.iso.date().nullable().default(null),
   ogTitle: z.string().default(""),
   ogDescription: z.string().default(""),
+  /** Accueil seulement : contenu des sections (validé par domain/home-sections). */
+  homeSections: z.unknown().optional(),
   /** Enregistrer (statut inchangé), publier, ou dépublier. */
   intent: z.enum(["save", "publish", "unpublish"]).default("save"),
 });
 
 export type SavePageProblem =
   | PageFieldsProblem
+  | HomeSectionsProblem
   | { field: "body" | "parent" | "imageUrl"; problem: "invalid" }
   // Accueil et mentions légales : obligatoires, ils ne se dépublient pas.
   | { field: "status"; problem: "required_page" };
@@ -276,6 +289,13 @@ export async function savePage(
       problems.push({ field: "parent", problem: "invalid" });
     }
   }
+  // Sections de l'accueil (story H5) : seulement pour l'accueil, gardées si rien n'est envoyé.
+  let homeSections: HomeSections | null | undefined;
+  if (before?.role === "home" && data.homeSections !== undefined) {
+    const sections = parseHomeSections(data.homeSections, imageOrigin);
+    if ("problems" in sections) problems.push(...sections.problems);
+    else homeSections = sections.sections;
+  }
   if (data.intent === "unpublish" && before?.role) {
     problems.push({ field: "status", problem: "required_page" });
   }
@@ -315,6 +335,7 @@ export async function savePage(
     childrenOrder: data.childrenOrder,
     ogTitle: data.ogTitle.trim(),
     ogDescription: data.ogDescription.trim(),
+    ...(homeSections ? { homeSections } : {}),
     updatedBy: ctx.userId,
   };
   const id = before?.id ?? uuidv7();
@@ -480,6 +501,8 @@ export type PublicPage = {
   publishedOn: string | null;
   ogTitle: string;
   ogDescription: string;
+  /** Accueil seulement : sections à afficher (story H5). */
+  homeSections: HomeSections | null;
   path: string;
   parent: { title: string; path: string } | null;
   /** Sous-pages publiées (page principale), dans l'ordre choisi. */
@@ -604,6 +627,7 @@ export async function findPublicPage(tx: Transaction, segments: string[]): Promi
       publishedOn: found.publishedOn,
       ogTitle: found.ogTitle,
       ogDescription: found.ogDescription,
+      homeSections: found.role === "home" ? readHomeSections(found.homeSections) : null,
       path,
       parent: parent
         ? {
@@ -629,6 +653,8 @@ export async function latestPublishedPost(tx: Transaction): Promise<{
   summary: string;
   path: string;
   publishedOn: string | null;
+  imageUrl: string | null;
+  imageAlt: string;
 } | null> {
   const parents = await tx
     .select({ id: page.id, slug: page.slug })
@@ -656,6 +682,8 @@ export async function latestPublishedPost(tx: Transaction): Promise<{
     summary: post.summary,
     path: `/${parentSlug}/${post.slug}`,
     publishedOn: post.publishedOn,
+    imageUrl: post.imageUrl,
+    imageAlt: post.imageAlt,
   };
 }
 
@@ -667,6 +695,8 @@ export type PublicHome = {
     shortDescription: string;
     photoUrl: string | null;
     photoAlt: string;
+    /** Distance de la ferme à l'AMAP, saisie dans la fiche du producteur (vide : inconnue). */
+    distanceKm: number | null;
   }>;
   nextDistribution: {
     date: string;
@@ -693,6 +723,7 @@ export async function getPublicHome(
       shortDescription: producer.shortDescription,
       photoUrl: producer.photoUrl,
       photoAlt: producer.photoAlt,
+      distanceKm: amapProducer.distanceKm,
     })
     .from(amapProducer)
     .innerJoin(producer, eq(producer.id, amapProducer.producerId))

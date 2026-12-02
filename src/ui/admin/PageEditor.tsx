@@ -17,8 +17,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 
+import { DEFAULT_HOME_SECTIONS, heroTexts, type HomeSections } from "@/domain/home-sections";
 import { ACCEPTED_IMAGE_TYPES } from "@/domain/images";
-import { PAGE_LIMITS, shareTexts, suggestPageSlug, type RichDoc } from "@/domain/pages";
+import {
+  PAGE_LIMITS,
+  richTextPlain,
+  shareTexts,
+  suggestPageSlug,
+  type RichDoc,
+} from "@/domain/pages";
 import type { PageEditView, SavePageProblem } from "@/server/pages";
 import { savePageAction, uploadPageImageAction } from "@/server/pages-actions";
 
@@ -26,6 +33,7 @@ import { useSnackbar } from "../feedback/SnackbarProvider";
 import { RichTextEditor } from "../pages/RichTextEditor";
 import { m3 } from "../theme/create-theme";
 
+import { HomeSectionsForm } from "./HomeSectionsForm";
 import { PageStatusChip } from "./PagesList";
 import { PageBanner } from "../layout/PageBanner";
 
@@ -33,16 +41,20 @@ type Intent = "save" | "publish" | "unpublish";
 
 /**
  * Éditeur d'une page du site (story H2, écran A7) : titre, résumé, image principale, texte,
- * partage et référencement ; à droite, la publication (page parente, adresse, menu, ordre des
+ * partage et référencement (pour l'accueil, les sections à la place de l'image et du texte,
+ * story H5) ; à droite, la publication (page parente, adresse, menu, ordre des
  * sous-pages, date) et les boutons Publier / Enregistrer / Dépublier.
  */
 export function PageEditor({
   amapSlug,
+  amapName,
   siteAddress,
   page,
   imagesEnabled,
 }: {
   amapSlug: string;
+  /** Nom de l'AMAP : titre du bandeau d'accueil s'il reste vide. */
+  amapName: string;
   siteAddress: string;
   page: PageEditView;
   imagesEnabled: boolean;
@@ -67,6 +79,9 @@ export function PageEditor({
     ogDescription: page.ogDescription,
   });
   const [body, setBody] = useState<unknown>(null);
+  const [homeSections, setHomeSections] = useState<HomeSections>(
+    page.homeSections ?? DEFAULT_HOME_SECTIONS,
+  );
   // L'adresse suit le titre tant qu'on ne l'a pas changée et que la page n'a jamais été publiée.
   const [slugTouched, setSlugTouched] = useState(Boolean(page.id && page.publishedOn));
   const [problems, setProblems] = useState<SavePageProblem[]>([]);
@@ -117,6 +132,7 @@ export function PageEditor({
       publishedOn: values.publishedOn || null,
       ogTitle: values.ogTitle,
       ogDescription: values.ogDescription,
+      ...(page.role === "home" ? { homeSections } : {}),
       intent,
     });
     setPending(false);
@@ -207,118 +223,138 @@ export function PageEditor({
             slotProps={{ htmlInput: { maxLength: PAGE_LIMITS.summary } }}
           />
 
-          <Box component="section" aria-labelledby={`${id}-image`}>
-            <Typography id={`${id}-image`} variant="titleMedium" component="h2" sx={{ mb: 1 }}>
-              {te("mainImage")}
-            </Typography>
-            {imageError && (
-              <Alert severity="error" sx={{ mb: 1 }}>
-                {imageError}
-              </Alert>
-            )}
-            <Stack
-              direction={{ xs: "column", sm: "row" }}
-              sx={{ gap: 2, alignItems: "flex-start" }}
-            >
-              <Box
-                sx={{
-                  width: 200,
-                  height: 130,
-                  flexShrink: 0,
-                  borderRadius: 2,
-                  overflow: "hidden",
-                  bgcolor: m3("surfaceContainerHigh"),
-                  display: "grid",
-                  placeItems: "center",
-                }}
-              >
-                {values.imageUrl ? (
-                  <Box
-                    component="img"
-                    src={values.imageUrl}
-                    alt={values.imageAlt}
-                    sx={{ width: "100%", height: "100%", objectFit: "cover" }}
-                  />
-                ) : (
-                  <Typography variant="bodySmall" color="text.secondary">
-                    {te("noImage")}
-                  </Typography>
-                )}
-              </Box>
-              <Stack spacing={1.5} sx={{ flex: 1, width: "100%" }}>
-                <Box>
-                  <FormLabel
-                    htmlFor={`${id}-fichier`}
-                    sx={{ display: "block", mb: 0.5, color: "text.primary" }}
-                  >
-                    {values.imageUrl ? te("replaceImage") : te("chooseImage")}
-                  </FormLabel>
-                  <Box
-                    component="input"
-                    id={`${id}-fichier`}
-                    type="file"
-                    accept={ACCEPTED_IMAGE_TYPES.join(",")}
-                    disabled={!imagesEnabled || pending}
-                    onChange={async (e: React.ChangeEvent<HTMLInputElement>) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      const result = await uploadImage(file);
-                      if ("error" in result) setImageError(result.error);
-                      else {
-                        setImageError(null);
-                        set("imageUrl", result.url);
-                      }
-                    }}
-                    sx={{ font: "inherit", maxWidth: "100%" }}
-                  />
-                  {!imagesEnabled && (
-                    <Typography
-                      variant="bodySmall"
-                      color="text.secondary"
-                      sx={{ display: "block" }}
-                    >
-                      {te("imagesUnavailable")}
-                    </Typography>
-                  )}
-                </Box>
-                {values.imageUrl && (
-                  <>
-                    <TextField
-                      label={te("imageAlt")}
-                      value={values.imageAlt}
-                      onChange={(e) => set("imageAlt", e.target.value)}
-                      helperText={helper("imageAlt", te("imageAltHelp"))}
-                      error={Boolean(problemOf("imageAlt"))}
-                      size="small"
-                    />
-                    <Box>
-                      <Button color="error" onClick={() => set("imageUrl", null)}>
-                        {te("removeImage")}
-                      </Button>
-                    </Box>
-                  </>
-                )}
-              </Stack>
-            </Stack>
-          </Box>
-
-          <Box>
-            <Typography id={`${id}-texte`} variant="titleMedium" component="h2" sx={{ mb: 1 }}>
-              {te("body")}
-            </Typography>
-            {problemOf("body") && (
-              <Alert severity="error" sx={{ mb: 1 }}>
-                {te("bodyInvalid")}
-              </Alert>
-            )}
-            <RichTextEditor
-              labelId={`${id}-texte`}
-              value={page.body}
-              onChange={setBody}
-              onUploadImage={uploadImage}
+          {isHome ? (
+            <HomeSectionsForm
+              value={homeSections}
+              onChange={setHomeSections}
+              problems={problems}
+              placeholders={{
+                title: amapName,
+                subtitle: heroTexts(DEFAULT_HOME_SECTIONS.hero, {
+                  amapName,
+                  summary: values.summary,
+                  text: richTextPlain(page.body),
+                }).subtitle,
+              }}
               imagesEnabled={imagesEnabled}
+              uploadImage={uploadImage}
             />
-          </Box>
+          ) : (
+            <>
+              <Box component="section" aria-labelledby={`${id}-image`}>
+                <Typography id={`${id}-image`} variant="titleMedium" component="h2" sx={{ mb: 1 }}>
+                  {te("mainImage")}
+                </Typography>
+                {imageError && (
+                  <Alert severity="error" sx={{ mb: 1 }}>
+                    {imageError}
+                  </Alert>
+                )}
+                <Stack
+                  direction={{ xs: "column", sm: "row" }}
+                  sx={{ gap: 2, alignItems: "flex-start" }}
+                >
+                  <Box
+                    sx={{
+                      width: 200,
+                      height: 130,
+                      flexShrink: 0,
+                      borderRadius: 2,
+                      overflow: "hidden",
+                      bgcolor: m3("surfaceContainerHigh"),
+                      display: "grid",
+                      placeItems: "center",
+                    }}
+                  >
+                    {values.imageUrl ? (
+                      <Box
+                        component="img"
+                        src={values.imageUrl}
+                        alt={values.imageAlt}
+                        sx={{ width: "100%", height: "100%", objectFit: "cover" }}
+                      />
+                    ) : (
+                      <Typography variant="bodySmall" color="text.secondary">
+                        {te("noImage")}
+                      </Typography>
+                    )}
+                  </Box>
+                  <Stack spacing={1.5} sx={{ flex: 1, width: "100%" }}>
+                    <Box>
+                      <FormLabel
+                        htmlFor={`${id}-fichier`}
+                        sx={{ display: "block", mb: 0.5, color: "text.primary" }}
+                      >
+                        {values.imageUrl ? te("replaceImage") : te("chooseImage")}
+                      </FormLabel>
+                      <Box
+                        component="input"
+                        id={`${id}-fichier`}
+                        type="file"
+                        accept={ACCEPTED_IMAGE_TYPES.join(",")}
+                        disabled={!imagesEnabled || pending}
+                        onChange={async (e: React.ChangeEvent<HTMLInputElement>) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const result = await uploadImage(file);
+                          if ("error" in result) setImageError(result.error);
+                          else {
+                            setImageError(null);
+                            set("imageUrl", result.url);
+                          }
+                        }}
+                        sx={{ font: "inherit", maxWidth: "100%" }}
+                      />
+                      {!imagesEnabled && (
+                        <Typography
+                          variant="bodySmall"
+                          color="text.secondary"
+                          sx={{ display: "block" }}
+                        >
+                          {te("imagesUnavailable")}
+                        </Typography>
+                      )}
+                    </Box>
+                    {values.imageUrl && (
+                      <>
+                        <TextField
+                          label={te("imageAlt")}
+                          value={values.imageAlt}
+                          onChange={(e) => set("imageAlt", e.target.value)}
+                          helperText={helper("imageAlt", te("imageAltHelp"))}
+                          error={Boolean(problemOf("imageAlt"))}
+                          size="small"
+                        />
+                        <Box>
+                          <Button color="error" onClick={() => set("imageUrl", null)}>
+                            {te("removeImage")}
+                          </Button>
+                        </Box>
+                      </>
+                    )}
+                  </Stack>
+                </Stack>
+              </Box>
+
+              <Box>
+                <Typography id={`${id}-texte`} variant="titleMedium" component="h2" sx={{ mb: 1 }}>
+                  {te("body")}
+                </Typography>
+                {problemOf("body") && (
+                  <Alert severity="error" sx={{ mb: 1 }}>
+                    {te("bodyInvalid")}
+                  </Alert>
+                )}
+                <RichTextEditor
+                  labelId={`${id}-texte`}
+                  value={page.body}
+                  onChange={setBody}
+                  onUploadImage={uploadImage}
+                  imagesEnabled={imagesEnabled}
+                />
+              </Box>
+            </>
+          )}
 
           <Paper
             variant="outlined"

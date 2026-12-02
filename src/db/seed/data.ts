@@ -1035,6 +1035,9 @@ export function buildSeedData(today: Date = new Date()): SeedData {
         role: "home",
         title: "Accueil",
         slug: "accueil",
+        // Sous-titre du bandeau d'accueil (story H5) ; les sections gardent leurs réglages
+        // par défaut (toutes affichées, titre = nom de l'AMAP).
+        summary: "Des paniers de saison chaque semaine, en direct de nos producteurs.",
         body: paragraphs(
           `Bienvenue à ${a.name}, une AMAP fictive qui sert à essayer Pomme.`,
           "Chaque semaine, des familles retrouvent leurs producteurs pour une distribution de légumes, de pain, d'œufs et de miel.",

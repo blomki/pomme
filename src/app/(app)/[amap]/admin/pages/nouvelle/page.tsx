@@ -18,7 +18,7 @@ type Props = {
 export default async function NewPagePage({ params, searchParams }: Props) {
   const { amap: slug } = await params;
   const { parent } = await searchParams;
-  const { ctx } = await requireAmapAdminPage(slug);
+  const { amap, ctx } = await requireAmapAdminPage(slug);
   const page = await withAmapContext(getDatabase(), ctx, (tx, c) =>
     getPageForEdit(tx, c, { parentId: parent }),
   );
@@ -26,6 +26,7 @@ export default async function NewPagePage({ params, searchParams }: Props) {
   return (
     <PageEditor
       amapSlug={slug}
+      amapName={amap.name}
       siteAddress={siteAddress(slug)}
       page={page}
       imagesEnabled={getFileStore() !== null}

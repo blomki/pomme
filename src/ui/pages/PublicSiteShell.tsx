@@ -109,7 +109,16 @@ export function PublicSiteShell({
         component="main"
         id="contenu"
         tabIndex={-1}
-        sx={{ flex: 1, width: "100%", maxWidth: 760, mx: "auto", px: 2, py: 4, outline: "none" }}
+        sx={{
+          flex: 1,
+          width: "100%",
+          // L'accueil, en sections (story H5), prend plus de largeur que les pages de texte.
+          maxWidth: pathname === base ? 1280 : 760,
+          mx: "auto",
+          px: 2,
+          py: 4,
+          outline: "none",
+        }}
       >
         {children}
       </Box>

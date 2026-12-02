@@ -41,6 +41,7 @@ import { JOIN_REQUEST_STATUSES } from "@/domain/join-requests";
 import { EMAIL_AUDIENCES } from "@/domain/email-campaigns";
 import { NOTIFICATION_STATUSES } from "@/domain/notifications";
 import { ORDER_PERIOD_STATUSES } from "@/domain/order-periods";
+import type { HomeSections } from "@/domain/home-sections";
 import { CHILDREN_ORDERS, PAGE_ROLES, PAGE_STATUSES, type RichDoc } from "@/domain/pages";
 import { REPORT_REASONS, REPORT_STATUSES } from "@/domain/reports";
 import { ADMIN_TASK_KINDS } from "@/domain/admin-tasks";
@@ -1375,6 +1376,9 @@ export const page = pgTable(
     body: jsonb("body").$type<RichDoc>().notNull().default({ type: "doc", content: [] }),
     imageUrl: text("image_url"),
     imageAlt: text("image_alt").notNull().default(""),
+    // Accueil seulement (story H5, ADR 0054) : contenu et visibilité des sections, validés par
+    // domain/home-sections. Vide tant que l'admin n'a rien réglé (sections par défaut).
+    homeSections: jsonb("home_sections").$type<HomeSections>(),
     status: pageStatus("status").notNull().default("draft"),
     publishedOn: date("published_on", { mode: "string" }),
     // Menu du site : pages principales seulement, dans l'ordre de menu_position.
@@ -1404,6 +1408,11 @@ export const page = pgTable(
       .on(t.amapId, t.role)
       .where(sql`${t.role} is not null`),
     check("page_role_top_level", sql`${t.role} is null or ${t.parentId} is null`),
+    // « is not distinct from » plutôt que « = » : une page sans rôle (role null) ne passe pas.
+    check(
+      "page_home_sections",
+      sql`${t.homeSections} is null or ${t.role} is not distinct from 'home'`,
+    ),
     check("page_not_own_parent", sql`${t.parentId} is null or ${t.parentId} <> ${t.id}`),
     check("page_published_date", sql`${t.status} <> 'published' or ${t.publishedOn} is not null`),
     index("page_parent_idx").on(t.parentId),

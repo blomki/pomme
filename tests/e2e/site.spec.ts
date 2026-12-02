@@ -12,16 +12,24 @@ test("un visiteur parcourt le site public au clavier : accueil, blog, billet, me
   await expect(
     page.getByRole("heading", { level: 1, name: "AMAP de démonstration de Cambremer" }),
   ).toBeVisible();
-  // Blocs remplis automatiquement.
-  await expect(page.getByRole("region", { name: "Prochaine distribution" })).toBeVisible();
+  // Sections de l'accueil (H5) : bandeau (titre par défaut : le nom de l'AMAP ; sous-titre : le
+  // résumé), billet mis en avant, prochaine distribution en calendrier, producteurs.
   await expect(
-    page.getByRole("region", { name: "Nos producteurs" }).getByRole("listitem").first(),
+    page.getByText("Des paniers de saison chaque semaine, en direct de nos producteurs."),
   ).toBeVisible();
-  await expect(
-    page
-      .getByRole("region", { name: "Dernières nouvelles" })
-      .getByText("Visite à la ferme d'essai"),
-  ).toBeVisible();
+  const post = page.getByRole("region", { name: "Le billet de blog" });
+  await expect(post.getByRole("heading", { name: "Visite à la ferme d'essai" })).toBeVisible();
+  await expect(post.getByRole("link", { name: /^Lire la suite/ })).toHaveAttribute(
+    "href",
+    "/hommesdeterre/blog/visite-ferme-essai",
+  );
+  const calendar = page.getByRole("region", { name: "Prochaine distribution" });
+  await expect(calendar.getByText(/^\d{2}\/\d{2}$/)).toBeVisible();
+  await expect(calendar.getByRole("link", { name: "Rejoindre l'AMAP" })).toBeVisible();
+  const producers = page.getByRole("region", { name: "Les producteurs" });
+  await expect(producers.getByRole("listitem").first()).toBeVisible();
+  await expect(producers.getByText(/^Distance : \d+ km$/).first()).toBeVisible();
+  // Ordinateur et téléphone (projets chromium et webkit-mobile) : mêmes sections.
   await expectNoSeriousA11yViolations(page);
 
   // Le menu du site, au clavier.
@@ -67,7 +75,7 @@ test("un visiteur parcourt le site public au clavier : accueil, blog, billet, me
 test("un visiteur demande à adhérer au clavier (B2)", async ({ page }) => {
   const token = Date.now().toString(36);
   await page.goto("/hommesdeterre");
-  await page.getByRole("link", { name: "Demander à adhérer" }).first().focus();
+  await page.getByRole("link", { name: "Rejoindre l'AMAP" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 1, name: "Nous rejoindre" })).toBeVisible();
   await expectNoSeriousA11yViolations(page);
