@@ -18,22 +18,31 @@ import {
   type SaveDatesResult,
 } from "./order-periods";
 
-// Actions du bandeau « Commandes de … » du tableau de bord (story D2). Chacune : contexte de
-// l'AMAP de l'adresse, puis fonction de order-periods.ts (qui vérifie le rôle admin).
+// Actions du bandeau « Commandes de … » de la page Commandes (story D2, ADR 0051). Chacune :
+// contexte de l'AMAP de l'adresse, puis fonction de order-periods.ts (qui vérifie le rôle admin).
 
 type Forbidden = { status: "forbidden" };
-const dashboardPath = (slug: string) => `/${slug}/admin`;
+const ordersPath = (slug: string) => `/${slug}/admin/commandes`;
+
+/**
+ * Après une action, les deux écrans qui montrent la période sont recalculés : la page Commandes,
+ * où l'admin vient d'agir, et la card du tableau de bord (avancement, état et dates).
+ */
+const refreshOrderScreens = (slug: string) => {
+  revalidatePath(ordersPath(slug));
+  revalidatePath(`/${slug}/admin`);
+};
 
 /** « Fixer les dates » ou « Modifier les dates ». */
 export async function saveOrderPeriodDatesAction(
   amap: string,
   input: { month: string; opensOn: string; closesOn: string },
 ): Promise<SaveDatesResult | Forbidden> {
-  const outcome = await runAmapAction(amap, dashboardPath(amap), (tx, ctx) =>
+  const outcome = await runAmapAction(amap, ordersPath(amap), (tx, ctx) =>
     saveOrderPeriodDates(tx, ctx, input),
   );
   if ("status" in outcome) return outcome;
-  revalidatePath(dashboardPath(amap));
+  refreshOrderScreens(amap);
   return outcome.result;
 }
 
@@ -42,11 +51,11 @@ export async function closeOrderPeriodAction(
   amap: string,
   periodId: string,
 ): Promise<CloseResult | Forbidden> {
-  const outcome = await runAmapAction(amap, dashboardPath(amap), (tx, ctx) =>
+  const outcome = await runAmapAction(amap, ordersPath(amap), (tx, ctx) =>
     closeOrderPeriod(tx, ctx, { periodId }),
   );
   if ("status" in outcome) return outcome;
-  revalidatePath(dashboardPath(amap));
+  refreshOrderScreens(amap);
   return outcome.result;
 }
 
@@ -55,11 +64,11 @@ export async function reopenOrderPeriodAction(
   amap: string,
   input: { periodId: string; closesOn: string },
 ): Promise<ReopenResult | Forbidden> {
-  const outcome = await runAmapAction(amap, dashboardPath(amap), (tx, ctx) =>
+  const outcome = await runAmapAction(amap, ordersPath(amap), (tx, ctx) =>
     reopenOrderPeriod(tx, ctx, input),
   );
   if ("status" in outcome) return outcome;
-  revalidatePath(dashboardPath(amap));
+  refreshOrderScreens(amap);
   return outcome.result;
 }
 
@@ -77,7 +86,7 @@ export async function remindHouseholdsAction(
   amap: string,
   periodId: string,
 ): Promise<RemindResult> {
-  const outcome = await runAmapAction(amap, dashboardPath(amap), (tx, ctx) =>
+  const outcome = await runAmapAction(amap, ordersPath(amap), (tx, ctx) =>
     planReminders(tx, ctx, { periodId }),
   );
   if ("status" in outcome) return outcome;
