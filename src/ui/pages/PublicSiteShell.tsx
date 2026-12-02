@@ -17,7 +17,8 @@ import { m3 } from "../theme/create-theme";
 /**
  * Gabarit du site public d'une AMAP (story H2) : en-tête avec le logo et le nom (lien vers
  * l'accueil), menu du site (pages cochées « Dans le menu », dans l'ordre), contenu, puis pied de
- * page avec les mentions légales et l'accès à l'espace des membres.
+ * page avec les mentions légales et l'accès à l'espace des membres. Le contenu de l'accueil est
+ * plus large que celui des autres pages, faites pour être lues (fiche #174).
  */
 export function PublicSiteShell({
   amap,
