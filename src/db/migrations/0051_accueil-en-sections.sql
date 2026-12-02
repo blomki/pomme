@@ -1,0 +1,1 @@
+ALTER TABLE "page" ADD COLUMN "home_sections" jsonb DEFAULT '{}'::jsonb NOT NULL;

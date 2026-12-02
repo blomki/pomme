@@ -2,12 +2,13 @@ import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { withAmapContext, type AmapContext } from "@/db/context";
-import { page } from "@/db/schema";
+import { amapProducer, page, producer } from "@/db/schema";
 import { uuidv7 } from "@/db/uuid";
 import { ForbiddenError, SecondFactorRequiredError } from "@/server/auth/errors";
 import {
   findPublicPage,
   getPageForEdit,
+  getPublicHome,
   getPublicSite,
   latestPublishedPost,
   listPagesForAdmin,
@@ -266,9 +267,84 @@ describe("Pages du site (H2)", () => {
     expect(list.pages[0]?.role).toBe("home");
   });
 
+  it("accueil en sections (#174) : l'admin remplit le bandeau et masque une section", async () => {
+    const hero = {
+      visible: true,
+      title: "  Ceci n'est pas une carotte ",
+      subtitle: "C'est un témoin de relais.",
+      imageUrl: `${STORAGE}pages/carotte.webp`,
+      imageAlt: "",
+    };
+    const saved = await save({
+      pageId: homeId,
+      title: "Accueil",
+      slug: "accueil",
+      body: paragraph("x"),
+      homeSections: { hero, featuredPost: { visible: true }, producers: { visible: false } },
+      intent: "publish",
+    });
+    expect(saved).toMatchObject({ status: "saved" });
+    const edit = await run(as(admin.id), (tx, c) => getPageForEdit(tx, c, { pageId: homeId }));
+    expect(edit?.homeSections).toEqual({
+      hero: { ...hero, title: "Ceci n'est pas une carotte" },
+      featuredPost: { visible: true },
+      // Absente de l'envoi : affichée par défaut.
+      nextDistribution: { visible: true },
+      producers: { visible: false },
+    });
+    const found = await visitor((tx) => findPublicPage(tx, []));
+    expect(found.status === "found" && found.page.homeSections.producers.visible).toBe(false);
+
+    // Une illustration venue d'ailleurs est refusée, rien n'est enregistré.
+    expect(
+      await save({
+        pageId: homeId,
+        title: "Accueil",
+        slug: "accueil",
+        body: paragraph("x"),
+        homeSections: { hero: { ...hero, imageUrl: "https://ailleurs.example.com/x.png" } },
+      }),
+    ).toEqual({ status: "invalid", problems: [{ field: "heroImageUrl", problem: "invalid" }] });
+
+    // Une autre page ne garde pas de sections, même si on lui en envoie.
+    await save({
+      pageId: blogId,
+      title: "Le blog",
+      slug: "actualites",
+      body: paragraph("Nos nouvelles"),
+      inMenu: true,
+      homeSections: { producers: { visible: false } },
+    });
+    const [blog] = await db.owner.select().from(page).where(eq(page.id, blogId));
+    expect(blog?.homeSections).toEqual({});
+  });
+
+  it("accueil : cartes des producteurs avec leur distance (#174)", async () => {
+    const producerId = uuidv7();
+    await db.owner.insert(producer).values({ id: producerId, name: "La ferme de la Mimarnel" });
+    await db.owner.insert(amapProducer).values({ amapId: amapA.id, producerId, distanceKm: 2 });
+    const home = await visitor((tx) => getPublicHome(tx, amapA.id, NOW));
+    expect(home.producers).toContainEqual(
+      expect.objectContaining({ name: "La ferme de la Mimarnel", distanceKm: 2 }),
+    );
+    expect(home.latestPost).toMatchObject({ imageUrl: null, imageAlt: "" });
+  });
+
   it("refuse le référent, l'admin sans deuxième vérification et les autres AMAP (accès refusé)", async () => {
     await expect(
       save({ title: "Pirate", slug: "pirate", body: paragraph("x") }, referent.id),
+    ).rejects.toThrow(ForbiddenError);
+    await expect(
+      save(
+        {
+          pageId: homeId,
+          title: "Accueil",
+          slug: "accueil",
+          body: paragraph("x"),
+          homeSections: { producers: { visible: false } },
+        },
+        referent.id,
+      ),
     ).rejects.toThrow(ForbiddenError);
     await expect(run(as(referent.id), (tx, c) => listPagesForAdmin(tx, c))).rejects.toThrow(
       ForbiddenError,

@@ -17,7 +17,8 @@ import { m3 } from "../theme/create-theme";
 /**
  * Gabarit du site public d'une AMAP (story H2) : en-tête avec le logo et le nom (lien vers
  * l'accueil), menu du site (pages cochées « Dans le menu », dans l'ordre), contenu, puis pied de
- * page avec les mentions légales et l'accès à l'espace des membres.
+ * page avec les mentions légales et l'accès à l'espace des membres. Le contenu de l'accueil est
+ * plus large que celui des autres pages, faites pour être lues (fiche #174).
  */
 export function PublicSiteShell({
   amap,
@@ -33,6 +34,7 @@ export function PublicSiteShell({
   const t = useTranslations("PublicSite");
   const pathname = usePathname();
   const base = `/${amap.slug}`;
+  const isHome = pathname === base;
 
   return (
     <Box sx={{ minHeight: "100dvh", display: "flex", flexDirection: "column" }}>
@@ -109,7 +111,17 @@ export function PublicSiteShell({
         component="main"
         id="contenu"
         tabIndex={-1}
-        sx={{ flex: 1, width: "100%", maxWidth: 760, mx: "auto", px: 2, py: 4, outline: "none" }}
+        sx={{
+          flex: 1,
+          width: "100%",
+          // L'accueil (sections côte à côte, quatre cartes de producteurs) prend plus de place
+          // qu'une page de texte, qui reste à une largeur confortable à lire.
+          maxWidth: isHome ? 1240 : 760,
+          mx: "auto",
+          px: 2,
+          py: 4,
+          outline: "none",
+        }}
       >
         {children}
       </Box>
