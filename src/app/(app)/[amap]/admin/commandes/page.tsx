@@ -13,7 +13,8 @@ type Props = { params: Promise<{ amap: string }> };
 
 // [domaine]/<amap>/admin/commandes : la commande du mois (story D2 : dates, relance, clôture,
 // réouverture) et son réglage, le rappel avant la clôture (D5). Une page par thème (ADR 0051) :
-// le tableau de bord garde le même bandeau, pour agir vite.
+// c'est ici, et seulement ici, que se font ces actions ; le tableau de bord n'en montre qu'un
+// résumé, avec le bouton « Gestion des commandes » (#172).
 export default async function AdminOrdersPage({ params }: Props) {
   const { amap: slug } = await params;
   const { ctx } = await requireAmapAdminPage(slug);

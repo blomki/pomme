@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import { getTranslations } from "next-intl/server";
 
 import { getDatabase } from "@/db/client";
@@ -7,14 +8,15 @@ import { requireAmapAdminPage } from "@/server/auth/guards";
 import { getDashboardOrderPeriod } from "@/server/order-periods";
 import { blockingTasks } from "@/server/producers";
 import { DashboardTasks, MembershipCard } from "@/ui/admin/DashboardTasks";
-import { OrderPeriodBanner } from "@/ui/admin/OrderPeriodBanner";
+import { OrderPeriodCard } from "@/ui/admin/OrderPeriodCard";
 import { PageBanner } from "@/ui/layout/PageBanner";
 
 type Props = { params: Promise<{ amap: string }> };
 
 // Administration d'une AMAP (ordinateur) : [domaine]/<amap>/admin. Tableau de bord (écran A1) :
-// bandeau des commandes du mois et leur avancement (D2), avancement des adhésions, puis la liste
-// de tâches, « Bloquant » et « À suivre » (H3).
+// avancement des adhésions et, à sa droite, celui des commandes du mois (D2, résumé seul : les
+// actions sont sur la page Commandes, #172), puis la liste de tâches, « Bloquant » et
+// « À suivre » (H3).
 export default async function AdminHomePage({ params }: Props) {
   const { amap: slug } = await params;
   const { ctx } = await requireAmapAdminPage(slug);
@@ -29,12 +31,17 @@ export default async function AdminHomePage({ params }: Props) {
   return (
     <>
       <PageBanner title={t("title")}>{tb("adminDashboard")}</PageBanner>
-      <OrderPeriodBanner
-        amapSlug={slug}
-        period={data.period}
-        manageHref={`/${slug}/admin/commandes`}
-      />
-      <MembershipCard amapSlug={slug} progress={data.memberships} />
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "1fr", md: "repeat(2, minmax(0, 1fr))" },
+          gap: 3,
+          mb: 3,
+        }}
+      >
+        <MembershipCard amapSlug={slug} progress={data.memberships} />
+        <OrderPeriodCard amapSlug={slug} period={data.period} />
+      </Box>
       <DashboardTasks
         amapSlug={slug}
         blocking={data.blocking}
