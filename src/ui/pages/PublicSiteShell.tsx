@@ -1,45 +1,90 @@
 "use client";
 
-import AppBar from "@mui/material/AppBar";
+import Close from "@mui/icons-material/Close";
+import Facebook from "@mui/icons-material/Facebook";
+import Instagram from "@mui/icons-material/Instagram";
+import MenuIcon from "@mui/icons-material/Menu";
+import YouTube from "@mui/icons-material/YouTube";
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import IconButton from "@mui/material/IconButton";
 import MuiLink from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
-import Toolbar from "@mui/material/Toolbar";
 import Typography from "@mui/material/Typography";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
-import { AccountLink } from "../navigation/AccountLink";
+import type { SocialNetwork } from "@/domain/social-links";
+
 import { m3 } from "../theme/create-theme";
 
+const SOCIAL_ICONS: Record<SocialNetwork, typeof Facebook> = {
+  facebook: Facebook,
+  instagram: Instagram,
+  youtube: YouTube,
+};
+
 /**
- * Gabarit du site public d'une AMAP (story H2) : en-tête avec le logo et le nom (lien vers
- * l'accueil), menu du site (pages cochées « Dans le menu », dans l'ordre), contenu, puis pied de
- * page avec les mentions légales et l'accès à l'espace des membres. Le contenu de l'accueil est
- * plus large que celui des autres pages, faites pour être lues (fiche #174).
+ * Gabarit du site public d'une AMAP (story H2, fiche #175, ADR 0055).
+ * - En-tête : logo en grand (lien vers l'accueil), menu du site sur la même ligne, page courante
+ *   soulignée, bouton « Connexion ». Sur téléphone, le menu se replie derrière un bouton « Menu »
+ *   (un seul menu dans la page : pas de doublon pour les lecteurs d'écran).
+ * - Pied de page : icônes des réseaux sociaux de l'AMAP, puis les liens du site.
+ * Le contenu de l'accueil est plus large que celui des autres pages, faites pour être lues.
  */
 export function PublicSiteShell({
   amap,
   menu,
   legalPath,
+  socialLinks,
   children,
 }: {
   amap: { slug: string; name: string; logoUrl: string | null };
   menu: Array<{ title: string; path: string }>;
   legalPath: string | null;
+  socialLinks: Array<{ network: SocialNetwork; url: string }>;
   children: ReactNode;
 }) {
   const t = useTranslations("PublicSite");
   const pathname = usePathname();
   const base = `/${amap.slug}`;
   const isHome = pathname === base;
+  // Menu replié (téléphone) : ouvert pour la page où on l'a ouvert. Une page ouverte depuis le
+  // menu le referme donc d'elle-même.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const menuOpen = openOn === pathname;
+
+  const isCurrent = (path: string) => {
+    const href = `${base}${path}`;
+    return pathname === href || (path !== "" && pathname.startsWith(`${href}/`));
+  };
 
   return (
     <Box sx={{ minHeight: "100dvh", display: "flex", flexDirection: "column" }}>
-      <AppBar position="static" component="header">
-        <Toolbar sx={{ gap: 1.5, minHeight: 64, flexWrap: "wrap" }}>
+      <Box
+        component="header"
+        sx={{
+          bgcolor: m3("surface"),
+          color: m3("onSurface"),
+          borderBottom: 1,
+          borderColor: m3("outlineVariant"),
+        }}
+      >
+        <Box
+          sx={{
+            maxWidth: 1240,
+            mx: "auto",
+            px: 2,
+            py: 1.5,
+            display: "flex",
+            alignItems: "center",
+            flexWrap: "wrap",
+            columnGap: 3,
+            rowGap: 1,
+          }}
+        >
           <Box
             component={Link}
             href={base}
@@ -47,66 +92,116 @@ export function PublicSiteShell({
               display: "flex",
               alignItems: "center",
               gap: 1.5,
-              flex: 1,
               minWidth: 0,
+              flex: { xs: 1, md: "0 1 auto" },
               color: "inherit",
               textDecoration: "none",
+              borderRadius: 1,
             }}
           >
-            {amap.logoUrl && (
-              // Le nom de l'AMAP suit : le logo est décoratif ici (alt vide).
+            {amap.logoUrl ? (
+              // Le logo porte le nom de l'AMAP : son texte alternatif est le nom du lien.
               <Box
                 component="img"
                 src={amap.logoUrl}
-                alt=""
-                sx={{ width: 40, height: 40, objectFit: "contain", borderRadius: 1 }}
+                alt={amap.name}
+                sx={{
+                  height: { xs: 48, md: 72 },
+                  width: "auto",
+                  maxWidth: { xs: 200, md: 280 },
+                  objectFit: "contain",
+                  display: "block",
+                }}
               />
+            ) : (
+              <Typography component="p" variant="headlineSmall" noWrap>
+                {amap.name}
+              </Typography>
             )}
-            <Typography component="p" variant="headlineSmall" noWrap>
-              {amap.name}
-            </Typography>
           </Box>
-          <AccountLink />
-        </Toolbar>
-        {menu.length > 0 && (
-          <Box component="nav" aria-label={t("menu")} sx={{ px: 2, pb: 1 }}>
-            <Stack
-              component="ul"
-              direction="row"
-              sx={{ m: 0, p: 0, listStyle: "none", gap: 0.5, flexWrap: "wrap" }}
+
+          {menu.length > 0 && (
+            <IconButton
+              aria-expanded={menuOpen}
+              aria-controls="menu-du-site"
+              aria-label={t("menuButton")}
+              onClick={() => setOpenOn(menuOpen ? null : pathname)}
+              sx={{ display: { md: "none" } }}
             >
-              {menu.map((item) => {
-                const href = `${base}${item.path}`;
-                const current =
-                  pathname === href || (item.path !== "" && pathname.startsWith(`${href}/`));
-                return (
-                  <li key={item.path}>
-                    <MuiLink
-                      component={Link}
-                      href={href}
-                      aria-current={pathname === href ? "page" : undefined}
-                      underline="hover"
-                      sx={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        minHeight: 40,
-                        px: 1.5,
-                        borderRadius: 5,
-                        color: "inherit",
-                        fontWeight: 500,
-                        bgcolor: current ? m3("secondaryContainer") : "transparent",
-                        ...(current && { color: m3("onSecondaryContainer") }),
-                      }}
-                    >
-                      {item.title}
-                    </MuiLink>
-                  </li>
-                );
-              })}
-            </Stack>
-          </Box>
-        )}
-      </AppBar>
+              {menuOpen ? <Close /> : <MenuIcon />}
+            </IconButton>
+          )}
+
+          {menu.length > 0 && (
+            <Box
+              component="nav"
+              id="menu-du-site"
+              aria-label={t("menu")}
+              sx={{
+                // Téléphone : sous l'en-tête, ouvert par le bouton. Ordinateur : sur la ligne.
+                display: { xs: menuOpen ? "block" : "none", md: "block" },
+                order: { xs: 3, md: 0 },
+                flexBasis: { xs: "100%", md: "auto" },
+                flex: { md: 1 },
+              }}
+            >
+              <Stack
+                component="ul"
+                direction={{ xs: "column", md: "row" }}
+                sx={{
+                  m: 0,
+                  p: 0,
+                  listStyle: "none",
+                  gap: { xs: 0, md: 0.5 },
+                  flexWrap: "wrap",
+                  justifyContent: { md: "flex-end" },
+                }}
+              >
+                {menu.map((item) => {
+                  const href = `${base}${item.path}`;
+                  const current = isCurrent(item.path);
+                  return (
+                    <li key={item.path}>
+                      <MuiLink
+                        component={Link}
+                        href={href}
+                        aria-current={pathname === href ? "page" : undefined}
+                        underline="none"
+                        sx={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          minHeight: 44,
+                          px: 1.25,
+                          color: current ? m3("primary") : "inherit",
+                          fontWeight: current ? 700 : 500,
+                          // Page courante soulignée, comme sur la maquette ; au survol aussi.
+                          textDecoration: current ? "underline" : "none",
+                          textDecorationThickness: 2,
+                          textUnderlineOffset: 6,
+                          "&:hover": { textDecoration: "underline" },
+                        }}
+                      >
+                        {item.title}
+                      </MuiLink>
+                    </li>
+                  );
+                })}
+              </Stack>
+            </Box>
+          )}
+
+          <Button
+            component={Link}
+            nativeButton={false}
+            href="/connexion"
+            variant="contained"
+            sx={{ ml: { md: menu.length > 0 ? 0 : "auto" } }}
+          >
+            {t("signIn")}
+          </Button>
+        </Box>
+      </Box>
+
       <Box
         component="main"
         id="contenu"
@@ -125,40 +220,87 @@ export function PublicSiteShell({
       >
         {children}
       </Box>
+
       <Box
         component="footer"
         sx={{
-          borderTop: 1,
-          borderColor: "divider",
+          mt: 4,
           px: 2,
-          py: 3,
-          bgcolor: m3("surfaceContainerLow"),
+          py: 4,
+          // Brun de la maquette : la couleur primaire de l'AMAP, assombrie (éclaircie en sombre).
+          bgcolor: `color-mix(in srgb, ${m3("primary")} 70%, ${m3("onSurface")})`,
+          color: m3("onPrimary"),
         }}
       >
-        <Stack
-          direction="row"
-          sx={{
-            maxWidth: 760,
-            mx: "auto",
-            gap: 3,
-            flexWrap: "wrap",
-            justifyContent: "space-between",
-          }}
-        >
-          <Typography variant="bodyMedium">{amap.name}</Typography>
-          <Stack direction="row" sx={{ gap: 3, flexWrap: "wrap" }}>
-            <MuiLink component={Link} href={`${base}/adherer`}>
-              {t("join")}
-            </MuiLink>
-            {legalPath && (
-              <MuiLink component={Link} href={`${base}${legalPath}`}>
-                {t("legal")}
-              </MuiLink>
-            )}
-            <MuiLink component={Link} href="/connexion">
-              {t("members")}
-            </MuiLink>
-          </Stack>
+        <Stack spacing={2.5} sx={{ maxWidth: 1240, mx: "auto", alignItems: "center" }}>
+          {socialLinks.length > 0 && (
+            <Stack component="ul" direction="row" sx={{ m: 0, p: 0, listStyle: "none", gap: 2 }}>
+              {socialLinks.map(({ network, url }) => {
+                const Icon = SOCIAL_ICONS[network];
+                return (
+                  <li key={network}>
+                    <IconButton
+                      component="a"
+                      href={url}
+                      rel="noopener noreferrer"
+                      aria-label={t(`social.${network}`, { amap: amap.name })}
+                      sx={{
+                        bgcolor: m3("onPrimary"),
+                        color: m3("primary"),
+                        "&:hover": { bgcolor: m3("primaryContainer") },
+                      }}
+                    >
+                      <Icon />
+                    </IconButton>
+                  </li>
+                );
+              })}
+            </Stack>
+          )}
+          <Box component="nav" aria-label={t("footerMenu")}>
+            <Stack
+              component="ul"
+              direction="row"
+              sx={{
+                m: 0,
+                p: 0,
+                listStyle: "none",
+                columnGap: 3,
+                rowGap: 1,
+                flexWrap: "wrap",
+                justifyContent: "center",
+              }}
+            >
+              {[
+                { href: base, label: t("homeLink") },
+                ...menu
+                  .filter((item) => item.path !== "")
+                  .map((item) => ({ href: `${base}${item.path}`, label: item.title })),
+                { href: `${base}/adherer`, label: t("join") },
+                ...(legalPath ? [{ href: `${base}${legalPath}`, label: t("legal") }] : []),
+                { href: "/connexion", label: t("members") },
+              ].map((link) => (
+                <li key={link.href}>
+                  <MuiLink
+                    component={Link}
+                    href={link.href}
+                    underline="hover"
+                    sx={{
+                      color: "inherit",
+                      display: "inline-flex",
+                      minHeight: 32,
+                      alignItems: "center",
+                    }}
+                  >
+                    {link.label}
+                  </MuiLink>
+                </li>
+              ))}
+            </Stack>
+          </Box>
+          <Typography variant="bodySmall" component="p">
+            {amap.name}
+          </Typography>
         </Stack>
       </Box>
     </Box>

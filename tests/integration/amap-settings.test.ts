@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import sharp from "sharp";
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -150,6 +150,52 @@ describe("Réglages de l'AMAP (A4)", () => {
       .from(amap)
       .where(eq(amap.id, amapA.id));
     expect(row?.name).toBe("AMAP de Cambremer");
+  });
+
+  it("réseaux sociaux (#175) : adresses contrôlées, enregistrées, journalisées et publiques", async () => {
+    expect(
+      await run(as(admin.id), (tx, c) =>
+        saveAmapSettings(
+          tx,
+          c,
+          settingsInput({
+            facebook: "https://facebook.com.exemple.org/x",
+            youtube: "http://youtube.com/x",
+          }),
+        ),
+      ),
+    ).toEqual({
+      status: "invalid",
+      problems: [
+        { field: "facebook", problem: "invalid" },
+        { field: "youtube", problem: "invalid" },
+      ],
+    });
+    expect(
+      await run(as(admin.id), (tx, c) =>
+        saveAmapSettings(
+          tx,
+          c,
+          settingsInput({ facebook: " https://www.facebook.com/amap ", instagram: "" }),
+        ),
+      ),
+    ).toEqual({ status: "saved" });
+    const view = await run(as(admin.id), (tx, c) => getAmapSettings(tx, c));
+    expect(view.socialLinks).toEqual({ facebook: "https://www.facebook.com/amap" });
+    const [last] = await db.owner
+      .select()
+      .from(auditLog)
+      .where(and(eq(auditLog.amapId, amapA.id), eq(auditLog.action, "update_settings")))
+      .orderBy(desc(auditLog.createdAt))
+      .limit(1);
+    expect(last?.after).toMatchObject({
+      socialLinks: { facebook: "https://www.facebook.com/amap" },
+    });
+    // Publiques, comme le logo : lues sans compte pour le pied de page du site.
+    const [visible] = await withAmapContext(db.app, { amapId: null, userId: null }, (tx) =>
+      tx.select({ socialLinks: amap.socialLinks }).from(amap).where(eq(amap.id, amapA.id)),
+    );
+    expect(visible?.socialLinks).toEqual({ facebook: "https://www.facebook.com/amap" });
   });
 
   it("l'admin enregistre quelques paramètres sans toucher aux autres, journalisés (accès autorisé, ADR 0051)", async () => {

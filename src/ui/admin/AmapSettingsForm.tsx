@@ -17,6 +17,7 @@ import {
   saveAmapLogoAction,
   saveAmapSettingsAction,
 } from "@/server/amap-settings-actions";
+import { SOCIAL_NETWORKS } from "@/domain/social-links";
 import type { AmapSettingsView, SaveSettingsProblem } from "@/server/amap-settings";
 
 import { useSnackbar } from "../feedback/SnackbarProvider";
@@ -51,6 +52,9 @@ export function AmapSettingsForm({
     ...settings.colors,
     headingFont: settings.headingFont as HeadingFont,
     contactEmail: settings.contactEmail,
+    facebook: settings.socialLinks.facebook ?? "",
+    instagram: settings.socialLinks.instagram ?? "",
+    youtube: settings.socialLinks.youtube ?? "",
   } as Record<string, string>);
   const [problems, setProblems] = useState<SaveSettingsProblem[]>([]);
   const [summary, setSummary] = useState<string | null>(null);
@@ -208,6 +212,26 @@ export function AmapSettingsForm({
                   headingFont={values.headingFont as HeadingFont}
                 />
               </Box>
+            </>,
+          )}
+
+          {card(
+            "reseaux",
+            t("social.title"),
+            <>
+              <Typography variant="bodyMedium" color="text.secondary">
+                {t("social.intro")}
+              </Typography>
+              {SOCIAL_NETWORKS.map((network) => (
+                <TextField
+                  key={network}
+                  {...field(network)}
+                  type="url"
+                  label={t(`social.${network}`)}
+                  placeholder={t(`social.${network}Example`)}
+                  helperText={problemOf(network) ? t("social.invalid") : undefined}
+                />
+              ))}
             </>,
           )}
 
