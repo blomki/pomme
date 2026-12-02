@@ -151,8 +151,10 @@ Sans `FILES_BUCKET`, l'application fonctionne, mais l'envoi de photos est désac
 
 Ensuite :
 
-- **Pré-production** (fin de `.github/workflows/ci.yml`) : automatique après chaque CI au
-  vert sur `main`, ou à la main : Actions › CI › Run workflow, branche `main`.
+- **Pré-production** (fin de `.github/workflows/ci.yml`) : **à la demande seulement**, quand
+  assez de nouveautés sont fusionnées sur `main` : Actions › CI › Run workflow, branche `main`.
+  La CI rejoue alors tous les tests, puis déploie si tout est au vert. Une fusion sur `main`
+  lance les tests mais ne déploie plus (chaque build chez Clever Cloud est facturé).
 - **Production** (`.github/workflows/deploy-production.yml`) : Actions › « Déployer en
   production » › Run workflow, avec le commit à déployer. Refusé si ce commit n'a pas été
   déployé avec succès en pré-production ; attend ensuite l'approbation.

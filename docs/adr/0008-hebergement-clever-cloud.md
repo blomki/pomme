@@ -35,9 +35,10 @@ utilisateur, propriétaire de tout ; la doc invite à contacter le support pour 
    puis `pnpm db:migrate`. Clever Cloud ne bascule sur la nouvelle version que si
    `/api/health` répond 200 (application et base joignables).
 4. **Déploiement depuis GitHub Actions**, jamais directement depuis Clever Cloud :
-   pré-production après chaque CI au vert sur `main` ; production par un bouton (workflow
-   manuel, approbation obligatoire), seulement pour une version déjà déployée en
-   pré-production.
+   pré-production à la demande (bouton sur `main`, tests rejoués avant), et non plus après
+   chaque fusion depuis le 2026-12-02, pour limiter les builds facturés ; production par un
+   bouton (workflow manuel, approbation obligatoire), seulement pour une version déjà déployée
+   en pré-production.
 5. **En-têtes de sécurité** sur toutes les réponses (`next.config.ts`) et
    **Content-Security-Policy avec nonce** sur chaque page (`src/proxy.ts`), voir
    `src/server/security-headers.ts`.
