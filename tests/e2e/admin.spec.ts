@@ -587,6 +587,29 @@ test.describe("administration (ordinateur)", () => {
 
     // Les paramètres se règlent sur la page de leur thème (ADR 0051).
     await expect(page.getByRole("spinbutton")).toHaveCount(0);
+
+    // Réseaux sociaux (#175) : une adresse d'un autre site est refusée ; la bonne ajoute une
+    // icône au pied de page du site public.
+    const facebook = page.getByRole("textbox", { name: "Page Facebook" });
+    await facebook.fill("https://facebook.com.exemple.org/amap");
+    await page.getByRole("button", { name: "Enregistrer les réglages" }).click();
+    await expect(page.getByText(/^Adresse non valable/)).toBeVisible();
+    await facebook.fill("https://www.facebook.com/amap-demo");
+    await page.getByRole("button", { name: "Enregistrer les réglages" }).click();
+    await expect(page.getByText("Réglages enregistrés.")).toBeVisible();
+    await page.goto("/hommesdeterre");
+    await expect(
+      page
+        .getByRole("contentinfo")
+        .getByRole("link", { name: "AMAP de démonstration de Cambremer sur Facebook" }),
+    ).toHaveAttribute("href", "https://www.facebook.com/amap-demo");
+    await expectNoSeriousA11yViolations(page);
+
+    // Retour au jeu de données, pour les tests suivants.
+    await page.goBack();
+    await facebook.clear();
+    await page.getByRole("button", { name: "Enregistrer les réglages" }).click();
+    await expect(page.getByText("Réglages enregistrés.")).toBeVisible();
   });
 
   test("un admin règle les permanences depuis leur page, au clavier (ADR 0051)", async ({

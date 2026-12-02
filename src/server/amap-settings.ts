@@ -15,6 +15,7 @@ import {
   type AmapSettingsProblem,
 } from "@/domain/amap-settings";
 import { isBannerGroup, type BannerGroup, type BannerImages } from "@/domain/banner-images";
+import { checkSocialLinks, type SocialLinkProblem, type SocialLinks } from "@/domain/social-links";
 import { checkUpload, IMAGE_USAGES, MAX_UPLOAD_BYTES, type UploadProblem } from "@/domain/images";
 import { HEADING_FONTS, resolveThemeConfig, type HeadingFont } from "@/ui/theme/key-colors";
 
@@ -36,6 +37,8 @@ export type AmapSettingsView = {
   colors: { primary: string; secondary: string; tertiary: string };
   headingFont: HeadingFont;
   contactEmail: string;
+  /** Réseaux sociaux (fiche #175), affichés dans le pied de page du site public. */
+  socialLinks: SocialLinks;
 };
 
 async function loadAmap(tx: Transaction, ctx: AmapContext) {
@@ -64,6 +67,7 @@ export async function getAmapSettings(
     },
     headingFont: theme.headingFont,
     contactEmail: row.contactEmail ?? "",
+    socialLinks: row.socialLinks,
   };
 }
 
@@ -74,10 +78,16 @@ const schema = z.object({
   tertiary: z.string().trim(),
   headingFont: z.enum(HEADING_FONTS),
   contactEmail: z.union([z.literal(""), z.email()]),
+  // Facultatives : contrôlées ensuite par checkSocialLinks (https, domaine du réseau).
+  facebook: z.string().default(""),
+  instagram: z.string().default(""),
+  youtube: z.string().default(""),
 });
 
 export type SaveSettingsProblem =
-  AmapSettingsProblem | { field: "contactEmail" | "headingFont"; problem: "invalid" };
+  | AmapSettingsProblem
+  | SocialLinkProblem
+  | { field: "contactEmail" | "headingFont"; problem: "invalid" };
 
 export type SaveSettingsResult =
   { status: "saved" } | { status: "invalid"; problems: SaveSettingsProblem[] };
@@ -100,10 +110,14 @@ export async function saveAmapSettings(
     return { status: "invalid", problems };
   }
   const data = parsed.data;
-  const problems = checkAmapSettings({
-    name: data.name,
-    colors: { primary: data.primary, secondary: data.secondary, tertiary: data.tertiary },
-  });
+  const social = checkSocialLinks(data);
+  const problems: SaveSettingsProblem[] = [
+    ...checkAmapSettings({
+      name: data.name,
+      colors: { primary: data.primary, secondary: data.secondary, tertiary: data.tertiary },
+    }),
+    ...social.problems,
+  ];
   if (problems.length > 0) return { status: "invalid", problems };
 
   const before = await loadAmap(tx, ctx);
@@ -117,14 +131,19 @@ export async function saveAmapSettings(
   const contactEmail = data.contactEmail.trim().toLowerCase() || null;
   await tx
     .update(amap)
-    .set({ name: data.name.trim(), theme, contactEmail })
+    .set({ name: data.name.trim(), theme, contactEmail, socialLinks: social.links })
     .where(eq(amap.id, ctx.amapId!));
   await writeAuditLog(tx, ctx, {
     entityType: "amap",
     entityId: ctx.amapId!,
     action: "update_settings",
-    before: { name: before.name, theme: before.theme, contactEmail: before.contactEmail },
-    after: { name: data.name.trim(), theme, contactEmail },
+    before: {
+      name: before.name,
+      theme: before.theme,
+      contactEmail: before.contactEmail,
+      socialLinks: before.socialLinks,
+    },
+    after: { name: data.name.trim(), theme, contactEmail, socialLinks: social.links },
   });
   return { status: "saved" };
 }

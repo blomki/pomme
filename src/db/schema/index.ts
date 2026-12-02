@@ -38,6 +38,7 @@ import {
 
 import type { BannerImages } from "@/domain/banner-images";
 import type { HomeSections } from "@/domain/home-sections";
+import type { SocialLinks } from "@/domain/social-links";
 import { JOIN_REQUEST_STATUSES } from "@/domain/join-requests";
 import { EMAIL_AUDIENCES } from "@/domain/email-campaigns";
 import { NOTIFICATION_STATUSES } from "@/domain/notifications";
@@ -267,6 +268,9 @@ export const amap = pgTable(
     // Images des bandeaux par famille d'écrans (story S14, ADR 0049) : adresses publiques des
     // images ré-encodées, comme le logo. Famille absente : le bandeau montre le logo.
     bannerImages: jsonb("banner_images").$type<BannerImages>().notNull().default({}),
+    // Réseaux sociaux (fiche #175, ADR 0055) : adresse par réseau, contrôlée par
+    // checkSocialLinks ; icônes du pied de page du site public. Publiques, comme le logo.
+    socialLinks: jsonb("social_links").$type<SocialLinks>().notNull().default({}),
     contactEmail: text("contact_email"),
     distributionPlace: text("distribution_place"),
     timezone: text("timezone").notNull().default("Europe/Paris"),

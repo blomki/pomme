@@ -859,7 +859,18 @@
       "saved": "Réglages enregistrés.",
       "fixErrors": "Rien n'a été enregistré. Corrigez les champs signalés.",
       "forbidden": "Action réservée aux administrateurs de l'AMAP.",
-      "importLink": "Reprendre des données depuis AmapJ"
+      "importLink": "Reprendre des données depuis AmapJ",
+      "social": {
+        "title": "Réseaux sociaux",
+        "intro": "Facultatifs : chaque adresse saisie ajoute une icône au pied de page du site public.",
+        "facebook": "Page Facebook",
+        "facebookExample": "https://www.facebook.com/…",
+        "instagram": "Compte Instagram",
+        "instagramExample": "https://www.instagram.com/…",
+        "youtube": "Chaîne YouTube",
+        "youtubeExample": "https://www.youtube.com/@…",
+        "invalid": "Adresse non valable : elle doit commencer par https:// et mener à ce réseau."
+      }
     },
     "parameters": {
       "titles": {
@@ -2234,7 +2245,16 @@
       "join": "Rejoindre l'AMAP",
       "producers": "Les producteurs",
       "distance": "{km} km"
-    }
+    },
+    "menuButton": "Menu",
+    "footerMenu": "Liens du site",
+    "signIn": "Connexion",
+    "social": {
+      "facebook": "{amap} sur Facebook",
+      "instagram": "{amap} sur Instagram",
+      "youtube": "{amap} sur YouTube"
+    },
+    "homeLink": "Accueil"
   },
   "JoinForm": {
     "title": "Nous rejoindre",

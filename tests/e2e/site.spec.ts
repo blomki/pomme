@@ -24,12 +24,26 @@ test("un visiteur parcourt le site public au clavier : accueil, blog, billet, me
   ).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 
+  // En-tête : bouton Connexion ; sur téléphone, le menu se replie derrière « Menu ».
+  await expect(page.getByRole("banner").getByRole("link", { name: "Connexion" })).toBeVisible();
+  const menuButton = page.getByRole("button", { name: "Menu" });
+  const openFoldedMenu = async () => {
+    if (!(await menuButton.isVisible())) return;
+    await expect(menuButton).toHaveAttribute("aria-expanded", "false");
+    await menuButton.focus();
+    await page.keyboard.press("Enter");
+    await expect(menuButton).toHaveAttribute("aria-expanded", "true");
+  };
+  await openFoldedMenu();
+
   // Le menu du site, au clavier.
   const menu = page.getByRole("navigation", { name: "Menu du site" });
   await menu.getByRole("link", { name: "Le blog" }).focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/hommesdeterre\/blog$/);
   await expect(page.getByRole("heading", { level: 1, name: "Le blog" })).toBeVisible();
+  // Sur téléphone, le menu s'est refermé en changeant de page.
+  await openFoldedMenu();
   await expect(menu.getByRole("link", { name: "Le blog" })).toHaveAttribute("aria-current", "page");
   const children = page.getByRole("region", { name: "À lire aussi" });
   await expect(children.getByText("Visite à la ferme d'essai")).toBeVisible();

@@ -1,0 +1,1 @@
+ALTER TABLE "amap" ADD COLUMN "social_links" jsonb DEFAULT '{}'::jsonb NOT NULL;
