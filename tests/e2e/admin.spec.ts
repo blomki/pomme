@@ -642,8 +642,8 @@ test.describe("administration (ordinateur)", () => {
   }) => {
     await signInWithSecondFactor(page, request, ADMIN_DEMO);
     await page.goto("/hommesdeterre/admin");
-    // Depuis le bandeau du tableau de bord, puis par le menu.
-    await expect(page.getByRole("link", { name: "Gérer les commandes" })).toHaveAttribute(
+    // Depuis la card du tableau de bord (#172), puis par le menu.
+    await expect(page.getByRole("link", { name: "Gestion des commandes" })).toHaveAttribute(
       "href",
       "/hommesdeterre/admin/commandes",
     );
@@ -1280,7 +1280,7 @@ test.describe("administration (ordinateur)", () => {
     await expect(page.getByText(/^Brouillon du catalogue de .* enregistré\.$/)).toBeVisible();
   });
 
-  test("un admin relance, clôture puis rouvre les commandes du mois au clavier (D2)", async ({
+  test("un admin relance, clôture puis rouvre les commandes du mois au clavier depuis la page Commandes (D2, #172)", async ({
     page,
     request,
   }) => {
@@ -1298,10 +1298,17 @@ test.describe("administration (ordinateur)", () => {
 
     await signInWithSecondFactor(page, request, ADMIN_DEMO);
     await page.goto("/hommesdeterre/admin");
+    // Tableau de bord (#172) : un résumé et un seul bouton, vers la page Commandes.
     // Jeu de données : la période du mois prochain est ouverte (rouverte si le test a déjà
     // tourné sur cette base), et 12 foyers ont commandé.
+    const card = page.getByRole("region", { name: /^Commandes de / });
+    await expect(card.getByText(/^(Ouvertes du .* au|Rouvertes jusqu'au) /)).toBeVisible();
+    await expect(card.getByText(/^\d+ foyers sur \d+ ont commandé$/)).toBeVisible();
+    await expect(card.getByRole("button")).toHaveCount(0);
+    await card.getByRole("link", { name: "Gestion des commandes" }).click();
+    await expect(page).toHaveURL(/\/hommesdeterre\/admin\/commandes$/);
+
     const banner = page.getByRole("region", { name: /^Commandes de / });
-    await expect(banner.getByText(/^(Ouvertes du .* au|Rouvertes jusqu'au) /)).toBeVisible();
     await expect(banner.getByText(/^\d+ foyers sur \d+ ont commandé$/)).toBeVisible();
     await expectNoSeriousA11yViolations(page);
 

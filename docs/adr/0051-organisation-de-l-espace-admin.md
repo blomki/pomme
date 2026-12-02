@@ -32,7 +32,9 @@ Le but : des pages courtes, qui ne traitent que de leur thème (fiches #142, #14
 4. **Réglages = identité et apparence** : nom, adresse (en lecture), email de contact, logo,
    images des bandeaux, couleurs et police ; et le lien vers la reprise des données AmapJ.
 5. **Nouvelle page Commandes** (`/<amap>/admin/commandes`) : le bandeau de la commande du mois et
-   ses actions. Le tableau de bord garde ce bandeau, avec un lien « Gérer les commandes ».
+   ses actions. Le tableau de bord n'en garde qu'un résumé compact (mois, dates, avancement), à
+   droite de la card « Adhésions », avec un seul bouton « Gestion des commandes » vers cette page
+   (#172) : fixer ou modifier les dates, relancer, clôturer et rouvrir se font ici seulement.
 6. **Distributions et Permanences séparées** (fiche #143). `/<amap>/admin/distributions` : le
    calendrier du mois, la distribution habituelle, la feuille d'émargement ; les bénévoles y
    restent affichés en lecture, avec un lien vers les permanences. `/<amap>/admin/permanences` :

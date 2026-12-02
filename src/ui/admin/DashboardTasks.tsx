@@ -311,7 +311,7 @@ export function MembershipCard({
       variant="outlined"
       component="section"
       aria-labelledby="adhesions"
-      sx={{ p: 2.5, mb: 3, maxWidth: 360 }}
+      sx={{ p: 2.5, height: "100%" }}
     >
       <Typography id="adhesions" variant="titleSmall" component="h2" color="text.secondary">
         {t("memberships")}

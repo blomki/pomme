@@ -13,7 +13,6 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useState } from "react";
 
 import type { DatesError } from "@/domain/order-periods";
@@ -35,23 +34,11 @@ const day = (date: string, pattern = "d MMMM") => formatDate(`${date}T12:00:00Z`
 type Dialogs = "dates" | "close" | "reopen" | "remind" | null;
 
 /**
- * Bandeau « Commandes de [mois] » (story D2), sur le tableau de bord admin et la page
- * Commandes : dates de la période, foyers qui ont commandé, et les actions de l'état en cours
- * (fixer ou modifier les dates, relancer, clôturer, rouvrir).
+ * Textes de la période affichés par le bandeau (page Commandes) et par la card du tableau de
+ * bord : mois, état et dates, avancement. Partagés pour que les deux disent la même chose.
  */
-export function OrderPeriodBanner({
-  amapSlug,
-  period,
-  manageHref,
-}: {
-  amapSlug: string;
-  period: OrderPeriodView;
-  /** Lien « Gérer les commandes » vers la page Commandes (depuis le tableau de bord). */
-  manageHref?: string;
-}) {
-  const tp = useTranslations("Admin.ordersPage");
+export function useOrderPeriodTexts(period: OrderPeriodView) {
   const t = useTranslations("Admin.orders");
-  const [dialog, setDialog] = useState<Dialogs>(null);
   const month = day(`${period.month}-01`, "MMMM");
   const dates = { opensOn: day(period.opensOn), closesOn: day(period.closesOn) };
   const summary =
@@ -64,7 +51,29 @@ export function OrderPeriodBanner({
             ? t("reopened", dates)
             : t("open", dates)
           : t("closed", { closedOn: day(period.closedOn ?? period.closesOn) });
-  const showProgress = period.status === "open" || period.status === "closed";
+  // L'avancement n'a de sens qu'une fois les commandes ouvertes.
+  const progress =
+    period.status === "open" || period.status === "closed"
+      ? t("progress", { ordered: period.orderedHouseholds, total: period.activeHouseholds })
+      : null;
+  return { month, title: t("title", { month }), summary, progress };
+}
+
+/**
+ * Bandeau « Commandes de [mois] » (story D2) de la page Commandes : dates de la période, foyers
+ * qui ont commandé, et les actions de l'état en cours (fixer ou modifier les dates, relancer,
+ * clôturer, rouvrir). Le tableau de bord n'en montre qu'un résumé (`OrderPeriodCard`, #172).
+ */
+export function OrderPeriodBanner({
+  amapSlug,
+  period,
+}: {
+  amapSlug: string;
+  period: OrderPeriodView;
+}) {
+  const t = useTranslations("Admin.orders");
+  const [dialog, setDialog] = useState<Dialogs>(null);
+  const { month, title, summary, progress } = useOrderPeriodTexts(period);
   const close = () => setDialog(null);
 
   return (
@@ -86,14 +95,10 @@ export function OrderPeriodBanner({
             component="h2"
             sx={{ "&::first-letter": { textTransform: "uppercase" } }}
           >
-            {t("title", { month })}
+            {title}
           </Typography>
           <Typography>{summary}</Typography>
-          {showProgress && (
-            <Typography sx={{ color: "text.secondary" }}>
-              {t("progress", { ordered: period.orderedHouseholds, total: period.activeHouseholds })}
-            </Typography>
-          )}
+          {progress && <Typography sx={{ color: "text.secondary" }}>{progress}</Typography>}
         </Box>
         <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", gap: 1 }} useFlexGap>
           {period.status === "none" && (
@@ -119,11 +124,6 @@ export function OrderPeriodBanner({
           {period.status === "closed" && (
             <Button variant="contained" onClick={() => setDialog("reopen")}>
               {t("reopen")}
-            </Button>
-          )}
-          {manageHref && (
-            <Button component={Link} href={manageHref} nativeButton={false}>
-              {tp("manage")}
             </Button>
           )}
         </Stack>
