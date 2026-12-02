@@ -43,3 +43,6 @@ Thumbs.db
 docs/specs/
 # Fichiers parasites de Windows (WSL)
 *:Zone.Identifier
+
+# Comptes de recette de la préprod : contiennent de vraies adresses, jamais dans le dépôt
+recette-comptes.sql

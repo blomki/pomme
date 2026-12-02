@@ -59,8 +59,9 @@ Le but : des pages courtes, qui ne traitent que de leur thème (fiches #142, #14
   ajouteraient un niveau de lecture sans gain réel (choix de l'équipe).
 - **Une action par lot de paramètres plutôt que le formulaire complet** : chaque encart n'envoie
   que ses champs, sans risquer d'écraser un paramètre réglé ailleurs entre-temps.
-- **Retour après deuxième vérification fixé à l'accueil admin** : une adresse de retour fournie
-  par le navigateur ne doit pas décider d'une redirection.
+- **Retour après deuxième vérification fixé par le serveur** (l'accueil admin, ou la page du
+  thème de l'action, comme `/<amap>/admin/commandes` pour les commandes) : une adresse de retour
+  fournie par le navigateur ne doit pas décider d'une redirection.
 
 ## Conséquences
 
