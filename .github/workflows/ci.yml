@@ -1,6 +1,6 @@
 # Intégration continue : chaque pull request et chaque fusion sur main passent par ces étapes.
 # Ordre : types et style → tests unitaires, de composants et d'intégration → build → bout en bout,
-# accessibilité et captures → déploiement en pré-production (sur main seulement, ADR 0008). L'analyse de sécurité tourne en parallèle (et CodeQL dans codeql.yml).
+# accessibilité et captures → déploiement en pré-production (à la demande, sur main, ADR 0008). L'analyse de sécurité tourne en parallèle (et CodeQL dans codeql.yml).
 # Une étape en échec bloque la fusion (règle de protection de la branche main).
 name: CI
 
@@ -162,15 +162,16 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  # Déploiement en pré-production : après une fusion sur main, ou lancé à la main (Actions › CI ›
-  # Run workflow, sur main), et seulement si toutes les étapes précédentes sont au vert. GitHub
+  # Déploiement en pré-production : seulement à la demande (Actions › CI › Run workflow, sur
+  # main), et seulement si toutes les étapes précédentes sont au vert. Une fusion sur main ne
+  # déploie plus : chaque build chez Clever Cloud coûte, et on regroupe les nouveautés avant de
+  # les mettre en pré-production (décision du 2026-12-02, ADR 0008). GitHub
   # note le déploiement (environnement « preprod ») : le workflow de production s'en sert pour
   # n'accepter qu'une version déjà passée par ici.
   preprod-ready:
     name: Pré-production configurée ?
     if: >-
-      github.ref == 'refs/heads/main' &&
-      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+      github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     needs: [quality, tests, e2e, security]
     runs-on: ubuntu-latest
     outputs:

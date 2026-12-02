@@ -13,9 +13,49 @@ Organisation Clever Cloud « pomme » (`orga_1524590b-6edb-4a4d-9bfb-c7f021ab473
 | Pré-production | `pomme-preprod` (`app_fca2a27f-93b6-46f9-ade4-f2ca84ab060c`) | plan XXS Small Space (passer du plan DEV) |
 | Production     | `pomme-prod` (`app_7c2265ed-74dd-4db6-a5c2-597625514a38`)    | plan XXS Small Space, sauvegardes 7 jours |
 
-Applications : taille nano, une seule instance (les limites de débit sont en mémoire), instance
-de build dédiée en taille M (le build Next.js ne tient pas dans une nano). Aucun déploiement
-automatique depuis Clever Cloud : c'est GitHub Actions qui déploie.
+Aucun déploiement automatique depuis Clever Cloud : c'est GitHub Actions qui déploie.
+
+### Taille des applications (budget : environ 20 € par mois)
+
+| Réglage (Clever Cloud › application › Scalability) | Valeur                                                     |
+| -------------------------------------------------- | ---------------------------------------------------------- |
+| Taille de l'instance (« Instance size »)           | **nano**, minimum = maximum (pas de mise à l'échelle)      |
+| Nombre d'instances                                 | **1** minimum, **1** maximum (limites de débit en mémoire) |
+| Instance de build dédiée (« Dedicated build »)     | **activée, taille M**                                      |
+
+Pourquoi une instance de build séparée : `next build` a besoin de plusieurs Go de mémoire et de
+plusieurs processeurs, l'application en marche de quelques centaines de Mo. L'instance de build
+n'est facturée que pendant le build (environ 2 minutes par déploiement) ; l'application nano,
+elle, l'est en continu. Ordres de grandeur relevés sur la facture de novembre 2026 : nano
+environ 6 € par mois, M environ 80 € par mois.
+
+Ce qui s'est passé en novembre 2026 : le 18 et le 19, avec une instance de build plus petite
+que M, les déploiements restaient bloqués (vérification des types, puis « Collecting page data
+using 1 worker ») jusqu'à l'abandon au bout de 30 minutes. Le passage de l'**application** en M
+a débloqué les déploiements (le build tournait alors sur l'instance M), mais facturait une M en
+permanence. La bonne réponse est une instance de **build** M avec une application nano.
+
+Les deux tailles se lisent dans les journaux de chaque déploiement (Actions › CI › job
+« Déploiement en pré-production ») :
+
+- build sur une M : `Add NODE_OPTIONS=--max-old-space-size=2684` puis
+  `Collecting page data using 3 workers` (avec `1262` et `1 worker`, l'instance de build est
+  trop petite) ;
+- application nano : une seconde ligne `Add NODE_OPTIONS=--max-old-space-size=268`, juste
+  avant `Running CC_PRE_RUN_HOOK`. Si elle manque, le build et l'application tournent sur la
+  même instance : l'instance de build dédiée est désactivée.
+
+Si l'application nano s'arrête faute de mémoire (journaux : `JavaScript heap out of memory`,
+ou redémarrages en boucle), passer l'application en XS, pas au-delà.
+
+Avec la CLI (compte disposant du droit de modifier l'application, pas celui de la CI) :
+
+```bash
+npx clever-tools@5.3.0 scale --app app_fca2a27f-93b6-46f9-ade4-f2ca84ab060c \
+  --flavor nano --instances 1 --build-flavor M
+```
+
+puis redéployer (Actions › CI › Run workflow, branche `main`) et vérifier les journaux.
 
 ## Rôles PostgreSQL
 
@@ -111,8 +151,10 @@ Sans `FILES_BUCKET`, l'application fonctionne, mais l'envoi de photos est désac
 
 Ensuite :
 
-- **Pré-production** (fin de `.github/workflows/ci.yml`) : automatique après chaque CI au
-  vert sur `main`, ou à la main : Actions › CI › Run workflow, branche `main`.
+- **Pré-production** (fin de `.github/workflows/ci.yml`) : **à la demande seulement**, quand
+  assez de nouveautés sont fusionnées sur `main` : Actions › CI › Run workflow, branche `main`.
+  La CI rejoue alors tous les tests, puis déploie si tout est au vert. Une fusion sur `main`
+  lance les tests mais ne déploie plus (chaque build chez Clever Cloud est facturé).
 - **Production** (`.github/workflows/deploy-production.yml`) : Actions › « Déployer en
   production » › Run workflow, avec le commit à déployer. Refusé si ce commit n'a pas été
   déployé avec succès en pré-production ; attend ensuite l'approbation.
