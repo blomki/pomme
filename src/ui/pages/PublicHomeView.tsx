@@ -14,7 +14,7 @@ import { m3, SHAPE } from "../theme/create-theme";
 import { visuallyHidden } from "../visually-hidden";
 
 import { DistributionSign } from "./DistributionSign";
-import { Carrot, FooterDecorations, HeroDecorations } from "./HomeDecorations";
+import { FooterDecorations, HeroDecorations } from "./HomeDecorations";
 
 const atNoon = (date: string) => `${date}T12:00:00Z`;
 
@@ -86,6 +86,19 @@ export function PublicHomeView({
 }
 
 /**
+ * La carotte du bandeau : l'illustration d'origine de la maquette (fiche #201), servie telle
+ * quelle depuis public/illustrations/ (fichier relu et versionné : ni script ni lien). Elle est
+ * déjà dessinée en biais, pointe en bas à gauche.
+ *
+ * Exception assumée à la règle « jamais de couleur en dur » (ADR 0056) : la carotte garde les
+ * couleurs du dessin (orange, fanes vertes, trait brun), pour toutes les AMAP et en clair comme en
+ * sombre. Une carotte a les couleurs d'une carotte : une AMAP au thème rose n'aurait pas de carotte
+ * rose. En sombre, l'orange plein reste bien visible sur le fond du bandeau ; le halo clair du fond
+ * (couleurs du thème) suffit, le tracé n'est pas retouché.
+ */
+const CARROT_SRC = "/illustrations/carrot.svg";
+
+/**
  * Place de la carotte dans le bandeau, par taille d'écran : largeur et retrait depuis le bord
  * droit. Le halo clair du fond se calcule avec les mêmes valeurs (variables CSS), il suit donc la
  * carotte à toutes les largeurs. Sur téléphone, la carotte se couche dans le coin en bas à droite,
@@ -99,8 +112,8 @@ const CARROT = {
 };
 
 /**
- * Bandeau d'accueil : titre, sous-titre, et à droite l'illustration de l'AMAP, ou la carotte en
- * SVG si l'AMAP n'en a pas choisi (fiche #182). La carotte déborde du bandeau en haut et en bas ;
+ * Bandeau d'accueil : titre, sous-titre, et à droite l'illustration de l'AMAP, ou la carotte si
+ * l'AMAP n'en a pas choisi (fiches #182, #201). La carotte déborde du bandeau en haut et en bas ;
  * un halo clair, derrière elle, se fond dans la couleur du bandeau.
  */
 function Hero({ hero, title, subtitle }: { hero: HomeHero; title: string; subtitle: string }) {
@@ -191,7 +204,16 @@ function Hero({ hero, title, subtitle }: { hero: HomeHero; title: string; subtit
             height: { xs: 150, sm: "auto" },
           }}
         >
-          <Carrot />
+          {/* Une boîte autour de l'image : seule une boîte (pas une image) s'étire entre top et
+              bottom. L'image la remplit en gardant ses proportions (contain), sans déformation. */}
+          <Box
+            component="img"
+            src={CARROT_SRC}
+            // Décorative : alt vide, ignorée par les lecteurs d'écran (le titre dit déjà tout).
+            alt=""
+            data-decor="carotte"
+            sx={{ display: "block", width: "100%", height: "100%", objectFit: "contain" }}
+          />
         </Box>
       )}
     </Box>

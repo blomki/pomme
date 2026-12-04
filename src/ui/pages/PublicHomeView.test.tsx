@@ -148,11 +148,11 @@ describe("PublicHomeView", () => {
     ).toBeInTheDocument();
     expect(within(distribution).getByRole("link", { name: /Rejoindre/ })).toBeInTheDocument();
   });
-  it("dessine la carotte et les décors en SVG, masqués aux technologies d'assistance (#182)", () => {
+  it("dessine les décors en SVG, masqués aux technologies d'assistance (#182)", () => {
     const { container } = renderHome();
     const decors = container.querySelectorAll("svg[data-decor]");
     expect([...decors].map((svg) => svg.getAttribute("data-decor"))).toEqual(
-      expect.arrayContaining(["carotte", "bandeau-haut-gauche", "pied-gauche", "pied-droite"]),
+      expect.arrayContaining(["bandeau-haut-gauche", "pied-gauche", "pied-droite"]),
     );
     for (const svg of container.querySelectorAll("svg")) {
       // Chaque dessin est caché (lui ou son conteneur) et ne prend jamais le focus.
@@ -160,6 +160,16 @@ describe("PublicHomeView", () => {
       expect(svg).toHaveAttribute("focusable", "false");
     }
     // Aucun dessin n'ajoute d'image ni de texte pour un lecteur d'écran.
+    expect(screen.queryByRole("img", { name: /carotte/i })).not.toBeInTheDocument();
+  });
+
+  it("montre la carotte d'origine du bandeau, décorative (#201)", () => {
+    const { container } = renderHome();
+    const carrot = container.querySelector("img[data-decor='carotte']");
+    expect(carrot).toHaveAttribute("src", "/illustrations/carrot.svg");
+    // Alt vide et conteneur caché : ignorée par les lecteurs d'écran.
+    expect(carrot).toHaveAttribute("alt", "");
+    expect(carrot!.closest("[aria-hidden='true']")).not.toBeNull();
     expect(screen.queryByRole("img", { name: /carotte/i })).not.toBeInTheDocument();
   });
 
@@ -173,7 +183,7 @@ describe("PublicHomeView", () => {
       },
     });
     expect(screen.getByRole("img", { name: "Une pomme" })).toBeInTheDocument();
-    expect(container.querySelector("svg[data-decor='carotte']")).toBeNull();
+    expect(container.querySelector("[data-decor='carotte']")).toBeNull();
   });
 
   it("montre le visuel reçu du serveur pour un producteur sans photo, comme décoration", () => {

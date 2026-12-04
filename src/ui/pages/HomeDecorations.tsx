@@ -7,15 +7,15 @@ import type { ReactNode } from "react";
 import { m3 } from "../theme/create-theme";
 
 /**
- * Illustrations de l'accueil du site public (fiche #182) : la carotte du bandeau et les petits
- * décors végétaux (feuilles, pommes de terre, touffe d'herbe sur sa motte).
+ * Petits décors végétaux de l'accueil du site public (fiche #182) : feuilles, pommes de terre,
+ * touffe d'herbe sur sa motte. La carotte du bandeau, elle, est l'illustration d'origine, servie
+ * telle quelle depuis public/illustrations/carrot.svg (fiche #201, voir PublicHomeView).
  *
- * Pourquoi du SVG écrit à la main plutôt que des images ? Le dessin prend les couleurs du thème
- * de l'AMAP (rôles M3), en clair comme en sombre, sans fichier à charger, et reste net à toutes
- * les tailles. Pourquoi des couleurs du thème pour une carotte ? Chaque AMAP a sa palette : la
- * carotte prend la couleur primaire (orange à Cambremer), les feuilles la secondaire (verte),
- * les pommes de terre la tertiaire (dorée). On les mélange (color-mix) avec la couleur du texte
- * pour obtenir les traits, plus sombres, et avec la surface pour les reflets.
+ * Pourquoi du SVG écrit à la main plutôt que des images ? Ces décors prennent les couleurs du
+ * thème de l'AMAP (rôles M3), en clair comme en sombre, sans fichier à charger, et restent nets à
+ * toutes les tailles : les feuilles prennent la couleur secondaire, les pommes de terre la
+ * tertiaire. On les mélange (color-mix) avec la couleur du texte pour obtenir les traits, plus
+ * sombres, et avec la surface pour les reflets.
  *
  * Tous ces dessins sont décoratifs : aria-hidden, focusable="false", aucun texte ni lien, et
  * pointer-events: none pour ne jamais gêner un clic.
@@ -24,12 +24,11 @@ import { m3 } from "../theme/create-theme";
 const mix = (a: string, percent: number, b: string) => `color-mix(in srgb, ${a} ${percent}%, ${b})`;
 
 /** Couleurs du dessin, toutes tirées du thème. */
-// Pour la carotte, un ton moyen de la couleur primaire : moitié primary (ton 40 en clair), moitié
-// inversePrimary (ton 80). Les deux rôles s'échangent en sombre : la carotte garde le même orange.
 const INK = {
-  carrot: mix(m3("primary"), 50, m3("inversePrimary")),
-  carrotLight: mix(m3("inversePrimary"), 70, m3("surfaceContainerLowest")),
-  carrotLine: mix(m3("primary"), 45, m3("onSurface")),
+  /** Reflet clair (sur les pommes de terre). */
+  highlight: mix(m3("inversePrimary"), 70, m3("surfaceContainerLowest")),
+  /** Trait des feuilles d'automne : la couleur primaire assombrie. */
+  autumnLine: mix(m3("primary"), 45, m3("onSurface")),
   leaf: mix(m3("secondary"), 85, m3("tertiary")),
   leafLight: mix(m3("secondary"), 55, m3("secondaryContainer")),
   leafLine: mix(m3("secondary"), 40, m3("onSurface")),
@@ -95,7 +94,7 @@ function Potato({
       <path
         d="M-13 -8 C -9 -11, -4 -12, 0 -12"
         fill="none"
-        stroke={INK.carrotLight}
+        stroke={INK.highlight}
         strokeWidth={2.5}
         strokeLinecap="round"
       />
@@ -133,101 +132,6 @@ function Sprig({
       <Leaf x={5} y={-42} angle={-140} length={15} />
       <Leaf x={4} y={-52} angle={-90} length={14} />
     </g>
-  );
-}
-
-/**
- * La carotte du bandeau : corps orange strié, fanes vertes, posée en biais (pointe en bas à
- * gauche). Le dessin est fait debout, puis tourné de 28° : plus simple à relire et à retoucher.
- */
-export function Carrot() {
-  return (
-    <svg
-      viewBox="-145 -150 260 400"
-      width="100%"
-      height="100%"
-      preserveAspectRatio="xMidYMid meet"
-      aria-hidden="true"
-      focusable="false"
-      data-decor="carotte"
-    >
-      <g transform="rotate(28)">
-        {/* Fanes : trois tiges qui partent du collet, chacune avec ses folioles. */}
-        <g>
-          <path
-            d="M-6 10 C -10 -30, -22 -70, -30 -118"
-            fill="none"
-            stroke={INK.leafLine}
-            strokeWidth={3}
-            strokeLinecap="round"
-          />
-          <path
-            d="M0 8 C 2 -40, 4 -80, 6 -132"
-            fill="none"
-            stroke={INK.leafLine}
-            strokeWidth={3}
-            strokeLinecap="round"
-          />
-          <path
-            d="M6 10 C 18 -24, 32 -60, 46 -100"
-            fill="none"
-            stroke={INK.leafLine}
-            strokeWidth={3}
-            strokeLinecap="round"
-          />
-          <Leaf x={-14} y={-30} angle={-150} length={30} />
-          <Leaf x={-18} y={-52} angle={-60} length={28} fill={INK.leafLight} />
-          <Leaf x={-24} y={-78} angle={-160} length={30} />
-          <Leaf x={-27} y={-96} angle={-70} length={26} fill={INK.leafLight} />
-          <Leaf x={-30} y={-118} angle={-110} length={26} />
-          <Leaf x={2} y={-40} angle={-140} length={28} fill={INK.leafLight} />
-          <Leaf x={3} y={-62} angle={-40} length={28} />
-          <Leaf x={4} y={-88} angle={-150} length={28} />
-          <Leaf x={5} y={-108} angle={-35} length={26} fill={INK.leafLight} />
-          <Leaf x={6} y={-132} angle={-95} length={26} />
-          <Leaf x={20} y={-28} angle={-10} length={28} />
-          <Leaf x={28} y={-50} angle={-120} length={26} fill={INK.leafLight} />
-          <Leaf x={34} y={-66} angle={-15} length={28} fill={INK.leafLight} />
-          <Leaf x={40} y={-84} angle={-115} length={24} />
-          <Leaf x={46} y={-100} angle={-60} length={26} />
-        </g>
-        {/* Corps : large au collet, effilé jusqu'à la pointe. */}
-        <path
-          d="M-46 26 C -48 90, -22 190, -4 250 C -1 256, 2 256, 5 250 C 22 190, 48 90, 46 26 C 42 0, -42 0, -46 26 Z"
-          fill={INK.carrot}
-          stroke={INK.carrotLine}
-          strokeWidth={3.5}
-          strokeLinejoin="round"
-        />
-        {/* Reflet le long du bord gauche. */}
-        <path
-          d="M-34 40 C -35 90, -22 150, -10 196"
-          fill="none"
-          stroke={INK.carrotLight}
-          strokeWidth={5}
-          strokeLinecap="round"
-          opacity={0.8}
-        />
-        {/* Stries : de petits traits courbes, alternés d'un côté et de l'autre. */}
-        {[
-          "M14 52 C 24 50, 34 52, 42 57",
-          "M-42 84 C -32 82, -22 84, -14 89",
-          "M10 116 C 18 114, 26 116, 32 120",
-          "M-31 146 C -24 144, -17 146, -12 150",
-          "M6 178 C 12 176, 18 178, 22 181",
-          "M-16 208 C -12 206, -7 208, -4 211",
-        ].map((d) => (
-          <path
-            key={d}
-            d={d}
-            fill="none"
-            stroke={INK.carrotLine}
-            strokeWidth={2.6}
-            strokeLinecap="round"
-          />
-        ))}
-      </g>
-    </svg>
   );
 }
 
@@ -299,7 +203,7 @@ export function HeroDecorations() {
           height: { sm: 44, md: 58 },
         }}
       >
-        <Leaf x={8} y={40} angle={-30} length={40} fill={INK.autumn} line={INK.carrotLine} />
+        <Leaf x={8} y={40} angle={-30} length={40} fill={INK.autumn} line={INK.autumnLine} />
         <Leaf x={50} y={32} angle={15} length={40} />
       </Decor>
       <Decor
@@ -335,7 +239,7 @@ export function FooterDecorations() {
         sx={{ ...shown, left: -24, bottom: -66, width: 120, height: 80 }}
       >
         <Leaf x={4} y={34} angle={-40} length={36} />
-        <Leaf x={52} y={22} angle={-160} length={30} fill={INK.autumn} line={INK.carrotLine} />
+        <Leaf x={52} y={22} angle={-160} length={30} fill={INK.autumn} line={INK.autumnLine} />
         <Potato x={40} y={60} angle={-10} />
         <Potato x={84} y={66} angle={20} size={0.8} />
       </Decor>
