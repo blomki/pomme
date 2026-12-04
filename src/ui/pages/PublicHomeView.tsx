@@ -29,12 +29,15 @@ export function PublicHomeView({
   summary,
   sections,
   home,
+  signedIn = false,
 }: {
   amap: { slug: string; name: string };
   /** Résumé de la page d'accueil : sous-titre du bandeau s'il n'en a pas. */
   summary: string;
   sections: HomeSections;
   home: PublicHome;
+  /** Connecté (fiche #185) : déjà membre, ou du moins déjà un compte ; pas de « Rejoindre ». */
+  signedIn?: boolean;
 }) {
   const base = `/${amap.slug}`;
   const showPost = sections.featuredPost.visible && home.latestPost !== null;
@@ -67,7 +70,9 @@ export function PublicHomeView({
           }}
         >
           {showPost && <FeaturedPost base={base} post={home.latestPost!} />}
-          {showDistribution && <NextDistribution base={base} next={home.nextDistribution} />}
+          {showDistribution && (
+            <NextDistribution base={base} next={home.nextDistribution} showJoin={!signedIn} />
+          )}
         </Box>
       )}
 
@@ -280,8 +285,19 @@ function FeaturedPost({
   );
 }
 
-/** Prochaine distribution, sur une pancarte suspendue, avec le bouton pour rejoindre l'AMAP. */
-function NextDistribution({ base, next }: { base: string; next: PublicHome["nextDistribution"] }) {
+/**
+ * Prochaine distribution, sur une pancarte suspendue, avec le bouton pour rejoindre l'AMAP
+ * (pas pour une personne connectée : fiche #185).
+ */
+function NextDistribution({
+  base,
+  next,
+  showJoin,
+}: {
+  base: string;
+  next: PublicHome["nextDistribution"];
+  showJoin: boolean;
+}) {
   const t = useTranslations("PublicSite.home");
   return (
     <Box component="section" aria-labelledby="prochaine-distribution">
@@ -322,16 +338,18 @@ function NextDistribution({ base, next }: { base: string; next: PublicHome["next
             {t("noDistribution")}
           </Typography>
         )}
-        <Button
-          component={Link}
-          nativeButton={false}
-          href={`${base}/adherer`}
-          variant="contained"
-          size="large"
-          sx={{ mt: 2, width: "100%" }}
-        >
-          {t("join")}
-        </Button>
+        {showJoin && (
+          <Button
+            component={Link}
+            nativeButton={false}
+            href={`${base}/adherer`}
+            variant="contained"
+            size="large"
+            sx={{ mt: 2, width: "100%" }}
+          >
+            {t("join")}
+          </Button>
+        )}
       </DistributionSign>
     </Box>
   );

@@ -42,6 +42,13 @@ injecter de code dans la page.
 8. **Droits** : lecture des pages publiées par tout le monde ; tout le reste (brouillons,
    écriture) réservé aux administrateurs de l'AMAP (requireRole et Row Level Security). Les
    pages publiques sont rendues côté serveur.
+9. **Mentions légales proposées** : tant que la page est vide, l'éditeur propose un texte
+   modèle (`defaultLegalNotice`, `domain/legal-notice.ts`) avec le nom et l'adresse de contact
+   de l'AMAP, l'hébergeur et l'information RGPD. Ce que seule l'AMAP connaît reste entre
+   crochets, « [à compléter : …] » ; la page **ne peut pas être publiée** tant qu'il en reste.
+   Rien n'est enregistré à l'ouverture : le texte suit donc le modèle à jour, sans migration, et
+   vaut aussi pour les AMAP déjà créées. Le lien du pied de page n'apparaît qu'une fois la page
+   publiée.
 
 ## Pourquoi
 

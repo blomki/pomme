@@ -1,35 +1,25 @@
 # Mentions légales : modèle pour une AMAP
 
-Texte à recopier dans la page « Mentions légales » du site de l'AMAP (créée en brouillon avec
-chaque AMAP, à publier). Remplacer les passages entre crochets.
+Le texte modèle est **dans le code** : `defaultLegalNotice` (`src/domain/legal-notice.ts`).
+L'éditeur de la page « Mentions légales » le propose tant que la page est vide, avec le nom et
+l'adresse de contact de l'AMAP déjà remplis (ADR 0033, point 9).
 
----
+Ce qu'il contient :
 
-## Mentions légales
+- **Éditeur du site** (LCEN, article 6) : l'AMAP, association déclarée (numéro RNA) ou
+  collectif sans statut ; son adresse (siège, ou adresse de la personne directrice de la
+  publication) ; le contact ; le directeur ou la directrice de la publication.
+- **Hébergement** : Clever Cloud SAS, 4 rue Voltaire, 44000 Nantes (adresse vérifiée sur ses
+  mentions légales en décembre 2026, à revoir si l'hébergeur change).
+- **Données personnelles** : version courte de la
+  [politique de confidentialité](politique-de-confidentialite.md) (responsable, données,
+  destinataires, prestataires, durées, cookies, droits, CNIL).
+- **Contenus** : textes et photos de l'AMAP ou des producteurs.
 
-### Éditeur du site
+Les passages « [à compléter : …] » sont à remplir par l'AMAP : la page ne peut pas être
+publiée tant qu'il en reste. Le texte doit être relu par le bureau (ou les personnes qui
+animent le collectif) avant publication.
 
-AMAP [nom], association loi 1901 déclarée à la préfecture de [département] sous le numéro
-[numéro RNA : W…].
-Siège : [adresse].
-Contact : [adresse email de contact de l'AMAP].
-Directeur·rice de la publication : [fonction, par exemple la présidence de l'association].
-
-### Application
-
-Le site et l'espace des adhérents fonctionnent avec l'application Pomme, fournie par
-[à compléter : gestionnaire de la plateforme, adresse, contact].
-
-### Hébergement
-
-Clever Cloud SAS, [adresse à vérifier sur clever-cloud.com], France — www.clever-cloud.com.
-
-### Données personnelles
-
-Voir notre [politique de confidentialité](#). Pour exercer vos droits :
-[adresse email de contact de l'AMAP].
-
-### Contenus
-
-Les textes et les photos du site appartiennent à l'AMAP [nom] ou aux producteurs qui les ont
-fournis. Merci de nous demander avant de les réutiliser.
+À savoir : la LCEN permet à un éditeur **non professionnel** de ne publier que les
+coordonnées de l'hébergeur, à condition de lui avoir donné son identité. Le modèle ne retient
+pas cette option ; une AMAP qui la choisit retire ces lignes en connaissance de cause.
