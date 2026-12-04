@@ -635,6 +635,22 @@
         "forbidden": "Vous n'avez pas le droit de faire cette modification.",
         "not_found": "Ce producteur n'existe plus.",
         "error": "L'enregistrement n'a pas pu être fait."
+      },
+      "archive": {
+        "title": "Archiver ce producteur",
+        "intro": "Il ne livre plus l'AMAP ? Archivé, il ne s'affiche plus nulle part dans l'AMAP. Ses commandes, chèques et avoirs passés restent dans l'historique.",
+        "button": "Archiver ce producteur",
+        "confirmTitle": "Archiver {name} ?",
+        "confirmBody": "{name} ne s'affichera plus dans la liste des producteurs, sur le site public, dans les commandes, les catalogues, les emails groupés ni dans les espaces des référents et du producteur. Ses référents lui seront retirés. Les commandes, chèques et avoirs passés restent dans l'historique des foyers.",
+        "confirm": "Archiver",
+        "cancel": "Annuler",
+        "archived": "{name} est archivé.",
+        "restored": "{name} est de retour, avec ses référents.",
+        "blocked": "{name} ne peut pas encore être archivé :",
+        "pending_orders": "{count, plural, one {# ligne de commande reste} other {# lignes de commande restent}} à distribuer ;",
+        "unsettled_cheques": "{count, plural, one {# chèque n'est pas encore remis} other {# chèques ne sont pas encore remis}} au producteur.",
+        "blockedHelp": "Archivez-le après la dernière distribution, une fois les chèques remis.",
+        "error": "L'archivage n'a pas abouti. Réessayez."
       }
     },
     "producerAccess": {

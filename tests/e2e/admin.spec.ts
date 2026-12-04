@@ -944,10 +944,12 @@ test.describe("administration (ordinateur)", () => {
     await expect.poll(() => countMessagesTo(request, email)).toBe(1);
   });
 
-  test("un admin crée un producteur au clavier et lui affecte un référent (C1)", async ({
+  test("un admin crée un producteur au clavier, lui affecte un référent, puis l'archive (C1, #189)", async ({
     page,
     request,
   }) => {
+    // Long parcours : création, référent, puis archivage annulé et refait (#189).
+    test.slow();
     const name = `Ferme d'essai ${Date.now().toString(36)}`;
     await signInWithSecondFactor(page, request, ADMIN_DEMO);
 
@@ -1027,6 +1029,30 @@ test.describe("administration (ordinateur)", () => {
       tasks.getByText("Cidrerie du Clos Fictif n'a pas de référent", { exact: false }),
     ).toBeVisible();
     await expect(tasks.getByText(`${name} n'a pas de référent`, { exact: false })).toHaveCount(0);
+
+    // Archiver (#189) : confirmation, disparition de la liste, « Annuler », puis pour de bon.
+    const archiveFromDetail = async () => {
+      await page.goto("/hommesdeterre/admin/producteurs");
+      await page.getByRole("link", { name, exact: true }).click();
+      await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+      const archiveSection = page.getByRole("region", { name: "Archiver ce producteur" });
+      await archiveSection.getByRole("button", { name: "Archiver ce producteur" }).focus();
+      await page.keyboard.press("Enter");
+      const dialog = page.getByRole("dialog", { name: `Archiver ${name} ?` });
+      await expect(dialog).toBeVisible();
+      await expectNoSeriousA11yViolations(page);
+      await dialog.getByRole("button", { name: "Archiver" }).click();
+      await expect(page).toHaveURL(/\/hommesdeterre\/admin\/producteurs$/);
+      await expect(page.getByText(`${name} est archivé.`)).toBeVisible();
+      await expect(page.getByRole("link", { name, exact: true })).toHaveCount(0);
+    };
+    await archiveFromDetail();
+    await page.getByRole("button", { name: "Annuler" }).click();
+    await expect(page.getByText(`${name} est de retour, avec ses référents.`)).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: "Robin Démo" })).toBeChecked();
+    await archiveFromDetail();
+    await expectNoSeriousA11yViolations(page);
   });
 
   test("un admin invite le compte d'un producteur (C1)", async ({ page, request }) => {

@@ -21,6 +21,7 @@ import { PageBanner } from "@/ui/layout/PageBanner";
 import { useSnackbar } from "../feedback/SnackbarProvider";
 
 import { ProducerAccessSection } from "./ProducerAccessSection";
+import { ProducerArchiveSection } from "./ProducerArchiveSection";
 import { ProducerFields, type ProducerFormValues } from "./ProducerFields";
 import { ProducerPhotoSection } from "./ProducerPhotoSection";
 
@@ -131,6 +132,8 @@ export function ProducerDetail({
         <ReferentsForm amapSlug={amapSlug} producer={producer} candidates={candidates} />
 
         <ProducerAccessSection amapSlug={amapSlug} producer={producer} />
+
+        <ProducerArchiveSection amapSlug={amapSlug} producer={producer} />
       </Stack>
     </>
   );

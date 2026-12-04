@@ -173,7 +173,7 @@ export async function getEmailComposer(
     .select({ id: producer.id, name: producer.name, category: producer.category })
     .from(amapProducer)
     .innerJoin(producer, eq(producer.id, amapProducer.producerId))
-    .where(eq(amapProducer.active, true))
+    .where(and(eq(amapProducer.active, true), isNull(amapProducer.archivedAt)))
     .orderBy(asc(producer.name));
   // Une requête après l'autre : une transaction n'a qu'une connexion (voir withAmapContext).
   const withRecipients = [];

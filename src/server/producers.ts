@@ -1,4 +1,17 @@
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  sql,
+} from "drizzle-orm";
 import { z } from "zod";
 
 import type { Transaction } from "@/db/client";
@@ -6,13 +19,26 @@ import type { AmapContext } from "@/db/context";
 import {
   amapProducer,
   amapRole,
+  auditLog,
+  catalog,
+  cheque,
+  distribution,
+  order,
+  orderLine,
   producer,
   producerUser,
   referentAssignment,
   user,
 } from "@/db/schema";
 import { uuidv7 } from "@/db/uuid";
+import { parisDay } from "@/domain/order-periods";
 import { normalizePhone } from "@/domain/phone";
+import {
+  archiveBlockers,
+  orphanedReferents,
+  readArchiveRecord,
+  type ArchiveBlocker,
+} from "@/domain/producer-archive";
 import {
   parseDistanceKm,
   producerAccess,
@@ -483,19 +509,37 @@ export async function setProducerReferents(
 
   // Fiche #138 : on est référent tant qu'on suit au moins un producteur. Une personne retirée
   // ici de son dernier producteur perd donc le rôle, comme depuis la fenêtre « Rôles » du membre.
-  const removed = before.map((b) => b.userId).filter((id) => !userIds.includes(id));
-  for (const userId of removed) {
-    const [still] = await tx
-      .select({ id: referentAssignment.id })
-      .from(referentAssignment)
-      .where(eq(referentAssignment.userId, userId))
-      .limit(1);
-    if (still) continue;
+  await revokeOrphanedReferentRoles(
+    tx,
+    ctx,
+    before.map((b) => b.userId).filter((id) => !userIds.includes(id)),
+  );
+  return { status: "saved" };
+}
+
+/**
+ * Retire le rôle référent à ceux de `removed` qui ne suivent plus aucun producteur (fiche #138).
+ * Renvoie ceux qui l'ont perdu, chacun inscrit au journal.
+ */
+async function revokeOrphanedReferentRoles(
+  tx: Transaction,
+  ctx: AmapContext,
+  removed: string[],
+): Promise<string[]> {
+  if (removed.length === 0) return [];
+  const following = await tx
+    .selectDistinct({ userId: referentAssignment.userId })
+    .from(referentAssignment)
+    .where(inArray(referentAssignment.userId, removed));
+  const orphans = orphanedReferents(removed, new Set(following.map((f) => f.userId)));
+  const revokedUsers: string[] = [];
+  for (const userId of orphans) {
     const revoked = await tx
       .delete(amapRole)
       .where(and(eq(amapRole.userId, userId), eq(amapRole.role, "referent")))
       .returning({ id: amapRole.id });
     if (revoked.length > 0) {
+      revokedUsers.push(userId);
       await writeAuditLog(tx, ctx, {
         entityType: "amap_role",
         entityId: userId,
@@ -504,7 +548,171 @@ export async function setProducerReferents(
       });
     }
   }
-  return { status: "saved" };
+  return revokedUsers;
+}
+
+// --- Archivage (fiche #189, ADR 0058) --------------------------------------------------------
+
+const archiveSchema = z.object({ amapProducerId: z.uuid() });
+
+export type ArchiveProducerResult =
+  | { status: "archived"; name: string }
+  | { status: "blocked"; blockers: ArchiveBlocker[] }
+  | { status: "invalid" | "not_found" };
+
+/**
+ * Archive un producteur dans l'AMAP courante : le lien producteur–AMAP, jamais la fiche commune
+ * aux autres AMAP, ni rien de son historique. Refusé tant qu'il a des commandes à distribuer ou
+ * des chèques pas encore remis (domain/producer-archive.ts). Ses référents lui sont retirés (et
+ * leur rôle, s'ils ne suivaient que lui) ; le journal garde de quoi tout rétablir.
+ */
+export async function archiveProducer(
+  tx: Transaction,
+  ctx: AmapContext,
+  input: unknown,
+  now = new Date(),
+): Promise<ArchiveProducerResult> {
+  await requireRole(tx, ctx, ["admin"]);
+  const parsed = archiveSchema.safeParse(input);
+  if (!parsed.success) return { status: "invalid" };
+  const { amapProducerId } = parsed.data;
+
+  const [target] = await tx
+    .select({ producerId: amapProducer.producerId, name: producer.name })
+    .from(amapProducer)
+    .innerJoin(producer, eq(producer.id, amapProducer.producerId))
+    .where(and(eq(amapProducer.id, amapProducerId), isNull(amapProducer.archivedAt)));
+  if (!target) return { status: "not_found" };
+
+  // La RLS limite chaque lecture à l'AMAP courante : les commandes et chèques d'une autre AMAP
+  // de ce producteur ne comptent pas.
+  const [pending] = await tx
+    .select({ n: count() })
+    .from(orderLine)
+    .innerJoin(order, eq(order.id, orderLine.orderId))
+    .innerJoin(catalog, eq(catalog.id, order.catalogId))
+    .innerJoin(distribution, eq(distribution.id, orderLine.distributionId))
+    .where(
+      and(
+        eq(catalog.producerId, target.producerId),
+        gt(orderLine.quantity, 0),
+        eq(distribution.isOpen, true),
+        gte(distribution.date, parisDay(now)),
+      ),
+    );
+  const [unsettled] = await tx
+    .select({ n: count() })
+    .from(cheque)
+    .where(
+      and(
+        eq(cheque.producerId, target.producerId),
+        ne(cheque.status, "handed_over"),
+        isNull(cheque.archivedAt),
+      ),
+    );
+  const blockers = archiveBlockers({
+    pendingOrderLines: pending?.n ?? 0,
+    unsettledCheques: unsettled?.n ?? 0,
+  });
+  if (blockers.length > 0) return { status: "blocked", blockers };
+
+  const referents = await tx
+    .delete(referentAssignment)
+    .where(eq(referentAssignment.amapProducerId, amapProducerId))
+    .returning({ userId: referentAssignment.userId });
+  const revokedRoles = await revokeOrphanedReferentRoles(
+    tx,
+    ctx,
+    referents.map((r) => r.userId),
+  );
+  await tx.update(amapProducer).set({ archivedAt: now }).where(eq(amapProducer.id, amapProducerId));
+  await writeAuditLog(tx, ctx, {
+    entityType: "amap_producer",
+    entityId: amapProducerId,
+    action: "archive",
+    before: { name: target.name, referents: referents.map((r) => r.userId).sort() },
+    after: { revokedRoles },
+  });
+  return { status: "archived", name: target.name };
+}
+
+export type RestoreProducerResult = { status: "restored" | "invalid" | "not_found" };
+
+/**
+ * Rétablit un producteur archivé (« Annuler » après l'archivage) : il revient avec ses référents
+ * et leur rôle, d'après l'entrée du journal de son dernier archivage.
+ */
+export async function restoreProducer(
+  tx: Transaction,
+  ctx: AmapContext,
+  input: unknown,
+): Promise<RestoreProducerResult> {
+  await requireRole(tx, ctx, ["admin"]);
+  const parsed = archiveSchema.safeParse(input);
+  if (!parsed.success) return { status: "invalid" };
+  const { amapProducerId } = parsed.data;
+
+  const restored = await tx
+    .update(amapProducer)
+    .set({ archivedAt: null })
+    .where(and(eq(amapProducer.id, amapProducerId), isNotNull(amapProducer.archivedAt)))
+    .returning({ id: amapProducer.id });
+  if (restored.length === 0) return { status: "not_found" };
+
+  const [last] = await tx
+    .select({ before: auditLog.before, after: auditLog.after })
+    .from(auditLog)
+    .where(
+      and(
+        eq(auditLog.entityType, "amap_producer"),
+        eq(auditLog.entityId, amapProducerId),
+        eq(auditLog.action, "archive"),
+      ),
+    )
+    .orderBy(desc(auditLog.createdAt), desc(auditLog.id))
+    .limit(1);
+  const record = readArchiveRecord(last?.before, last?.after);
+  if (record.revokedRoles.length > 0) {
+    await tx
+      .insert(amapRole)
+      .values(
+        record.revokedRoles.map((userId) => ({
+          amapId: ctx.amapId!,
+          userId,
+          role: "referent" as const,
+          createdBy: ctx.userId,
+        })),
+      )
+      .onConflictDoNothing();
+  }
+  // Seulement ceux qui sont (de nouveau) référents : un rôle retiré entre-temps par un admin
+  // n'est pas rendu.
+  const stillReferents = record.referents.length
+    ? await tx
+        .select({ userId: amapRole.userId })
+        .from(amapRole)
+        .where(and(eq(amapRole.role, "referent"), inArray(amapRole.userId, record.referents)))
+    : [];
+  if (stillReferents.length > 0) {
+    await tx.insert(referentAssignment).values(
+      stillReferents.map(({ userId }) => ({
+        amapId: ctx.amapId!,
+        amapProducerId,
+        userId,
+        createdBy: ctx.userId,
+      })),
+    );
+  }
+  await writeAuditLog(tx, ctx, {
+    entityType: "amap_producer",
+    entityId: amapProducerId,
+    action: "restore",
+    after: {
+      referents: stillReferents.map((r) => r.userId).sort(),
+      restoredRoles: record.revokedRoles,
+    },
+  });
+  return { status: "restored" };
 }
 
 // --- Comptes producteurs (C1, partie 2) ------------------------------------------------------
