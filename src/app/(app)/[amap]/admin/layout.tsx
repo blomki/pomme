@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { getAmapSummary } from "@/server/amap-summary";
 import { requireAmapAdminPage } from "@/server/auth/guards";
+import { bannerSource } from "@/server/banner-source";
 import { modesIn } from "@/server/spaces";
 import { DesktopShell } from "@/ui/layout/DesktopShell";
 
@@ -21,7 +22,7 @@ export default async function AdminLayout({ children, params }: Props) {
       modes={modes}
       firstName={state.user.name}
       summary={summary}
-      banner={{ images: amap.bannerImages, logoUrl: amap.logoUrl }}
+      banner={await bannerSource(amap)}
     >
       {children}
     </DesktopShell>

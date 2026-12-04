@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { bannerGroupFor, bannerImageFor, isBannerGroup } from "./banner-images";
+import {
+  bannerGroupFor,
+  bannerVisualFor,
+  isBannerGroup,
+  isIconId,
+  readBannerVisual,
+  storedImageUrl,
+} from "./banner-images";
 
 describe("bannerGroupFor", () => {
   it.each([
@@ -35,18 +42,59 @@ describe("bannerGroupFor", () => {
   });
 });
 
-describe("bannerImageFor", () => {
-  const images = { households: "https://f/bandeaux/foyers.webp" };
+describe("bannerVisualFor", () => {
+  const visuals = { households: "foyers", planning: "icône" };
 
-  it("prend l'image de la famille, sinon le logo, sinon rien", () => {
-    expect(bannerImageFor("/a/admin/foyers", images, "https://f/logo.webp")).toBe(
-      "https://f/bandeaux/foyers.webp",
-    );
-    expect(bannerImageFor("/a/admin/cheques", images, "https://f/logo.webp")).toBe(
-      "https://f/logo.webp",
-    );
-    expect(bannerImageFor("/a/admin/cheques", images, null)).toBeNull();
+  it("prend le visuel de la famille, sinon le logo, sinon rien", () => {
+    expect(bannerVisualFor("/a/admin/foyers", visuals, "logo")).toBe("foyers");
+    expect(bannerVisualFor("/a/admin/permanences", visuals, "logo")).toBe("icône");
+    expect(bannerVisualFor("/a/admin/cheques", visuals, "logo")).toBe("logo");
+    expect(bannerVisualFor("/a/admin/cheques", visuals, null)).toBeNull();
   });
+});
+
+describe("readBannerVisual (#198)", () => {
+  it("une simple adresse est une image (valeurs déjà enregistrées)", () => {
+    expect(readBannerVisual("https://f/a.webp")).toEqual({
+      kind: "image",
+      url: "https://f/a.webp",
+    });
+    expect(readBannerVisual("")).toBeNull();
+  });
+
+  it("lit une icône valable, ignore le reste", () => {
+    expect(readBannerVisual({ icon: "material-symbols:nutrition" })).toEqual({
+      kind: "icon",
+      icon: "material-symbols:nutrition",
+    });
+    expect(readBannerVisual({ icon: "mdi:home" })).toBeNull();
+    expect(readBannerVisual({ url: "x" })).toBeNull();
+    expect(readBannerVisual(null)).toBeNull();
+  });
+
+  it("donne l'adresse d'une image enregistrée, pas d'une icône", () => {
+    expect(storedImageUrl("https://f/a.webp")).toBe("https://f/a.webp");
+    expect(storedImageUrl({ icon: "material-symbols:home" })).toBeNull();
+    expect(storedImageUrl(undefined)).toBeNull();
+  });
+});
+
+describe("isIconId (#198)", () => {
+  it.each([
+    "material-symbols:home",
+    "material-symbols:egg-alt-outline",
+    "material-symbols:counter-1",
+  ])("accepte %s", (id) => expect(isIconId(id)).toBe(true));
+
+  it.each([
+    "mdi:home",
+    "material-symbols:",
+    "material-symbols:Home",
+    "material-symbols:home--x",
+    "material-symbols:../etc",
+    `material-symbols:${"a".repeat(80)}`,
+    42,
+  ])("refuse %s", (id) => expect(isIconId(id)).toBe(false));
 });
 
 describe("isBannerGroup", () => {
