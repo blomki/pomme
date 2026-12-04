@@ -14,6 +14,7 @@ import { formatDate } from "@/i18n/dates";
 import type { PublicPage } from "@/server/pages";
 
 import { RichTextView } from "./RichTextView";
+import { SHAPE } from "../theme/create-theme";
 
 const longDay = (date: string) => formatDate(`${date}T12:00:00Z`, "EEEE d MMMM yyyy");
 
@@ -49,7 +50,7 @@ export function PublicPageView({ amapSlug, page }: { amapSlug: string; page: Pub
             height: "auto",
             maxHeight: 420,
             objectFit: "cover",
-            borderRadius: 3,
+            borderRadius: SHAPE.medium,
           }}
         />
       )}

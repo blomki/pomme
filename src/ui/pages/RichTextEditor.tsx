@@ -28,7 +28,7 @@ import { useId, useState } from "react";
 import { ACCEPTED_IMAGE_TYPES, MAX_ALT_LENGTH } from "@/domain/images";
 import { isSafeHref, toEditorJson, type RichDoc } from "@/domain/pages";
 
-import { m3 } from "../theme/create-theme";
+import { m3, SHAPE } from "../theme/create-theme";
 
 /**
  * Éditeur du texte d'une page (story H2), avec Tiptap : gras, italique, intertitre, listes, lien,
@@ -87,7 +87,7 @@ export function RichTextEditor({
       sx={{
         border: 1,
         borderColor: "divider",
-        borderRadius: 1,
+        borderRadius: SHAPE.medium,
         "&:focus-within": { borderColor: "primary.main", outline: 1, outlineColor: "primary.main" },
       }}
     >
@@ -103,7 +103,7 @@ export function RichTextEditor({
           "& .pomme-editeur": { outline: "none", minHeight: 220 },
           "& .pomme-editeur h2": { typography: "headlineSmall", mt: 2, mb: 1 },
           "& .pomme-editeur h3": { typography: "titleLarge", mt: 2, mb: 1 },
-          "& .pomme-editeur img": { maxWidth: "100%", height: "auto", borderRadius: 1 },
+          "& .pomme-editeur img": { maxWidth: "100%", height: "auto", borderRadius: SHAPE.medium },
           "& .pomme-editeur a": { color: "primary.main" },
           "& .pomme-editeur img.ProseMirror-selectednode": {
             outline: 3,

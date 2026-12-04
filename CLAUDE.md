@@ -29,7 +29,8 @@ en langage simple.
 - Server Action : `withAmapContext` → `requireRole(tx, ctx, [...])` → action →
   `writeAuditLog(tx, ctx, …)` pour toute action financière ou correction.
 - `src/ui/` : thème et composants partagés (voir ADR 0004). Jamais de couleur en dur : palette
-  MUI (`primary.main`, `text.secondary`) ou rôle M3 via `m3("surfaceContainer")`. Variantes de
+  MUI (`primary.main`, `text.secondary`) ou rôle M3 via `m3("surfaceContainer")`. Arrondis :
+  jetons `SHAPE` seulement, 12 px au plus (ADR 0057). Variantes de
   texte M3 (`headlineSmall`, `titleMedium`, `bodyLarge`…). Gabarits `MobileShell` (familles,
   producteurs) et `DesktopShell` (référents, admins). Confirmation d'action : `useSnackbar()`,
   avec `onUndo` quand c'est possible. Lien Next dans un bouton MUI :

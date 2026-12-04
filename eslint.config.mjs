@@ -37,6 +37,23 @@ const eslintConfig = [
     files: ["**/*.{ts,tsx,mts}"],
     rules: { "security/detect-object-injection": "off" },
   },
+  {
+    // Arrondis (ADR 0057) : 12 px au plus. Dans un sx, MUI multiplie un nombre par
+    // shape.borderRadius (12) : on garde ce raccourci de MUI, mais seulement jusqu'à 1 (12 px).
+    // borderRadius: 4 donnait 48 px. Pour tout le reste : les jetons SHAPE du thème.
+    files: ["src/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "Property[key.name='borderRadius']:matches([value.type='Literal'][value.value>1], [value.type='Literal'][value.raw=/^[\"']/], [value.type='TemplateLiteral'], [value.type='UnaryExpression'])",
+          message:
+            "Arrondi interdit : au plus borderRadius: 1 (12 px), sinon un jeton SHAPE de src/ui/theme/create-theme.ts (ADR 0057).",
+        },
+      ],
+    },
+  },
   prettier,
 ];
 

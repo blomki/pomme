@@ -21,7 +21,7 @@ import { treatedCount, type ProducerOrderStatus } from "@/domain/orders";
 import { formatDate } from "@/i18n/dates";
 import type { OrderProducer } from "@/server/orders";
 
-import { m3 } from "../theme/create-theme";
+import { m3, SHAPE } from "../theme/create-theme";
 
 import { ReuseLastMonth } from "./ReuseLastMonth";
 
@@ -105,7 +105,7 @@ export function OrderOverview({
                   <ListItemButton
                     component={Link}
                     href={`${base}/${p.amapProducerId}`}
-                    sx={{ borderRadius: 3, bgcolor: m3("surfaceContainer"), py: 1.5 }}
+                    sx={{ borderRadius: SHAPE.medium, bgcolor: m3("surfaceContainer"), py: 1.5 }}
                   >
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                       <Typography variant="titleMedium" component="span" sx={{ display: "block" }}>

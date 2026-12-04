@@ -8,7 +8,7 @@ import { createContext, useContext, type ReactNode } from "react";
 
 import { bannerImageFor, type BannerImages } from "@/domain/banner-images";
 
-import { m3 } from "../theme/create-theme";
+import { m3, SHAPE } from "../theme/create-theme";
 
 /** Images des bandeaux d'un espace : par famille d'écrans (story S14), et le logo par défaut. */
 export type BannerSource = { images: BannerImages; logoUrl: string | null };
@@ -47,7 +47,7 @@ export function PageBanner({
       sx={{
         position: "relative",
         overflow: "hidden",
-        borderRadius: "24px",
+        borderRadius: SHAPE.medium,
         px: { xs: 3, md: 4.5 },
         py: 3,
         mb: 3,
@@ -100,7 +100,7 @@ export function PageBanner({
             height: { xs: 72, sm: 96 },
             flexShrink: 0,
             objectFit: "contain",
-            borderRadius: "16px",
+            borderRadius: SHAPE.medium,
             bgcolor: m3("surface"),
             p: 1,
           }}

@@ -18,7 +18,7 @@ import { useState, type ReactNode } from "react";
 
 import type { SocialNetwork } from "@/domain/social-links";
 
-import { m3 } from "../theme/create-theme";
+import { m3, SHAPE } from "../theme/create-theme";
 
 const SOCIAL_ICONS: Record<SocialNetwork, typeof Facebook> = {
   facebook: Facebook,
@@ -105,7 +105,7 @@ export function PublicSiteShell({
               flex: { xs: 1, md: "0 1 auto" },
               color: "inherit",
               textDecoration: "none",
-              borderRadius: 1,
+              borderRadius: SHAPE.medium,
             }}
           >
             {amap.logoUrl ? (

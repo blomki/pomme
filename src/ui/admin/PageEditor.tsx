@@ -24,7 +24,7 @@ import { savePageAction, uploadPageImageAction } from "@/server/pages-actions";
 
 import { useSnackbar } from "../feedback/SnackbarProvider";
 import { RichTextEditor } from "../pages/RichTextEditor";
-import { m3 } from "../theme/create-theme";
+import { m3, SHAPE } from "../theme/create-theme";
 
 import { HomeSectionsFields } from "./HomeSectionsFields";
 import { PageStatusChip } from "./PagesList";
@@ -239,7 +239,7 @@ export function PageEditor({
                       width: 200,
                       height: 130,
                       flexShrink: 0,
-                      borderRadius: 2,
+                      borderRadius: SHAPE.medium,
                       overflow: "hidden",
                       bgcolor: m3("surfaceContainerHigh"),
                       display: "grid",
@@ -377,7 +377,12 @@ export function PageEditor({
               <Box
                 role="figure"
                 aria-label={te("sharePreview")}
-                sx={{ border: 1, borderColor: "divider", borderRadius: 2, overflow: "hidden" }}
+                sx={{
+                  border: 1,
+                  borderColor: "divider",
+                  borderRadius: SHAPE.medium,
+                  overflow: "hidden",
+                }}
               >
                 <Box sx={{ height: 110, bgcolor: m3("surfaceContainerHigh") }}>
                   {values.imageUrl && (

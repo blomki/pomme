@@ -10,7 +10,7 @@ import DialogContentText from "@mui/material/DialogContentText";
 import DialogTitle from "@mui/material/DialogTitle";
 import { useId, type ReactElement, type ReactNode } from "react";
 
-import { m3 } from "../theme/create-theme";
+import { m3, SHAPE } from "../theme/create-theme";
 
 /**
  * Confirmation d'un envoi ou d'une action importante (charte du 2026-11-26, story S14) : icône
@@ -55,7 +55,7 @@ export function ConfirmDialog({
           mx: "auto",
           width: 48,
           height: 48,
-          borderRadius: "50%",
+          borderRadius: SHAPE.circle,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",

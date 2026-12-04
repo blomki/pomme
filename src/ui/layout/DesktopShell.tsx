@@ -38,7 +38,7 @@ import type { AmapSpaceKind } from "@/domain/spaces";
 import type { AmapSummary } from "@/server/amap-summary";
 
 import { AccountLink } from "../navigation/AccountLink";
-import { m3 } from "../theme/create-theme";
+import { m3, SHAPE } from "../theme/create-theme";
 
 import { activeHref } from "./active-href";
 import { ModeMenu } from "./ModeMenu";
@@ -308,7 +308,7 @@ function NavPanel({
                         sx={{
                           width: 8,
                           height: 8,
-                          borderRadius: "50%",
+                          borderRadius: SHAPE.circle,
                           bgcolor: m3("secondary"),
                           flexShrink: 0,
                         }}
@@ -331,7 +331,7 @@ function NavPanel({
           sx={{
             mt: 2,
             p: 2,
-            borderRadius: "16px",
+            borderRadius: SHAPE.medium,
             bgcolor: m3("surfaceContainerLow"),
             border: 1,
             borderColor: m3("outlineVariant"),

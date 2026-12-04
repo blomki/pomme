@@ -15,7 +15,7 @@ const body: EmailBody = {
 
 /** Couleurs du bouton : fond de la cellule arrondie, et texte du lien qu'elle contient. */
 const buttonColors = (html: string) => ({
-  background: /border-radius:20px;background:(#[0-9a-f]{6})/i.exec(html)?.[1] ?? "",
+  background: /<td style="border-radius:12px;background:(#[0-9a-f]{6});">/i.exec(html)?.[1] ?? "",
   text: /font-weight:bold;color:(#[0-9a-f]{6});text-decoration:none/i.exec(html)?.[1] ?? "",
 });
 
@@ -50,5 +50,14 @@ describe("renderEmail", () => {
     const { background, text } = buttonColors(amap.html);
     expect(background).not.toBe("");
     expect(contrastRatio(background, text)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("n'arrondit aucun coin au-delà de 12 px (ADR 0057)", () => {
+    const html = renderEmail(PLATFORM_BRAND, { ...body, badge: "Reçu", info: "Info." }).html;
+    const radii = [...html.matchAll(/border-radius:([^;"]+)/g)].flatMap((m) =>
+      (m[1] ?? "").split(" ").map((v) => Number.parseInt(v, 10)),
+    );
+    expect(radii.length).toBeGreaterThan(0);
+    expect(Math.max(...radii)).toBeLessThanOrEqual(12);
   });
 });

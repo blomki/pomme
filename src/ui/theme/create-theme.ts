@@ -17,15 +17,28 @@ const stateLayer = (opacity: number) => {
   return { backgroundImage: `linear-gradient(${veil}, ${veil})` };
 };
 
-/** Rayons M3 (en px) : petit, moyen, grand, très grand, pilule. */
-export const M3_SHAPE = {
-  extraSmall: 4,
-  small: 8,
-  medium: 12,
-  large: 16,
-  extraLarge: 28,
-  full: 9999,
-};
+/**
+ * Arrondis des coins : la seule échelle de l'application, plafonnée à 12 px (ADR 0057).
+ *
+ * - extraSmall (4 px) : champs de saisie, infobulles, petites barres ;
+ * - small (8 px) : puces, petites étiquettes, images dans un texte ;
+ * - medium (12 px) : cartes, dialogues, boutons, encadrés. C'est le maximum ;
+ * - circle : vrais cercles seulement (pastilles, numéros d'étape), jamais pour « arrondir plus ».
+ *
+ * Les valeurs sont des chaînes en px, et non des nombres : dans un `sx`, MUI multiplie un nombre
+ * par `shape.borderRadius` (12). `borderRadius: 4` donnait ainsi 48 px, d'où les « bulles ».
+ * On garde ce raccourci de MUI jusqu'à `borderRadius: 1` (12 px) ; ESLint refuse au-delà.
+ */
+export const SHAPE = {
+  none: "0px",
+  extraSmall: "4px",
+  small: "8px",
+  medium: "12px",
+  circle: "50%",
+} as const;
+
+/** Arrondi maximal autorisé, en px (cartes). */
+export const MAX_RADIUS_PX = 12;
 
 /** Courbes et durées de mouvement M3. */
 export const M3_EASING = {
@@ -75,7 +88,7 @@ export function createAmapTheme(config: ThemeConfig): Theme {
       light: { palette: toPalette(light, success?.light) },
       dark: { palette: toPalette(schemes.dark, success?.dark) },
     },
-    shape: { borderRadius: M3_SHAPE.medium },
+    shape: { borderRadius: MAX_RADIUS_PX },
     typography: createM3Typography(config.headingFont),
     // Animations coupées si l'utilisateur a demandé « réduire les animations ».
     motion: { reducedMotion: "system" },
@@ -101,8 +114,8 @@ export function createAmapTheme(config: ThemeConfig): Theme {
         defaultProps: { disableElevation: true },
         styleOverrides: {
           root: {
-            borderRadius: M3_SHAPE.full,
-            // Charte S14 : boutons pilule d'environ 40 px. La cible reste bien au-dessus des
+            borderRadius: SHAPE.medium,
+            // Boutons d'environ 40 px de haut (charte S14), coins de 12 px au plus (ADR 0057). La cible reste bien au-dessus des
             // 24 px minimum du critère WCAG 2.5.8.
             minHeight: 40,
             paddingInline: 24,
@@ -130,7 +143,7 @@ export function createAmapTheme(config: ThemeConfig): Theme {
         styleOverrides: { root: { padding: 12 } }, // 24 px d'icône + 2 × 12 = 48 px
       },
       MuiFab: {
-        styleOverrides: { root: { borderRadius: M3_SHAPE.large, boxShadow: "none" } },
+        styleOverrides: { root: { borderRadius: SHAPE.medium, boxShadow: "none" } },
       },
       MuiPaper: {
         // M3 marque l'élévation par la teinte de la surface, pas par une ombre ni un dégradé.
@@ -138,10 +151,10 @@ export function createAmapTheme(config: ThemeConfig): Theme {
         variants: [
           {
             // Cartes de formulaire et de tableau (charte S14) : fond de surface, bordure
-            // discrète, coins de 16 px, sans ombre.
+            // discrète, coins de 12 px, sans ombre.
             props: { variant: "outlined" },
             style: {
-              borderRadius: M3_SHAPE.large,
+              borderRadius: SHAPE.medium,
               borderColor: m3("outlineVariant"),
               backgroundColor: m3("surface"),
             },
@@ -166,7 +179,7 @@ export function createAmapTheme(config: ThemeConfig): Theme {
       MuiCard: {
         defaultProps: { elevation: 0 },
         styleOverrides: {
-          root: { borderRadius: M3_SHAPE.large, backgroundColor: m3("surfaceContainerLow") },
+          root: { borderRadius: SHAPE.medium, backgroundColor: m3("surfaceContainerLow") },
         },
       },
       MuiAppBar: {
@@ -183,7 +196,7 @@ export function createAmapTheme(config: ThemeConfig): Theme {
       MuiListItemButton: {
         styleOverrides: {
           root: {
-            borderRadius: M3_SHAPE.full,
+            borderRadius: SHAPE.medium,
             minHeight: 56,
             "&.Mui-selected, &.Mui-selected:hover": {
               backgroundColor: m3("secondaryContainer"),
@@ -220,7 +233,7 @@ export function createAmapTheme(config: ThemeConfig): Theme {
             transition: "transform 150ms, background-color 150ms",
           },
           track: {
-            borderRadius: 16,
+            borderRadius: SHAPE.medium,
             opacity: 1,
             boxSizing: "border-box",
             border: "2px solid",
@@ -238,7 +251,12 @@ export function createAmapTheme(config: ThemeConfig): Theme {
             minWidth: 64,
             gap: 4,
             color: m3("onSurfaceVariant"),
-            "& .MuiSvgIcon-root": { width: 64, height: 32, padding: "4px 20px", borderRadius: 16 },
+            "& .MuiSvgIcon-root": {
+              width: 64,
+              height: 32,
+              padding: "4px 20px",
+              borderRadius: SHAPE.medium,
+            },
             "&.Mui-selected": { color: m3("onSurface") },
             "&.Mui-selected .MuiSvgIcon-root": {
               backgroundColor: m3("secondaryContainer"),
@@ -253,19 +271,19 @@ export function createAmapTheme(config: ThemeConfig): Theme {
         },
       },
       MuiChip: {
-        // Puces pilules (charte S14), statuts compris.
-        styleOverrides: { root: { borderRadius: M3_SHAPE.full } },
+        // Puces aux coins de 8 px (ADR 0057), statuts compris.
+        styleOverrides: { root: { borderRadius: SHAPE.small } },
       },
       MuiOutlinedInput: {
         styleOverrides: {
-          root: { borderRadius: M3_SHAPE.extraSmall },
+          root: { borderRadius: SHAPE.extraSmall },
           notchedOutline: { borderColor: m3("outline") },
         },
       },
       MuiDialog: {
         styleOverrides: {
           paper: {
-            borderRadius: 24, // charte S14
+            borderRadius: SHAPE.medium, // ADR 0057 (la charte S14 prévoyait 24 px)
             backgroundColor: m3("surfaceContainerHigh"),
             // Téléphone (sous 600 px) : presque plein écran, 16 px de marge (charte S14). MUI
             // laisse sinon 32 px de chaque côté, trop sur un écran de 360 px.
@@ -280,7 +298,7 @@ export function createAmapTheme(config: ThemeConfig): Theme {
       MuiSnackbarContent: {
         styleOverrides: {
           root: {
-            borderRadius: M3_SHAPE.large, // charte S14
+            borderRadius: SHAPE.medium, // ADR 0057
             backgroundColor: m3("inverseSurface"),
             color: m3("inverseOnSurface"),
           },
@@ -295,7 +313,7 @@ export function createAmapTheme(config: ThemeConfig): Theme {
           tooltip: {
             backgroundColor: m3("inverseSurface"),
             color: m3("inverseOnSurface"),
-            borderRadius: M3_SHAPE.extraSmall,
+            borderRadius: SHAPE.extraSmall,
           },
         },
       },
