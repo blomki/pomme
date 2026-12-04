@@ -54,7 +54,8 @@ s'adapte à la largeur de l'écran.
 
 ## Complément (deuxième PR de la fiche #115)
 
-- **Réglages faits une fois dans le thème**, pas écran par écran :
+- **Réglages faits une fois dans le thème**, pas écran par écran (arrondis revus par l'ADR 0060,
+  plafonnés à 12 px) :
   - boutons pilule de 40 px (au-dessus des 24 px du critère WCAG 2.5.8) ;
   - cartes `Paper variant="outlined"` : fond de surface, bordure `outlineVariant`, coins de 16 px ;
   - en-têtes de tableau sur `surfaceContainerLow`, survol léger des lignes ;

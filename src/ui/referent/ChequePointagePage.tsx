@@ -53,7 +53,7 @@ import {
 import { PageBanner } from "@/ui/layout/PageBanner";
 
 import { useSnackbar } from "../feedback/SnackbarProvider";
-import { m3 } from "../theme/create-theme";
+import { m3, SHAPE } from "../theme/create-theme";
 import type { M3Role } from "../theme/m3-colors";
 import { visuallyHidden } from "../visually-hidden";
 
@@ -307,7 +307,7 @@ export function ChequePointagePage({
           <TableContainer
             component={Paper}
             variant="outlined"
-            sx={{ overflowX: "auto", borderRadius: 3 }}
+            sx={{ overflowX: "auto", borderRadius: SHAPE.medium }}
           >
             <Table size="small" aria-describedby="aide-clavier">
               <TableHead>

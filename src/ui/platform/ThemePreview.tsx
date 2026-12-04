@@ -11,6 +11,7 @@ import { findContrastFailures } from "../theme/contrast";
 import type { HeadingFont } from "../theme/key-colors";
 import { createM3Schemes, isHexColor, type KeyColors, type M3Scheme } from "../theme/m3-colors";
 import { headingFontFamily } from "../theme/typography";
+import { SHAPE } from "../theme/create-theme";
 
 /** Un petit écran d'exemple, dessiné avec les couleurs d'un schéma (clair ou sombre). */
 function Sample({
@@ -27,7 +28,7 @@ function Sample({
     <Box
       component="figure"
       aria-label={label}
-      sx={{ m: 0, flex: 1, minWidth: 220, borderRadius: 4, overflow: "hidden" }}
+      sx={{ m: 0, flex: 1, minWidth: 220, borderRadius: SHAPE.medium, overflow: "hidden" }}
       style={{
         background: scheme.surface,
         color: scheme.onSurface,
@@ -48,7 +49,7 @@ function Sample({
       <Stack spacing={1.5} sx={{ p: 2 }}>
         <Typography variant="bodyMedium">{t("previewText")}</Typography>
         <Box
-          sx={{ p: 1.5, borderRadius: 3 }}
+          sx={{ p: 1.5, borderRadius: SHAPE.medium }}
           style={{ background: scheme.surfaceContainer, color: scheme.onSurfaceVariant }}
         >
           <Typography variant="bodySmall">{t("previewLink")}</Typography>
@@ -56,21 +57,33 @@ function Sample({
         <Stack direction="row" sx={{ gap: 1, alignItems: "center", flexWrap: "wrap" }}>
           <Box
             component="span"
-            sx={{ px: 2.5, py: 1, borderRadius: 5, fontWeight: 500 }}
+            sx={{ px: 2.5, py: 1, borderRadius: SHAPE.medium, fontWeight: 500 }}
             style={{ background: scheme.primary, color: scheme.onPrimary }}
           >
             {t("previewButton")}
           </Box>
           <Box
             component="span"
-            sx={{ px: 1.5, py: 0.5, borderRadius: 2, fontSize: "0.8rem", fontWeight: 500 }}
+            sx={{
+              px: 1.5,
+              py: 0.5,
+              borderRadius: SHAPE.small,
+              fontSize: "0.8rem",
+              fontWeight: 500,
+            }}
             style={{ background: scheme.secondaryContainer, color: scheme.onSecondaryContainer }}
           >
             {t("previewChip")}
           </Box>
           <Box
             component="span"
-            sx={{ px: 1.5, py: 0.5, borderRadius: 2, fontSize: "0.8rem", fontWeight: 500 }}
+            sx={{
+              px: 1.5,
+              py: 0.5,
+              borderRadius: SHAPE.small,
+              fontSize: "0.8rem",
+              fontWeight: 500,
+            }}
             style={{ background: scheme.tertiaryContainer, color: scheme.onTertiaryContainer }}
           >
             {t("previewFollowUp")}

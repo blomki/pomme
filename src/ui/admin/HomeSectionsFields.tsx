@@ -21,7 +21,7 @@ import {
 } from "@/domain/home-sections";
 import { ACCEPTED_IMAGE_TYPES } from "@/domain/images";
 
-import { m3 } from "../theme/create-theme";
+import { m3, SHAPE } from "../theme/create-theme";
 
 /**
  * Formulaire des sections de l'accueil (fiche #174, ADR 0054), à la place du texte de la page :
@@ -112,7 +112,7 @@ export function HomeSectionsFields({
                     width: 140,
                     height: 140,
                     flexShrink: 0,
-                    borderRadius: 2,
+                    borderRadius: SHAPE.medium,
                     overflow: "hidden",
                     bgcolor: m3("secondary"),
                     display: "grid",

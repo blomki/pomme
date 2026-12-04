@@ -21,7 +21,7 @@ import type { BlockingTask } from "@/server/producers";
 import { useSnackbar } from "../feedback/SnackbarProvider";
 
 import { monthsLabel } from "./MissingMonthsAlert";
-import { m3 } from "../theme/create-theme";
+import { m3, SHAPE } from "../theme/create-theme";
 import { visuallyHidden } from "../visually-hidden";
 
 /** Un jour du calendrier (« 2026-11-15 ») affiché en français, sans effet de fuseau. */
@@ -171,7 +171,14 @@ export function DashboardTasks({
       ) : (
         <Box
           component="ul"
-          sx={{ m: 0, p: 0, listStyle: "none", border: 1, borderColor: "divider", borderRadius: 3 }}
+          sx={{
+            m: 0,
+            p: 0,
+            listStyle: "none",
+            border: 1,
+            borderColor: "divider",
+            borderRadius: SHAPE.medium,
+          }}
         >
           {blocking.map((task) => (
             <TaskRow
@@ -247,7 +254,7 @@ export function DashboardTasks({
               listStyle: "none",
               border: 1,
               borderColor: "divider",
-              borderRadius: 3,
+              borderRadius: SHAPE.medium,
             }}
           >
             {done.map((task) => (
