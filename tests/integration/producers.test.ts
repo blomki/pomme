@@ -207,6 +207,18 @@ describe("Producteurs et référents (C1)", () => {
     it("n'affecte que des personnes qui ont le rôle référent", async () => {
       const candidates = await inA((tx, ctx) => listReferentCandidates(tx, ctx));
       expect(candidates.map((c) => c.userId)).toEqual([referent.id]);
+      expect(candidates[0]?.householdName).toBeNull();
+      // Avec son foyer dans l'AMAP, affiché entre parenthèses dans la recherche (#192).
+      const householdId = uuidv7();
+      await db.owner
+        .insert(household)
+        .values({ id: householdId, amapId: amapA.id, name: "Foyer Robin" });
+      await db.owner
+        .insert(householdMember)
+        .values({ amapId: amapA.id, householdId, userId: referent.id, isPrimary: true });
+      expect((await inA((tx, ctx) => listReferentCandidates(tx, ctx)))[0]?.householdName).toBe(
+        "Foyer Robin",
+      );
       expect(
         await inA((tx, ctx) =>
           setProducerReferents(tx, ctx, { amapProducerId, userIds: [amapien.id] }),
