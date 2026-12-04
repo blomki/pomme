@@ -37,6 +37,7 @@ import {
   type AddMemberState,
 } from "@/server/households-actions";
 import { useSnackbar } from "../feedback/SnackbarProvider";
+import { ChipPicker } from "../forms/ChipPicker";
 import { CorrectEmailDialog } from "./CorrectEmailDialog";
 import { ResetSecondFactorDialog } from "./ResetSecondFactorDialog";
 
@@ -235,10 +236,11 @@ function RoleNames({ roles }: { roles: AmapRoleName[] }) {
 }
 
 /**
- * Rôles d'un membre (fiche #138) : « Administrateur », puis une case « Référent : <producteur> »
- * par producteur actif, ceux que la personne suit en premier. Le rôle de référent se déduit des
- * producteurs cochés. Rien n'est enregistré avant « Enregistrer » : la fenêtre annonce d'abord
- * les producteurs qui n'auraient plus de référent.
+ * Rôles d'un membre (fiches #138 et #197) : une case « Administrateur », puis les producteurs
+ * suivis comme référent, choisis par recherche et montrés en puces (ChipPicker, partagé avec la
+ * fiche d'un producteur, #192). Une case par producteur devenait trop longue avec 25 producteurs.
+ * Le rôle de référent se déduit des producteurs choisis. Rien n'est enregistré avant
+ * « Enregistrer » : la fenêtre annonce d'abord les producteurs qui n'auraient plus de référent.
  */
 function RolesDialog({
   amapSlug,
@@ -257,41 +259,42 @@ function RolesDialog({
   const th = useTranslations("Admin.household");
   const showSnackbar = useSnackbar();
   const name = fullName(member);
-  const followedAtOpen = producers
-    .filter((p) => p.referentIds.includes(member.userId))
-    .map((p) => p.amapProducerId);
-  // Ordre fixé à l'ouverture : suivis d'abord, puis par nom (la liste arrive triée par nom).
-  const [ordered] = useState(() => [
-    ...producers.filter((p) => followedAtOpen.includes(p.amapProducerId)),
-    ...producers.filter((p) => !followedAtOpen.includes(p.amapProducerId)),
-  ]);
-  const [admin, setAdmin] = useState(member.roles.includes("admin"));
-  const [checked, setChecked] = useState<ReadonlySet<string>>(new Set(followedAtOpen));
+  // Producteurs suivis à l'ouverture, par nom (la liste arrive triée par nom) ; les ajouts se
+  // placent ensuite, dans l'ordre où l'admin les choisit.
+  const [followedAtOpen] = useState(() =>
+    producers.filter((p) => p.referentIds.includes(member.userId)).map((p) => p.amapProducerId),
+  );
+  const adminAtOpen = member.roles.includes("admin");
+  const [admin, setAdmin] = useState(adminAtOpen);
+  const [selected, setSelected] = useState<string[]>(followedAtOpen);
   // Dispense de permanences (fiche #194) : cochée d'office quand la personne reçoit un premier
   // rôle d'admin ou de référent, tant que l'admin n'y a pas touché lui-même.
   const [exempt, setExempt] = useState(member.dutyExempt);
   const [exemptTouched, setExemptTouched] = useState(false);
-  const hadRole = member.roles.includes("admin") || member.roles.includes("referent");
+  const hadRole = adminAtOpen || member.roles.includes("referent");
   const proposeExempt = (hasRoleNow: boolean) => {
     if (!exemptTouched && !hadRole && hasRoleNow) setExempt(true);
   };
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
-  const unassigned = followedAtOpen.filter((id) => !checked.has(id));
+  // « Enregistrer » inactif tant que rien n'a changé (convention #195). Comparaison locale :
+  // elle sera remplacée par le hook partagé de #195 une fois celui-ci fusionné.
+  const changed =
+    admin !== adminAtOpen ||
+    exempt !== member.dutyExempt ||
+    selected.length !== followedAtOpen.length ||
+    selected.some((id) => !followedAtOpen.includes(id));
+
+  const unassigned = followedAtOpen.filter((id) => !selected.includes(id));
   const orphaned = producersLeftWithoutReferent(
     unassigned,
     new Map(producers.map((p) => [p.amapProducerId, p.referentIds.length])),
   ).map((id) => producers.find((p) => p.amapProducerId === id)!.name);
 
-  const toggle = (amapProducerId: string, value: boolean) => {
-    if (value) proposeExempt(true);
-    setChecked((current) => {
-      const next = new Set(current);
-      if (value) next.add(amapProducerId);
-      else next.delete(amapProducerId);
-      return next;
-    });
+  const choose = (ids: string[]) => {
+    if (ids.length > selected.length) proposeExempt(true);
+    setSelected(ids);
   };
 
   const save = async () => {
@@ -302,7 +305,7 @@ function RolesDialog({
       householdId,
       userId: member.userId,
       admin,
-      referentOf: [...checked],
+      referentOf: selected,
       dutyExempt: exempt,
     });
     setPending(false);
@@ -351,18 +354,25 @@ function RolesDialog({
             if (value) proposeExempt(true);
             setAdmin(value);
           })}
-          {ordered.map((p) =>
-            option(
-              `role-referent-${p.amapProducerId}`,
-              t("referentOf", { producer: p.name }),
-              t("referentHelp"),
-              checked.has(p.amapProducerId),
-              (value) => toggle(p.amapProducerId, value),
-            ),
-          )}
         </FormGroup>
-        {producers.length === 0 && (
+        {producers.length === 0 ? (
           <DialogContentText sx={{ mt: 1 }}>{t("noProducers")}</DialogContentText>
+        ) : (
+          // Marge haute : l'étiquette du champ (flottante) ne touche pas la case au-dessus.
+          <Box sx={{ mt: 2 }}>
+            <ChipPicker
+              label={t("referentSearch")}
+              helperText={t("referentHelp")}
+              noOptionsText={t("referentNoMatch")}
+              listLabel={t("referentChosen")}
+              options={producers.map((p) => ({ id: p.amapProducerId, label: p.name }))}
+              selected={selected}
+              onChange={choose}
+              removeLabel={(producer) => t("referentRemove", { producer })}
+              addedMessage={(producer) => t("referentAdded", { producer })}
+              removedMessage={(producer) => t("referentRemoved", { producer })}
+            />
+          </Box>
         )}
         <FormGroup sx={{ mt: 2 }}>
           {option("duty-exempt", t("dutyExempt"), t("dutyExemptHelp"), exempt, (value) => {
@@ -387,7 +397,7 @@ function RolesDialog({
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>{t("cancel")}</Button>
-        <Button variant="contained" onClick={() => void save()} disabled={pending}>
+        <Button variant="contained" onClick={() => void save()} disabled={pending || !changed}>
           {t("save")}
         </Button>
       </DialogActions>

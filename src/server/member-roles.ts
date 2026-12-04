@@ -12,8 +12,8 @@ import { requireRole } from "./auth/require-role";
 import { writeAuditLog } from "./audit";
 import { applyDutyExemption } from "./duty-exemption";
 
-// Fenêtre « Rôles de … » de la fiche d'un foyer (fiche #138) : une case « Administrateur » et
-// une case « Référent : <producteur> » par producteur actif. Elle lit et écrit les mêmes données
+// Fenêtre « Rôles de … » de la fiche d'un foyer (fiches #138 et #197) : une case
+// « Administrateur » et les producteurs actifs suivis comme référent, choisis en puces. Elle lit et écrit les mêmes données
 // que la fiche du producteur (« Enregistrer les référents », C1) : referent_assignment, et le
 // rôle « referent » d'amap_role, tenu à jour dans la même transaction.
 
@@ -56,7 +56,7 @@ export async function listRoleProducers(
 export const saveMemberRolesSchema = z.object({
   userId: z.uuid(),
   admin: z.boolean(),
-  /** Producteurs (amap_producer) cochés dans la fenêtre. */
+  /** Producteurs (amap_producer) choisis dans la fenêtre. */
   referentOf: z.array(z.uuid()).max(500),
   /**
    * Dispensé(e) de permanences (fiche #194), tel que coché dans la fenêtre. Absent : cochée
