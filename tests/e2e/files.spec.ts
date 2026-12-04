@@ -136,7 +136,7 @@ test.describe("images des bandeaux (ordinateur)", () => {
 
     await signInWithSecondFactor(page, request, ADMIN_DEMO);
     await page.goto("/hommesdeterre/admin/reglages");
-    const images = page.getByRole("region", { name: "Images des bandeaux" });
+    const images = page.getByRole("region", { name: "Visuels des bandeaux" });
     const section = images.getByRole("region", { name: "Foyers et adhésions" });
     await expect(section).toBeVisible();
     // Le test a pu tourner sur cette base : on repart sans image.
@@ -176,5 +176,69 @@ test.describe("images des bandeaux (ordinateur)", () => {
     await page.goto("/hommesdeterre/admin/foyers");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(bannerImage).toHaveCount(0);
+  });
+
+  test("un admin choisit au clavier une icône pour le bandeau des foyers, sans appel à un tiers (#198)", async ({
+    page,
+    request,
+  }) => {
+    const press = async (locator: ReturnType<typeof page.getByRole>) => {
+      await locator.focus();
+      await page.keyboard.press("Enter");
+    };
+    // Aucune requête vers Iconify ni vers un autre site : tout vient de Pomme.
+    const thirdParty: string[] = [];
+    page.on("request", (r) => {
+      const host = new URL(r.url()).hostname;
+      if (host !== "localhost" && host !== "127.0.0.1") thirdParty.push(host);
+    });
+    const bannerIcon = page.locator("main svg[data-banner-icon]").filter({ visible: true });
+
+    await signInWithSecondFactor(page, request, ADMIN_DEMO);
+    await page.goto("/hommesdeterre/admin/reglages");
+    const visuals = page.getByRole("region", { name: "Visuels des bandeaux" });
+    // Le test a pu tourner sur cette base : on repart sans icône.
+    const leftover = visuals.getByRole("button", {
+      name: "Retirer l'icône de « Foyers et adhésions »",
+    });
+    if (await leftover.isVisible()) {
+      await press(leftover);
+      await expect(page.getByText(/Icône de « Foyers et adhésions » retirée/)).toBeVisible();
+    }
+
+    await press(
+      visuals.getByRole("button", { name: "Choisir une icône pour « Foyers et adhésions »" }),
+    );
+    const dialog = page.getByRole("dialog", { name: "Icône pour « Foyers et adhésions »" });
+    await expect(page.locator(".MuiDialog-container")).toHaveCSS("opacity", "1");
+    await dialog.getByRole("textbox", { name: "Rechercher une icône" }).fill("home");
+    await expect(dialog.getByText(/icônes? trouvées?/)).toBeVisible();
+    const icons = dialog.getByRole("radiogroup", { name: "Icônes trouvées" }).getByRole("radio");
+    await expectNoSeriousA11yViolations(page);
+    // Flèches pour choisir, Entrée pour enregistrer.
+    await icons.first().focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(icons.nth(1)).toHaveAttribute("aria-checked", "true");
+    await expect(icons.nth(1)).toBeFocused();
+    const name = await icons.nth(1).getAttribute("aria-label");
+    await page.keyboard.press("Enter");
+    await expect(page.getByText("Icône de « Foyers et adhésions » enregistrée.")).toBeVisible();
+    await expect(visuals.getByText(`Icône « ${name} »`)).toBeVisible();
+
+    // Dans le bandeau des écrans des foyers, pas sur ceux des chèques.
+    await page.goto("/hommesdeterre/admin/foyers");
+    await expect(bannerIcon).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
+    await page.goto("/hommesdeterre/admin/cheques");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(bannerIcon).toHaveCount(0);
+
+    // Retirée : le bandeau reprend le logo.
+    await page.goto("/hommesdeterre/admin/reglages");
+    await press(
+      visuals.getByRole("button", { name: "Retirer l'icône de « Foyers et adhésions »" }),
+    );
+    await expect(page.getByText(/Icône de « Foyers et adhésions » retirée/)).toBeVisible();
+    expect(thirdParty.filter((host) => host.includes("iconify"))).toEqual([]);
   });
 });

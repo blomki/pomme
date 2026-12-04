@@ -7,8 +7,10 @@ import {
   removeBannerImage,
   removeDefaultProducerPhoto,
   saveAmapLogo,
+  saveBannerIcon,
   saveBannerImage,
   saveDefaultProducerPhoto,
+  searchBannerIcons,
   type SaveDefaultProducerPhotoResult,
   type SaveBannerImageResult,
   saveAmapParameters,
@@ -19,6 +21,7 @@ import {
 } from "./amap-settings";
 import { runAmapAction } from "./amap-action";
 import { getFileStore } from "./files/storage";
+import type { IconSvg } from "./icons";
 import { deleteStoredImage } from "./producer-photos";
 
 // Actions des réglages de l'AMAP (story A4). Chacune : contexte de l'AMAP de l'adresse, puis
@@ -134,6 +137,36 @@ export async function removeBannerImageAction(
   await deleteStoredImage(getFileStore(), outcome.result.previousUrl);
   revalidatePath(`/${amap}`, "layout");
   return { status: "removed" };
+}
+
+/** Recherche d'icônes du sélecteur des bandeaux (fiche #198). */
+export async function searchBannerIconsAction(
+  amap: string,
+  query: string,
+): Promise<IconSvg[] | Forbidden> {
+  const outcome = await runAmapAction(amap, settingsPath(amap), (tx, ctx) =>
+    searchBannerIcons(tx, ctx, query),
+  );
+  return "status" in outcome ? outcome : outcome.result;
+}
+
+/** Choisit l'icône du bandeau d'une famille : elle remplace l'image déposée. */
+export async function saveBannerIconAction(
+  amap: string,
+  group: string,
+  icon: string,
+): Promise<{ status: "saved" | "unknown_icon" } | Forbidden> {
+  const outcome = await runAmapAction(amap, settingsPath(amap), (tx, ctx) =>
+    saveBannerIcon(tx, ctx, { group, icon }),
+  );
+  if ("status" in outcome) return outcome;
+  const result = outcome.result;
+  if (result.status === "invalid") return { status: "forbidden" };
+  if (result.status !== "saved") return { status: result.status };
+  // Transaction validée : l'image remplacée peut quitter le stockage.
+  await deleteStoredImage(getFileStore(), result.previousUrl);
+  revalidatePath(`/${amap}`, "layout");
+  return { status: "saved" };
 }
 
 export type DefaultProducerPhotoActionResult =

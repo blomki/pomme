@@ -6,14 +6,21 @@ import Typography from "@mui/material/Typography";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, type ReactNode } from "react";
 
-import { bannerImageFor, type BannerImages } from "@/domain/banner-images";
+import { bannerVisualFor, type BannerGroup } from "@/domain/banner-images";
+import type { IconSvg } from "@/server/icons";
 
 import { m3, SHAPE } from "../theme/create-theme";
 
-/** Images des bandeaux d'un espace : par famille d'écrans (story S14), et le logo par défaut. */
-export type BannerSource = { images: BannerImages; logoUrl: string | null };
+/** Visuel d'une famille, prêt à afficher : image déposée, ou icône déjà dessinée (fiche #198). */
+export type ShownBannerVisual = { kind: "image"; url: string } | { kind: "icon"; svg: IconSvg };
 
-export const NO_BANNER: BannerSource = { images: {}, logoUrl: null };
+/** Visuels des bandeaux d'un espace : par famille d'écrans (story S14), et le logo par défaut. */
+export type BannerSource = {
+  visuals: Partial<Record<BannerGroup, ShownBannerVisual>>;
+  logoUrl: string | null;
+};
+
+export const NO_BANNER: BannerSource = { visuals: {}, logoUrl: null };
 
 /**
  * Images des bandeaux, posées une fois par le gabarit (`DesktopShell`) : les pages n'ont pas à
@@ -40,8 +47,26 @@ export function PageBanner({
 }) {
   const source = useContext(BannerImageContext);
   const pathname = usePathname();
-  const image =
-    imageUrl === undefined ? bannerImageFor(pathname, source.images, source.logoUrl) : imageUrl;
+  const logo: ShownBannerVisual | null = source.logoUrl
+    ? { kind: "image", url: source.logoUrl }
+    : null;
+  const visual: ShownBannerVisual | null =
+    imageUrl === undefined
+      ? bannerVisualFor(pathname, source.visuals, logo)
+      : imageUrl
+        ? { kind: "image", url: imageUrl }
+        : null;
+  // Cadre du visuel, image ou icône : carré clair, coins arrondis, à droite du texte.
+  const frame = {
+    position: "relative",
+    alignSelf: { xs: "flex-end", sm: "center" },
+    width: { xs: 72, sm: 96 },
+    height: { xs: 72, sm: 96 },
+    flexShrink: 0,
+    borderRadius: SHAPE.medium,
+    bgcolor: m3("surface"),
+    p: 1,
+  } as const;
   return (
     <Box
       sx={{
@@ -87,23 +112,27 @@ export function PageBanner({
           </Typography>
         )}
       </Box>
-      {image && (
+      {visual?.kind === "image" && (
         <Box
           component="img"
-          src={image}
+          src={visual.url}
           alt=""
           aria-hidden
-          sx={{
-            position: "relative",
-            alignSelf: { xs: "flex-end", sm: "center" },
-            width: { xs: 72, sm: 96 },
-            height: { xs: 72, sm: 96 },
-            flexShrink: 0,
-            objectFit: "contain",
-            borderRadius: SHAPE.medium,
-            bgcolor: m3("surface"),
-            p: 1,
-          }}
+          sx={{ ...frame, objectFit: "contain" }}
+        />
+      )}
+      {visual?.kind === "icon" && (
+        // Icône décorative (fiche #198) : dessin du jeu Material Symbols, en `currentColor`, donc
+        // dans la couleur primaire du thème de l'AMAP, en clair comme en sombre. Son contenu vient
+        // du paquet d'icônes, jamais d'une saisie.
+        <Box
+          component="svg"
+          viewBox={visual.svg.viewBox}
+          aria-hidden
+          focusable="false"
+          data-banner-icon={visual.svg.id}
+          sx={{ ...frame, color: m3("primary") }}
+          dangerouslySetInnerHTML={{ __html: visual.svg.body }}
         />
       )}
     </Box>
