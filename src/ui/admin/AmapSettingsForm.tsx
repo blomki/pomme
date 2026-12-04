@@ -124,6 +124,7 @@ export function AmapSettingsForm({
       <BannerImagesSection
         amapSlug={amapSlug}
         images={settings.bannerImages}
+        icons={settings.bannerIcons}
         storageEnabled={storageEnabled}
       />
 
