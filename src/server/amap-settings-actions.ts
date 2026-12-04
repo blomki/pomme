@@ -5,8 +5,11 @@ import { revalidatePath } from "next/cache";
 import {
   removeAmapLogo,
   removeBannerImage,
+  removeDefaultProducerPhoto,
   saveAmapLogo,
   saveBannerImage,
+  saveDefaultProducerPhoto,
+  type SaveDefaultProducerPhotoResult,
   type SaveBannerImageResult,
   saveAmapParameters,
   saveAmapSettings,
@@ -128,6 +131,43 @@ export async function removeBannerImageAction(
   if ("status" in outcome) return outcome;
   // Famille inconnue : rien n'a changé ; l'écran ne propose que des familles valables.
   if (outcome.result.status !== "removed") return { status: "forbidden" };
+  await deleteStoredImage(getFileStore(), outcome.result.previousUrl);
+  revalidatePath(`/${amap}`, "layout");
+  return { status: "removed" };
+}
+
+export type DefaultProducerPhotoActionResult =
+  | { status: "saved"; photoUrl: string; photoAlt: string }
+  | { status: Exclude<SaveDefaultProducerPhotoResult["status"], "saved"> }
+  | Forbidden;
+
+/** Envoie le visuel par défaut des producteurs (fiche #182, champ « photo »). */
+export async function saveDefaultProducerPhotoAction(
+  amap: string,
+  form: FormData,
+): Promise<DefaultProducerPhotoActionResult> {
+  const file = form.get("photo");
+  const store = getFileStore();
+  const outcome = await runAmapAction(amap, settingsPath(amap), (tx, ctx) =>
+    saveDefaultProducerPhoto(tx, ctx, { file: file instanceof Blob ? file : null }, store),
+  );
+  if ("status" in outcome) return outcome;
+  const result = outcome.result;
+  if (result.status !== "saved") return { status: result.status };
+  // Transaction validée : l'ancien visuel peut quitter le stockage.
+  await deleteStoredImage(store, result.previousUrl);
+  revalidatePath(`/${amap}`, "layout");
+  return { status: "saved", photoUrl: result.url, photoAlt: "" };
+}
+
+/** Retire le visuel par défaut des producteurs : retour au panier de Pomme. */
+export async function removeDefaultProducerPhotoAction(
+  amap: string,
+): Promise<{ status: "removed" } | Forbidden> {
+  const outcome = await runAmapAction(amap, settingsPath(amap), (tx, ctx) =>
+    removeDefaultProducerPhoto(tx, ctx),
+  );
+  if ("status" in outcome) return outcome;
   await deleteStoredImage(getFileStore(), outcome.result.previousUrl);
   revalidatePath(`/${amap}`, "layout");
   return { status: "removed" };

@@ -271,6 +271,9 @@ export const amap = pgTable(
     // Réseaux sociaux (fiche #175, ADR 0055) : adresse par réseau, contrôlée par
     // checkSocialLinks ; icônes du pied de page du site public. Publiques, comme le logo.
     socialLinks: jsonb("social_links").$type<SocialLinks>().notNull().default({}),
+    // Visuel par défaut des producteurs sans photo (fiche #182), sur l'accueil du site public :
+    // image ré-encodée, comme le logo. Absent : le panier de Pomme (producerIllustration).
+    defaultProducerPhotoUrl: text("default_producer_photo_url"),
     contactEmail: text("contact_email"),
     distributionPlace: text("distribution_place"),
     timezone: text("timezone").notNull().default("Europe/Paris"),

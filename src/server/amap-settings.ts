@@ -39,6 +39,8 @@ export type AmapSettingsView = {
   contactEmail: string;
   /** Réseaux sociaux (fiche #175), affichés dans le pied de page du site public. */
   socialLinks: SocialLinks;
+  /** Visuel des producteurs sans photo (fiche #182) ; null : le panier de Pomme. */
+  defaultProducerPhotoUrl: string | null;
 };
 
 async function loadAmap(tx: Transaction, ctx: AmapContext) {
@@ -68,6 +70,7 @@ export async function getAmapSettings(
     headingFont: theme.headingFont,
     contactEmail: row.contactEmail ?? "",
     socialLinks: row.socialLinks,
+    defaultProducerPhotoUrl: row.defaultProducerPhotoUrl,
   };
 }
 
@@ -362,4 +365,79 @@ export async function removeBannerImage(
     after: { group, url: null },
   });
   return { status: "removed", previousUrl };
+}
+
+export type SaveDefaultProducerPhotoResult =
+  | {
+      status: "saved";
+      url: string;
+      /** Visuel remplacé, à supprimer du stockage une fois la transaction validée. */
+      previousUrl: string | null;
+    }
+  | { status: UploadProblem | "no_file" | "unavailable" };
+
+/**
+ * Enregistre le visuel par défaut des producteurs (fiche #182) : l'image des cartes de l'accueil
+ * pour un producteur sans photo. Mêmes contrôles que le logo, ré-encodée comme une photo de
+ * producteur (1 200 points au plus), pour garder les proportions des autres visuels. Journalisé.
+ */
+export async function saveDefaultProducerPhoto(
+  tx: Transaction,
+  ctx: AmapContext,
+  input: { file: Blob | null },
+  store: FileStore | null,
+): Promise<SaveDefaultProducerPhotoResult> {
+  await requireRole(tx, ctx, ["admin"]);
+  if (!store) return { status: "unavailable" };
+  if (!input.file || input.file.size === 0) return { status: "no_file" };
+  if (input.file.size > MAX_UPLOAD_BYTES) return { status: "too_large" };
+  const bytes = new Uint8Array(await input.file.arrayBuffer());
+  const problem = checkUpload({ size: bytes.length, head: bytes.subarray(0, 16) });
+  if (problem) return { status: problem };
+  let image;
+  try {
+    image = await reencodeImage(bytes, "producer_photo");
+  } catch {
+    return { status: "not_image" };
+  }
+  const before = await loadAmap(tx, ctx);
+  const key = `${IMAGE_USAGES.producer_photo.folder}/${uuidv7()}.webp`;
+  await store.put(key, image.body, image.contentType);
+  const url = store.publicUrl(key);
+  try {
+    await tx.update(amap).set({ defaultProducerPhotoUrl: url }).where(eq(amap.id, ctx.amapId!));
+    await writeAuditLog(tx, ctx, {
+      entityType: "amap",
+      entityId: ctx.amapId!,
+      action: "update_default_producer_photo",
+      before: { url: before.defaultProducerPhotoUrl },
+      after: { url },
+    });
+  } catch (error) {
+    // Pas d'orphelin dans le stockage si l'enregistrement échoue.
+    await store.delete(key).catch(() => undefined);
+    throw error;
+  }
+  return { status: "saved", url, previousUrl: before.defaultProducerPhotoUrl };
+}
+
+/**
+ * Retire le visuel par défaut des producteurs : les cartes reprennent le panier de Pomme.
+ * Journalisé ; l'image est supprimée du stockage après la transaction.
+ */
+export async function removeDefaultProducerPhoto(
+  tx: Transaction,
+  ctx: AmapContext,
+): Promise<{ status: "removed"; previousUrl: string | null }> {
+  await requireRole(tx, ctx, ["admin"]);
+  const before = await loadAmap(tx, ctx);
+  await tx.update(amap).set({ defaultProducerPhotoUrl: null }).where(eq(amap.id, ctx.amapId!));
+  await writeAuditLog(tx, ctx, {
+    entityType: "amap",
+    entityId: ctx.amapId!,
+    action: "remove_default_producer_photo",
+    before: { url: before.defaultProducerPhotoUrl },
+    after: { url: null },
+  });
+  return { status: "removed", previousUrl: before.defaultProducerPhotoUrl };
 }

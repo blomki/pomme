@@ -62,7 +62,16 @@ export function PublicSiteShell({
   };
 
   return (
-    <Box sx={{ minHeight: "100dvh", display: "flex", flexDirection: "column" }}>
+    <Box
+      sx={{
+        minHeight: "100dvh",
+        display: "flex",
+        flexDirection: "column",
+        // Les décors de l'accueil débordent un peu de leur section (fiche #182) : jamais de
+        // défilement horizontal pour autant. « clip » ne crée pas de zone de défilement.
+        overflowX: "clip",
+      }}
+    >
       <Box
         component="header"
         sx={{

@@ -14,6 +14,7 @@ import {
 } from "@/domain/home-sections";
 import { checkUpload, IMAGE_USAGES, MAX_UPLOAD_BYTES, type UploadProblem } from "@/domain/images";
 import { parisDay } from "@/domain/order-periods";
+import { producerIllustration } from "@/domain/producer-illustration";
 import {
   CHILDREN_ORDERS,
   checkPageFields,
@@ -693,7 +694,8 @@ export type PublicHome = {
     name: string;
     category: string;
     shortDescription: string;
-    photoUrl: string | null;
+    /** Sa photo, ou un visuel par défaut (décoratif : texte alternatif vide), fiche #182. */
+    photoUrl: string;
     photoAlt: string;
     /** Distance de la ferme à l'AMAP (fiche du producteur dans l'AMAP), si elle est connue. */
     distanceKm: number | null;
@@ -740,11 +742,15 @@ export async function getPublicHome(
     .orderBy(asc(distribution.date))
     .limit(1);
   const [place] = await tx
-    .select({ place: amap.distributionPlace })
+    .select({ place: amap.distributionPlace, defaultPhotoUrl: amap.defaultProducerPhotoUrl })
     .from(amap)
     .where(eq(amap.id, amapId));
   return {
-    producers,
+    // Producteur sans photo : le visuel par défaut de l'AMAP, ou le panier de Pomme (fiche #182).
+    producers: producers.map((p) => {
+      const visual = producerIllustration(p.photoUrl, place?.defaultPhotoUrl ?? null);
+      return { ...p, photoUrl: visual.url, photoAlt: visual.isDefault ? "" : p.photoAlt };
+    }),
     nextDistribution: next
       ? {
           date: next.date,

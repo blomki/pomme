@@ -15,6 +15,7 @@ export const RESERVED_AMAP_SLUGS: readonly string[] = [
   "api",
   "compte",
   "connexion",
+  "illustrations", // images fixes de Pomme, servies depuis public/illustrations (fiche #182)
   "plateforme",
   "producteur",
 ];

@@ -847,6 +847,15 @@
       "logoAlt": "Logo de {name}",
       "logoSaved": "Logo enregistré.",
       "logoRemoved": "Logo retiré.",
+      "defaultProducerPhoto": {
+        "title": "Visuel par défaut des producteurs",
+        "alt": "Visuel par défaut des producteurs",
+        "builtInAlt": "Panier en osier souriant, sur un cercle vert",
+        "builtIn": "Sans visuel choisi ici, un producteur sans photo prend ce panier sur l'accueil du site.",
+        "help": "Pour que les cartes des producteurs restent alignées, préférez une image carrée, avec un cercle de couleur d'environ trois quarts de sa largeur, au centre.",
+        "saved": "Visuel par défaut enregistré.",
+        "removed": "Visuel par défaut retiré : le panier de Pomme le remplace."
+      },
       "identity": "L'AMAP",
       "name": "Nom affiché",
       "slug": "Adresse",

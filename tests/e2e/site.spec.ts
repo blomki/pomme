@@ -22,6 +22,18 @@ test("un visiteur parcourt le site public au clavier : accueil, blog, billet, me
       .getByRole("region", { name: "Le billet du blog" })
       .getByRole("heading", { name: "Visite à la ferme d'essai" }),
   ).toBeVisible();
+  // Carotte et décors (#182) : dessins cachés aux lecteurs d'écran, sans défilement horizontal ;
+  // un producteur sans photo montre le visuel par défaut, bien chargé.
+  await expect(page.locator("svg[data-decor='carotte']")).toHaveAttribute("focusable", "false");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0);
+  const defaultVisual = page
+    .getByRole("region", { name: "Les producteurs" })
+    .locator("img[src='/illustrations/producteur-par-defaut.webp']")
+    .first();
+  await expect(defaultVisual).toBeVisible();
+  expect(await defaultVisual.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1200);
   await expectNoSeriousA11yViolations(page);
 
   // En-tête : bouton Connexion ; sur téléphone, le menu se replie derrière « Menu ».
