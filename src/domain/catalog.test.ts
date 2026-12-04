@@ -8,8 +8,11 @@ import {
   parsePriceCents,
   priceInput,
   publishDeadline,
+  nextRemovedFrom,
+  productMonthState,
   publishProblem,
   sameProductName,
+  startingPrice,
   availabilityForWeeks,
   availableWeeks,
 } from "./catalog";
@@ -101,6 +104,15 @@ describe("publishProblem", () => {
     expect(publishProblem([line("Pain", ["d1"], true)])).toEqual({ kind: "empty" });
   });
 
+  it("ignore un produit sans prix : affiché mais non proposé (#190)", () => {
+    expect(
+      publishProblem([{ ...line("Pain", ["d1"]) }, { ...line("Confiture", []), priceCents: null }]),
+    ).toBeNull();
+    expect(publishProblem([{ ...line("Confiture", []), priceCents: null }])).toEqual({
+      kind: "empty",
+    });
+  });
+
   it("nomme les produits disponibles à aucune semaine", () => {
     expect(publishProblem([line("Pain", []), line("Miel", ["d1"]), line("Œufs", [])])).toEqual({
       kind: "no_week",
@@ -141,5 +153,59 @@ describe("reprise des disponibilités par semaine (#163)", () => {
       availabilityForWeeks(availableWeeks(["n5", "n12", "n19", "n26"], november), december),
     ).not.toContain("d31");
     expect(availabilityForWeeks([], december)).toEqual([]);
+  });
+});
+
+describe("productMonthState (#190)", () => {
+  const archivedAt = new Date("2026-11-20T10:00:00Z");
+
+  it("archivé dans l'AMAP : archivé, quel que soit le catalogue du mois", () => {
+    expect(
+      productMonthState("2026-12", { removedAt: null }, { removedFrom: null, archivedAt }),
+    ).toEqual({ removed: true, archived: true });
+  });
+
+  it("le catalogue enregistré du mois fait foi", () => {
+    expect(
+      productMonthState(
+        "2026-12",
+        { removedAt: null },
+        { removedFrom: "2026-11-01", archivedAt: null },
+      ),
+    ).toEqual({ removed: false, archived: false });
+    expect(productMonthState("2026-12", { removedAt: archivedAt }, null)).toEqual({
+      removed: true,
+      archived: false,
+    });
+  });
+
+  it("sans catalogue : retiré à partir de ce mois ou d'avant, pas d'un mois suivant", () => {
+    const from = (removedFrom: string | null) => ({ removedFrom, archivedAt: null });
+    expect(productMonthState("2026-12", null, from("2026-12-01")).removed).toBe(true);
+    expect(productMonthState("2027-02", null, from("2026-12-01")).removed).toBe(true);
+    expect(productMonthState("2026-11", null, from("2026-12-01")).removed).toBe(false);
+    expect(productMonthState("2026-12", null, from(null)).removed).toBe(false);
+    expect(productMonthState("2026-12", null, null)).toEqual({ removed: false, archived: false });
+  });
+});
+
+describe("nextRemovedFrom (#190)", () => {
+  it("un retrait vaut à partir du mois enregistré, un retrait plus ancien reste", () => {
+    expect(nextRemovedFrom(null, "2026-12", true)).toBe("2026-12-01");
+    expect(nextRemovedFrom("2026-10-01", "2026-12", true)).toBe("2026-10-01");
+    expect(nextRemovedFrom("2027-01-01", "2026-12", true)).toBe("2026-12-01");
+  });
+
+  it("remis en ligne : plus de retrait", () => {
+    expect(nextRemovedFrom("2026-10-01", "2026-12", false)).toBeNull();
+  });
+});
+
+describe("startingPrice (#190)", () => {
+  it("le prix du mois, sinon le prix de départ de l'AMAP, sinon rien", () => {
+    expect(startingPrice({ priceCents: 450 }, { priceCents: 400 })).toBe(450);
+    expect(startingPrice(null, { priceCents: 400 })).toBe(400);
+    expect(startingPrice(null, { priceCents: null })).toBeNull();
+    expect(startingPrice(null, null)).toBeNull();
   });
 });

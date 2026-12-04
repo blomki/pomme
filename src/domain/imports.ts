@@ -9,6 +9,7 @@
  * tableurs) sont dans le fichier de correspondance import-mapping.json, modifiable sans toucher
  * au code (mode d'emploi : docs/import-amapj.md).
  */
+import { parsePriceCents } from "./catalog";
 import { normalizeHouseholdName } from "./households";
 import mappingFile from "./import-mapping.json";
 import { parseDay } from "./order-periods";
@@ -57,6 +58,8 @@ const POMME_COLUMNS: Record<ImportKind, Array<Omit<ColumnSpec, "aliases">>> = {
   products: [
     { key: "producer", label: "Producteur", required: true },
     { key: "name", label: "Produit", required: true },
+    // Prix de départ du produit dans l'AMAP qui importe (fiche #190) ; facultatif.
+    { key: "price", label: "Prix unitaire" },
   ],
 };
 
@@ -163,7 +166,10 @@ export function mapHeaders(kind: ImportKind, headers: readonly string[]): Header
 /** Problème d'une ligne, traduit à l'écran. */
 export type RowProblem =
   | { code: "required"; column: string }
-  | { code: "email" | "phone" | "date" | "dates_order" | "count" | "yes_no"; value: string }
+  | {
+      code: "email" | "phone" | "date" | "dates_order" | "count" | "yes_no" | "price";
+      value: string;
+    }
   | { code: "duplicate_in_file" };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -208,7 +214,12 @@ export type ProducerRow = {
   checkPayee: string;
   description: string;
 };
-export type ProductRow = { producer: string; name: string };
+export type ProductRow = {
+  producer: string;
+  name: string;
+  /** Prix unitaire en centimes, ou null s'il n'est pas donné (fiche #190). */
+  priceCents: number | null;
+};
 
 export type RowResult<T> = { line: number; value: T } | { line: number; problems: RowProblem[] };
 
@@ -316,7 +327,10 @@ export function parseProductRow(
   const problems: RowProblem[] = [];
   if (!producer) problems.push({ code: "required", column: "Producteur" });
   if (!name) problems.push({ code: "required", column: "Produit" });
-  return problems.length > 0 ? { line, problems } : { line, value: { producer, name } };
+  const price = cell(values, mapping, "price").trim();
+  const priceCents = price === "" ? null : parsePriceCents(price);
+  if (price !== "" && priceCents === null) problems.push({ code: "price", value: price });
+  return problems.length > 0 ? { line, problems } : { line, value: { producer, name, priceCents } };
 }
 
 /** Clé de comparaison d'un nom (foyer, producteur, produit) : sans casse ni accents. */

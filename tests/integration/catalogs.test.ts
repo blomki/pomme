@@ -173,7 +173,7 @@ describe("Catalogue du mois (C2)", () => {
     const lines = before!.lines.map((l) => ({
       itemId: l.itemId,
       name: l.name,
-      price: String(l.priceCents / 100),
+      price: l.priceCents === null ? "" : String(l.priceCents / 100),
       available: l.available,
       removed: l.name === "Miel, pot de 250 g",
     }));
@@ -191,21 +191,29 @@ describe("Catalogue du mois (C2)", () => {
     expect((await draft())?.lines.every((l) => !l.removed)).toBe(true);
   });
 
-  it("réutilise la fiche commune d'un produit déjà connu du producteur", async () => {
-    // Le producteur a déjà ce produit (par exemple pour une autre AMAP).
+  it("affiche un produit du producteur jamais mis au catalogue, sans prix, puis le propose (#190)", async () => {
+    // Le producteur a déjà ce produit (importé, ou créé pour une autre AMAP).
     const productId = uuidv7();
     await db.owner
       .insert(product)
       .values({ id: productId, producerId: farm.producerId, name: "Pain d'épices" });
+    const shown = (await draft())!.lines.find((l) => l.productId === productId);
+    expect(shown).toMatchObject({ itemId: null, priceCents: null, removed: false, available: [] });
+    // Sans prix, il s'enregistre sans entrer au catalogue ; avec un prix, il y entre.
     const current = (await draft())!.lines.map((l) => ({
       itemId: l.itemId,
+      productId: l.productId,
       name: l.name,
-      price: String(l.priceCents / 100),
+      price: l.priceCents === null ? "" : String(l.priceCents / 100),
       available: l.available,
     }));
-    expect(await save([...current, { name: "pain D'ÉPICES", price: "6" }])).toEqual({
-      status: "saved",
-    });
+    expect(await save(current)).toEqual({ status: "saved" });
+    expect(
+      await db.owner.select().from(catalogItem).where(eq(catalogItem.productId, productId)),
+    ).toHaveLength(0);
+    expect(
+      await save(current.map((l) => (l.productId === productId ? { ...l, price: "6" } : l))),
+    ).toEqual({ status: "saved" });
     const items = await db.owner
       .select()
       .from(catalogItem)
@@ -222,7 +230,11 @@ describe("Catalogue du mois (C2)", () => {
     const current = (await draft(farmer.id))!.lines.map((l) => ({
       itemId: l.itemId,
       name: l.name,
-      price: l.name.startsWith("Miel, pot de 500") ? "9" : String(l.priceCents / 100),
+      price: l.name.startsWith("Miel, pot de 500")
+        ? "9"
+        : l.priceCents === null
+          ? ""
+          : String(l.priceCents / 100),
       available: l.available,
     }));
     expect(await save(current, farmer.id)).toEqual({ status: "saved" });
@@ -264,11 +276,16 @@ describe("Catalogue du mois (C2)", () => {
       tx.select().from(catalogItem),
     );
     expect(seen).toEqual([]);
-    // Dans l'AMAP B, le producteur part d'un catalogue vide pour le même mois.
+    // Dans l'AMAP B, le producteur retrouve ses produits (fiches communes, #190), mais rien du
+    // catalogue de l'AMAP A : ni prix, ni semaine, ni retrait.
     const inB = await withAmapContext(db.app, as(farmer.id, amapB.id), (tx, ctx) =>
       getCatalogDraft(tx, ctx, { amapProducerId: farm.inB, month: "2026-12" }, NOW),
     );
-    expect(inB).toMatchObject({ status: null, lines: [], distributions: [] });
+    expect(inB).toMatchObject({ status: null, distributions: [] });
+    expect(inB!.lines.length).toBeGreaterThan(0);
+    for (const line of inB!.lines) {
+      expect(line).toMatchObject({ itemId: null, priceCents: null, available: [], removed: false });
+    }
     // Une disponibilité ne peut pas viser une distribution d'une autre AMAP (clé composée).
     const rows = await db.owner
       .select({ id: catalogItem.id })
