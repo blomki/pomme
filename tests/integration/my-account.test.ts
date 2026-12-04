@@ -126,7 +126,9 @@ describe("Mon profil et mon foyer (A3)", () => {
     let token: string;
 
     it("un membre invite une personne : lien de 7 jours, compte créé vide (accès autorisé)", async () => {
-      const now = new Date("2026-11-26T10:00:00Z");
+      // Date du jour, pas une date fixe : les étapes suivantes (acceptation) se jouent à l'heure
+      // réelle, et une invitation datée du passé finirait par y être expirée.
+      const now = new Date();
       const result = await run(claire.id, (tx, ctx) =>
         inviteToHousehold(tx, ctx, { email: " Lea.Fournier@Example.org " }, now),
       );
@@ -147,7 +149,7 @@ describe("Mon profil et mon foyer (A3)", () => {
       const [inv] = await db.owner.select().from(householdInvitation);
       expect(inv?.tokenHash).toBe(invitationTokenHash(token));
       expect(inv?.tokenHash).not.toBe(token);
-      expect(inv?.expiresAt).toEqual(new Date("2026-12-03T10:00:00Z"));
+      expect(inv?.expiresAt).toEqual(new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000));
     });
 
     it("refuse : sans foyer, soi-même, un membre, une invitation déjà en cours (accès refusé)", async () => {

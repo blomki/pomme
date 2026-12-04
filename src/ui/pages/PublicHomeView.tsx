@@ -13,6 +13,8 @@ import type { PublicHome } from "@/server/pages";
 import { m3 } from "../theme/create-theme";
 import { visuallyHidden } from "../visually-hidden";
 
+import { DistributionSign } from "./DistributionSign";
+
 const atNoon = (date: string) => `${date}T12:00:00Z`;
 
 /**
@@ -57,7 +59,7 @@ export function PublicHomeView({
             alignItems: "start",
             gridTemplateColumns: {
               xs: "1fr",
-              md: showPost && showDistribution ? "minmax(0, 2fr) minmax(260px, 1fr)" : "1fr",
+              md: showPost && showDistribution ? "minmax(0, 3fr) minmax(320px, 2fr)" : "1fr",
             },
           }}
         >
@@ -226,93 +228,59 @@ function FeaturedPost({
   );
 }
 
-/** Prochaine distribution, en page de calendrier, avec le bouton pour rejoindre l'AMAP. */
+/** Prochaine distribution, sur une pancarte suspendue, avec le bouton pour rejoindre l'AMAP. */
 function NextDistribution({ base, next }: { base: string; next: PublicHome["nextDistribution"] }) {
   const t = useTranslations("PublicSite.home");
   return (
-    <Box
-      component="section"
-      aria-labelledby="prochaine-distribution"
-      sx={{
-        position: "relative",
-        mt: 2,
-        px: 3,
-        pt: 5,
-        pb: 3,
-        textAlign: "center",
-        borderRadius: "16px",
-        border: 3,
-        borderColor: m3("outline"),
-        bgcolor: m3("surfaceContainerLowest"),
-        color: m3("onSurface"),
-        boxShadow: `6px 6px 0 ${m3("outlineVariant")}`,
-      }}
-    >
-      {/* Les deux anneaux du calendrier : décor. */}
-      <Box aria-hidden sx={{ position: "absolute", top: -18, left: 0, right: 0 }}>
-        {["25%", "75%"].map((left) => (
-          <Box
-            key={left}
-            sx={{
-              position: "absolute",
-              left,
-              width: 14,
-              height: 36,
-              ml: "-7px",
-              borderRadius: 7,
-              border: 3,
-              borderColor: m3("outline"),
-              bgcolor: m3("surfaceContainerHigh"),
-            }}
-          />
-        ))}
-      </Box>
-      <Typography id="prochaine-distribution" variant="headlineMedium" component="h2">
-        {t("nextDistribution")}
-      </Typography>
-      {next ? (
-        <>
-          <Typography
-            component="p"
-            aria-hidden
-            sx={{
-              fontWeight: 700,
-              fontSize: { xs: "3.5rem", md: "4.5rem" },
-              lineHeight: 1.1,
-              my: 1,
-              fontVariantNumeric: "tabular-nums",
-            }}
-          >
-            {formatDate(atNoon(next.date), "dd/MM")}
-          </Typography>
-          <Typography component="p" sx={{ "&::first-letter": { textTransform: "uppercase" } }}>
-            {t("distributionOn", {
-              date: formatDate(atNoon(next.date), "EEEE d MMMM"),
-              start: next.startTime,
-              end: next.endTime,
-            })}
-          </Typography>
-          {next.place && (
-            <Typography component="p" variant="bodyMedium" color="text.secondary">
-              {next.place}
-            </Typography>
-          )}
-        </>
-      ) : (
-        <Typography component="p" sx={{ my: 2 }}>
-          {t("noDistribution")}
+    <Box component="section" aria-labelledby="prochaine-distribution">
+      <DistributionSign>
+        <Typography id="prochaine-distribution" variant="headlineMedium" component="h2">
+          {t("nextDistribution")}
         </Typography>
-      )}
-      <Button
-        component={Link}
-        nativeButton={false}
-        href={`${base}/adherer`}
-        variant="contained"
-        size="large"
-        sx={{ mt: 2.5, width: "100%" }}
-      >
-        {t("join")}
-      </Button>
+        {next ? (
+          <>
+            <Typography
+              component="p"
+              aria-hidden
+              sx={{
+                fontWeight: 700,
+                fontSize: { xs: "3rem", md: "4rem" },
+                lineHeight: 1.1,
+                my: 0.5,
+                fontVariantNumeric: "tabular-nums",
+              }}
+            >
+              {formatDate(atNoon(next.date), "dd/MM")}
+            </Typography>
+            <Typography component="p" sx={{ "&::first-letter": { textTransform: "uppercase" } }}>
+              {t("distributionOn", {
+                date: formatDate(atNoon(next.date), "EEEE d MMMM"),
+                start: next.startTime,
+                end: next.endTime,
+              })}
+            </Typography>
+            {next.place && (
+              <Typography component="p" variant="bodyMedium" sx={{ color: m3("onSurfaceVariant") }}>
+                {next.place}
+              </Typography>
+            )}
+          </>
+        ) : (
+          <Typography component="p" sx={{ my: 2 }}>
+            {t("noDistribution")}
+          </Typography>
+        )}
+        <Button
+          component={Link}
+          nativeButton={false}
+          href={`${base}/adherer`}
+          variant="contained"
+          size="large"
+          sx={{ mt: 2, width: "100%" }}
+        >
+          {t("join")}
+        </Button>
+      </DistributionSign>
     </Box>
   );
 }
