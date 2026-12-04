@@ -133,6 +133,39 @@ describe("cleanRichText", () => {
     });
   });
 
+  it("garde le gras et les liens d'un texte déjà enregistré, renvoyé sans modification", () => {
+    const stored: RichDoc = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "gras", marks: [{ type: "bold" }] },
+            { type: "text", text: "site", marks: [{ type: "link", href: "https://a.org" }] },
+            { type: "text", text: "mail", marks: [{ type: "link", href: "mailto:a@b.org" }] },
+          ],
+        },
+      ],
+    };
+    expect(cleanRichText(stored, null)).toEqual(stored);
+    // Un lien dangereux reste refusé sous cette forme aussi.
+    const bad = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "x", marks: [{ type: "link", href: "javascript:alert(1)" }] },
+          ],
+        },
+      ],
+    };
+    expect(cleanRichText(bad, null)).toEqual({
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text: "x" }] }],
+    });
+  });
+
   it("retire les liens dangereux, les images d'ailleurs et les éléments inconnus", () => {
     const doc = {
       type: "doc",
