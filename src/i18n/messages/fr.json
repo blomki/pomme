@@ -648,7 +648,7 @@
       "save": "Enregistrer",
       "saved": "Producteur « {name} » enregistré.",
       "referentsTitle": "Référents",
-      "referentsIntro": "Choisissez parmi les personnes qui ont le rôle référent (Foyers et adhésions › Rôles).",
+      "referentsIntro": "Cherchez parmi les personnes qui ont le rôle référent (Foyers et adhésions › Rôles), puis enregistrez.",
       "noCandidates": "Personne n'a encore le rôle référent dans l'AMAP. Donnez-le depuis la fiche d'un foyer.",
       "saveReferents": "Enregistrer les référents",
       "referentsSaved": "Référents de {name} enregistrés.",
@@ -682,7 +682,14 @@
         "unsettled_cheques": "{count, plural, one {# chèque n'est pas encore remis} other {# chèques ne sont pas encore remis}} au producteur.",
         "blockedHelp": "Archivez-le après la dernière distribution, une fois les chèques remis.",
         "error": "L'archivage n'a pas abouti. Réessayez."
-      }
+      },
+      "referentsSearch": "Ajouter un référent",
+      "referentsSearchHelp": "Tapez un prénom ou un nom, puis choisissez dans la liste.",
+      "referentsNoMatch": "Aucune personne avec le rôle référent ne correspond.",
+      "referentsChosen": "Référents choisis",
+      "referentRemove": "Retirer {name} des référents",
+      "referentAdded": "{name} ajouté aux référents.",
+      "referentRemoved": "{name} retiré des référents."
     },
     "producerAccess": {
       "title": "Accès du producteur",

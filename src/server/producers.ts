@@ -23,6 +23,8 @@ import {
   catalog,
   cheque,
   distribution,
+  household,
+  householdMember,
   order,
   orderLine,
   producer,
@@ -58,6 +60,9 @@ import { countOpenReports } from "./reports";
 // requireRole ; la Row Level Security limite de toute façon chaque requête à l'AMAP courante.
 
 export type ReferentView = { userId: string; firstName: string; lastName: string };
+
+/** Personne qui peut être référente, avec son foyer dans l'AMAP (fiche #192), s'il y en a un. */
+export type ReferentCandidate = ReferentView & { householdName: string | null };
 
 export type AmapProducerSummary = {
   /** Identifiant du producteur DANS l'AMAP (amap_producer) : celui des adresses des pages. */
@@ -244,12 +249,23 @@ export async function blockingTasks(
 export async function listReferentCandidates(
   tx: Transaction,
   ctx: AmapContext,
-): Promise<ReferentView[]> {
+): Promise<ReferentCandidate[]> {
   await requireRole(tx, ctx, ["admin"]);
   return tx
-    .select({ userId: user.id, firstName: user.firstName, lastName: user.lastName })
+    .select({
+      userId: user.id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      // Son foyer actif dans l'AMAP (un seul au plus), pour distinguer deux homonymes.
+      householdName: household.name,
+    })
     .from(amapRole)
     .innerJoin(user, eq(user.id, amapRole.userId))
+    .leftJoin(
+      householdMember,
+      and(eq(householdMember.userId, user.id), isNull(householdMember.archivedAt)),
+    )
+    .leftJoin(household, eq(household.id, householdMember.householdId))
     .where(eq(amapRole.role, "referent"))
     .orderBy(asc(user.firstName), asc(user.lastName));
 }

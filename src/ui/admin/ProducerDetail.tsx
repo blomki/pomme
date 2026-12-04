@@ -6,7 +6,6 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
-import FormGroup from "@mui/material/FormGroup";
 import FormHelperText from "@mui/material/FormHelperText";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
@@ -14,11 +13,12 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
-import type { AmapProducerDetail, ReferentView } from "@/server/producers";
+import type { AmapProducerDetail, ReferentCandidate, ReferentView } from "@/server/producers";
 import { setProducerReferentsAction, updateProducerAction } from "@/server/producers-actions";
 import { PageBanner } from "@/ui/layout/PageBanner";
 
 import { useSnackbar } from "../feedback/SnackbarProvider";
+import { ChipPicker } from "../forms/ChipPicker";
 
 import { ProducerAccessSection } from "./ProducerAccessSection";
 import { ProducerArchiveSection } from "./ProducerArchiveSection";
@@ -37,7 +37,7 @@ export function ProducerDetail({
   amapSlug: string;
   producer: AmapProducerDetail;
   /** Personnes qui ont le rôle référent dans l'AMAP. */
-  candidates: ReferentView[];
+  candidates: ReferentCandidate[];
   /** Stockage des fichiers configuré : envoi de la photo possible (fiche S11). */
   photoEnabled: boolean;
 }) {
@@ -139,7 +139,11 @@ export function ProducerDetail({
   );
 }
 
-/** Référents du producteur : une case par personne qui a le rôle référent. */
+/**
+ * Référents du producteur (fiche #192) : recherche parmi les personnes qui ont le rôle référent,
+ * puis une puce par référent choisi, sa croix le retire. Foyer entre parenthèses, pour
+ * distinguer deux homonymes. Rien n'est enregistré avant « Enregistrer les référents ».
+ */
 function ReferentsForm({
   amapSlug,
   producer,
@@ -147,19 +151,18 @@ function ReferentsForm({
 }: {
   amapSlug: string;
   producer: AmapProducerDetail;
-  candidates: ReferentView[];
+  candidates: ReferentCandidate[];
 }) {
   const t = useTranslations("Admin.producerForm");
   const tp = useTranslations("Admin.producers");
+  const options = candidates.map((c) => ({
+    id: c.userId,
+    label: c.householdName ? `${fullName(c)} (${c.householdName})` : fullName(c),
+  }));
   const showSnackbar = useSnackbar();
   const [selected, setSelected] = useState<string[]>(producer.referents.map((r) => r.userId));
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-
-  const toggle = (userId: string, checked: boolean) =>
-    setSelected((current) =>
-      checked ? [...current, userId] : current.filter((id) => id !== userId),
-    );
 
   const save = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -197,21 +200,19 @@ function ReferentsForm({
         <Typography>{t("noCandidates")}</Typography>
       ) : (
         <>
-          <Typography sx={{ mb: 1 }}>{t("referentsIntro")}</Typography>
-          <FormGroup>
-            {candidates.map((c) => (
-              <FormControlLabel
-                key={c.userId}
-                control={
-                  <Checkbox
-                    checked={selected.includes(c.userId)}
-                    onChange={(e) => toggle(c.userId, e.target.checked)}
-                  />
-                }
-                label={fullName(c)}
-              />
-            ))}
-          </FormGroup>
+          <Typography sx={{ mb: 2 }}>{t("referentsIntro")}</Typography>
+          <ChipPicker
+            label={t("referentsSearch")}
+            helperText={t("referentsSearchHelp")}
+            noOptionsText={t("referentsNoMatch")}
+            listLabel={t("referentsChosen")}
+            options={options}
+            selected={selected}
+            onChange={setSelected}
+            removeLabel={(name) => t("referentRemove", { name })}
+            addedMessage={(name) => t("referentAdded", { name })}
+            removedMessage={(name) => t("referentRemoved", { name })}
+          />
           {selected.length === 0 && producer.active && (
             <Typography variant="bodySmall" sx={{ color: "error.main", mt: 1 }}>
               {tp("noReferentHelp")}
