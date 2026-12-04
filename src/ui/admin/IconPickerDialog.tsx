@@ -14,6 +14,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import type { IconSvg } from "@/server/icons";
 
+import { SaveButton } from "../forms/SaveButton";
 import { m3, SHAPE } from "../theme/create-theme";
 
 /** Nombre de colonnes de la grille : sert aussi aux flèches haut et bas. */
@@ -94,11 +95,13 @@ export function IconPickerDialog({
     buttons.current[next]?.focus();
   };
   const chosenIndex = results.findIndex((r) => r.id === chosen?.id);
+  // Rien à enregistrer tant que l'icône choisie est l'icône actuelle (ADR 0063).
+  const dirty = chosen !== null && chosen.id !== current?.id;
 
-  const save = async () => {
-    if (!chosen || pending) return;
+  const save = async (icon = chosen) => {
+    if (!icon || icon.id === current?.id || pending) return;
     setPending(true);
-    const ok = await onSave(chosen);
+    const ok = await onSave(icon);
     setPending(false);
     if (!ok) setStatus(t("error"));
   };
@@ -154,7 +157,7 @@ export function IconPickerDialog({
                     } else if (event.key === "Enter") {
                       event.preventDefault();
                       setChosen(icon);
-                      void save();
+                      void save(icon);
                     }
                   }}
                   sx={{
@@ -201,9 +204,9 @@ export function IconPickerDialog({
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 3 }}>
         <Button onClick={onClose}>{t("cancel")}</Button>
-        <Button variant="contained" onClick={() => void save()} disabled={!chosen || pending}>
+        <SaveButton variant="contained" onClick={() => void save()} dirty={dirty} pending={pending}>
           {t("save")}
-        </Button>
+        </SaveButton>
       </DialogActions>
     </Dialog>
   );

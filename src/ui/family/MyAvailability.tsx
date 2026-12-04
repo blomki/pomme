@@ -15,6 +15,8 @@ import { formatDate } from "@/i18n/dates";
 import { saveMyAvailabilityAction } from "@/server/duty-plans-actions";
 
 import { useSnackbar } from "../feedback/SnackbarProvider";
+import { SaveButton } from "../forms/SaveButton";
+import { useUnsavedChanges } from "../forms/useUnsavedChanges";
 import { m3, SHAPE } from "../theme/create-theme";
 
 const longDay = (day: string) => formatDate(`${day}T12:00:00Z`, "EEEE d MMMM");
@@ -54,6 +56,11 @@ export function MyAvailability({
   const late = phase === "closed";
   const editable = editing && !late;
   const deadline = longDay(deadlineOn);
+  // Pas encore de réponse : tout est à envoyer, même « disponible partout ». Ensuite,
+  // « Enregistrer » attend une modification (ADR 0063).
+  const { dirty, markSaved } = useUnsavedChanges(new Set(picked), {
+    unsaved: answeredOn === null,
+  });
 
   // Distributions groupées par mois (« janvier 2027 »), dans l'ordre des dates.
   const months: Array<{ month: string; days: typeof distributions }> = [];
@@ -71,8 +78,10 @@ export function MyAvailability({
 
   const send = () =>
     startTransition(async () => {
-      const result = await saveMyAvailabilityAction(amapSlug, { planId, distributionIds: picked });
+      const sent = picked;
+      const result = await saveMyAvailabilityAction(amapSlug, { planId, distributionIds: sent });
       if (result.status === "saved") {
+        markSaved(new Set(sent));
         setError(false);
         setAnswered(true);
         setEditing(false);
@@ -84,7 +93,8 @@ export function MyAvailability({
 
   const status = late
     ? { text: t("closed", { deadline }), bg: m3("surfaceContainerHighest"), fg: m3("onSurface") }
-    : answered && !editing
+    : // En modification sans changement, la réponse enregistrée reste valable.
+      answered && (!editing || !dirty)
       ? {
           text: t("saved", { deadline }),
           bg: m3("secondaryContainer"),
@@ -198,9 +208,9 @@ export function MyAvailability({
           }}
         >
           {editable && (
-            <Button variant="contained" onClick={send} disabled={pending}>
+            <SaveButton variant="contained" onClick={send} dirty={dirty} pending={pending}>
               {answered ? t("update") : picked.length === 0 ? t("sendNone") : t("send")}
-            </Button>
+            </SaveButton>
           )}
           {!editable && !late && (
             <Button variant="outlined" onClick={() => setEditing(true)}>

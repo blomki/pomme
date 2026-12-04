@@ -37,6 +37,7 @@ import {
 import type { PlanningEditorView } from "@/server/duty-planning";
 
 import { useSnackbar } from "../feedback/SnackbarProvider";
+import { SaveButton } from "../forms/SaveButton";
 import { m3, SHAPE } from "../theme/create-theme";
 import type { M3Role } from "../theme/m3-colors";
 
@@ -381,9 +382,9 @@ export function PlanningEditor({ amapSlug, view }: { amapSlug: string; view: Pla
               <Button variant="outlined" onClick={generate} disabled={pending}>
                 {t("regenerate")}
               </Button>
-              <Button variant="outlined" onClick={() => save()} disabled={pending || !dirty}>
+              <SaveButton variant="outlined" onClick={() => save()} dirty={dirty} pending={pending}>
                 {t("saveDraft")}
-              </Button>
+              </SaveButton>
               <Button variant="contained" onClick={() => save("send")} disabled={pending}>
                 {t("send")}
               </Button>
@@ -417,9 +418,14 @@ export function PlanningEditor({ amapSlug, view }: { amapSlug: string; view: Pla
                   }
                   label={t("notify")}
                 />
-                <Button variant="contained" onClick={() => save()} disabled={pending}>
+                <SaveButton
+                  variant="contained"
+                  onClick={() => save()}
+                  dirty={dirty}
+                  pending={pending}
+                >
                   {t("save")}
-                </Button>
+                </SaveButton>
               </Stack>
             </Paper>
           )}

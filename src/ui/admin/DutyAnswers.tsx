@@ -29,6 +29,8 @@ import { remindDutyAction, saveDutyPlanAction } from "@/server/duty-plans-action
 import type { DutyAdminView } from "@/server/duty-plans";
 
 import { useSnackbar } from "../feedback/SnackbarProvider";
+import { SaveButton } from "../forms/SaveButton";
+import { useUnsavedChanges } from "../forms/useUnsavedChanges";
 import { m3 } from "../theme/create-theme";
 
 const shortDay = (day: string) => formatDate(`${day}T12:00:00Z`, "d MMM");
@@ -49,6 +51,11 @@ export function DutyAnswers({ amapSlug, view }: { amapSlug: string; view: DutyAd
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
   const [pending, startTransition] = useTransition();
+  // Sans période enregistrée, les dates affichées ne sont qu'une proposition.
+  const { dirty, markSaved } = useUnsavedChanges(
+    { opensOn, deadlineOn, autoReminder },
+    { unsaved: view.plan === null },
+  );
 
   const answered = view.rows.filter((r) => r.answeredOn !== null);
   const missing = view.rows.filter((r) => r.answeredOn === null);
@@ -58,13 +65,13 @@ export function DutyAnswers({ amapSlug, view }: { amapSlug: string; view: DutyAd
 
   const save = () =>
     startTransition(async () => {
+      const sent = { opensOn, deadlineOn, autoReminder };
       const result = await saveDutyPlanAction(amapSlug, {
         quarterStart: view.quarterStart,
-        opensOn,
-        deadlineOn,
-        autoReminder,
+        ...sent,
       });
       if (result.status === "saved") {
+        markSaved(sent);
         setError(null);
         showSnackbar({ message: t("saved") });
       } else {
@@ -134,9 +141,9 @@ export function DutyAnswers({ amapSlug, view }: { amapSlug: string; view: DutyAd
             }
             label={t("autoReminder")}
           />
-          <Button variant="contained" onClick={save} disabled={pending}>
+          <SaveButton variant="contained" onClick={save} dirty={dirty} pending={pending}>
             {t("save")}
-          </Button>
+          </SaveButton>
         </Stack>
         {error && (
           <Alert severity="error" sx={{ mt: 2 }}>

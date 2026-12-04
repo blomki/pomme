@@ -77,6 +77,10 @@ test.describe("commande du mois (téléphone)", () => {
     for (let i = 0; i < count; i++) await expect(fields.nth(i)).toHaveValue("2");
     // L'écran dit quand tout est enregistré : on peut alors recharger sans rien perdre.
     await expect(page.getByText("Modifications enregistrées")).toBeVisible();
+    // Bouton « Enregistrer » toujours présent (ADR 0063), inactif quand tout est enregistré.
+    const saveOrder = page.getByRole("button", { name: "Enregistrer" });
+    await expect(saveOrder).toBeDisabled();
+    await expect(saveOrder).toHaveAccessibleDescription("Aucune modification à enregistrer.");
     await expect.poll(async () => cents((await cheque.textContent()) ?? "")).toBe(560 * count);
     await page.reload();
     for (let i = 0; i < count; i++) await expect(fields.nth(i)).toHaveValue("2");

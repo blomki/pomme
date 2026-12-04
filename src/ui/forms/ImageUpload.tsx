@@ -15,6 +15,8 @@ import { ACCEPTED_IMAGE_TYPES, MAX_ALT_LENGTH, MAX_UPLOAD_BYTES } from "@/domain
 
 import { m3, SHAPE } from "../theme/create-theme";
 
+import { SaveButton } from "./SaveButton";
+
 /** Réponse du serveur, commune aux envois d'image (photo du producteur, logo, produit). */
 export type ImageSaveResult =
   | { status: "saved"; photoUrl: string; photoAlt: string }
@@ -101,9 +103,12 @@ export function ImageUpload({
     setPreview(URL.createObjectURL(file));
   };
 
+  // À enregistrer : une nouvelle image choisie, ou le texte alternatif de l'image actuelle changé.
+  const dirty = preview !== null || (saved !== null && alt !== saved.alt);
+
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (pending) return;
+    if (pending || !dirty) return;
     const form = new FormData(event.currentTarget);
     setPending(true);
     try {
@@ -232,9 +237,15 @@ export function ImageUpload({
             />
           )}
           <Stack direction="row" spacing={2} sx={{ flexWrap: "wrap", gap: 1 }}>
-            <Button type="submit" variant="contained" disabled={!enabled || pending}>
+            <SaveButton
+              type="submit"
+              variant="contained"
+              dirty={dirty}
+              pending={pending}
+              blocked={!enabled}
+            >
               {pending ? t("saving") : t("save")}
-            </Button>
+            </SaveButton>
             {saved && (
               <Button
                 variant="outlined"

@@ -27,6 +27,8 @@ import type { MembershipView } from "@/server/memberships";
 import { archiveMembershipAction, saveMembershipAction } from "@/server/memberships-actions";
 
 import { useSnackbar } from "../feedback/SnackbarProvider";
+import { SaveButton } from "../forms/SaveButton";
+import { useUnsavedChanges } from "../forms/useUnsavedChanges";
 
 import { MembershipStatusChip } from "./MembershipStatusChip";
 
@@ -196,12 +198,17 @@ function MembershipDialog({
   const [errors, setErrors] = useState<MembershipInputError[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  // Nouvelle adhésion : les dates proposées ne sont pas encore enregistrées.
+  const { dirty } = useUnsavedChanges(
+    { startDate, endDate, fee, note },
+    { unsaved: membership === null },
+  );
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    // Le bouton reste actif pendant l'enregistrement (il garde le focus) ; un deuxième envoi
-    // est ignoré.
-    if (pending) return;
+    // Le bouton reste focalisable pendant l'enregistrement (il garde le focus) ; un deuxième
+    // envoi est ignoré.
+    if (pending || !dirty) return;
     setPending(true);
     try {
       const result = await saveMembershipAction(amapSlug, {
@@ -297,9 +304,9 @@ function MembershipDialog({
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose}>{t("cancel")}</Button>
-          <Button type="submit" variant="contained">
+          <SaveButton type="submit" variant="contained" dirty={dirty} pending={pending}>
             {t("save")}
-          </Button>
+          </SaveButton>
         </DialogActions>
       </form>
     </Dialog>
