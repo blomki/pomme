@@ -14,9 +14,12 @@ import { useRef, useState } from "react";
 
 import {
   removeAmapLogoAction,
+  removeDefaultProducerPhotoAction,
   saveAmapLogoAction,
   saveAmapSettingsAction,
+  saveDefaultProducerPhotoAction,
 } from "@/server/amap-settings-actions";
+import { DEFAULT_PRODUCER_ILLUSTRATION } from "@/domain/producer-illustration";
 import { SOCIAL_NETWORKS } from "@/domain/social-links";
 import type { AmapSettingsView, SaveSettingsProblem } from "@/server/amap-settings";
 
@@ -122,6 +125,47 @@ export function AmapSettingsForm({
         images={settings.bannerImages}
         storageEnabled={storageEnabled}
       />
+
+      {/* Visuel des producteurs sans photo, sur l'accueil du site public (fiche #182). */}
+      <Paper variant="outlined" sx={{ p: 3 }}>
+        <ImageUpload
+          title={t("defaultProducerPhoto.title")}
+          current={
+            settings.defaultProducerPhotoUrl
+              ? { url: settings.defaultProducerPhotoUrl, alt: "" }
+              : null
+          }
+          fallbackAlt={t("defaultProducerPhoto.alt")}
+          enabled={storageEnabled}
+          withAlt={false}
+          fit="contain"
+          onSave={(form) => saveDefaultProducerPhotoAction(amapSlug, form)}
+          onRemove={() => removeDefaultProducerPhotoAction(amapSlug)}
+          onSaved={(what) => {
+            showSnackbar({
+              message: t(
+                what === "saved" ? "defaultProducerPhoto.saved" : "defaultProducerPhoto.removed",
+              ),
+            });
+            router.refresh();
+          }}
+        />
+        <Stack direction="row" spacing={2} sx={{ mt: 2, alignItems: "center" }}>
+          {!settings.defaultProducerPhotoUrl && (
+            <Box
+              component="img"
+              src={DEFAULT_PRODUCER_ILLUSTRATION}
+              alt={t("defaultProducerPhoto.builtInAlt")}
+              sx={{ width: 96, height: 96, objectFit: "contain", flexShrink: 0 }}
+            />
+          )}
+          <Typography variant="bodyMedium" color="text.secondary">
+            {settings.defaultProducerPhotoUrl
+              ? t("defaultProducerPhoto.help")
+              : `${t("defaultProducerPhoto.builtIn")} ${t("defaultProducerPhoto.help")}`}
+          </Typography>
+        </Stack>
+      </Paper>
 
       <Box component="form" onSubmit={(e) => void submit(e)} noValidate>
         <Stack spacing={3}>

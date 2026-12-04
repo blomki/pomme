@@ -14,6 +14,7 @@ import { m3 } from "../theme/create-theme";
 import { visuallyHidden } from "../visually-hidden";
 
 import { DistributionSign } from "./DistributionSign";
+import { Carrot, FooterDecorations, HeroDecorations } from "./HomeDecorations";
 
 const atNoon = (date: string) => `${date}T12:00:00Z`;
 
@@ -41,7 +42,9 @@ export function PublicHomeView({
   const { title, subtitle } = heroTexts(sections.hero, { amapName: amap.name, summary });
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: { xs: 4, md: 6 } }}>
+    <Box
+      sx={{ position: "relative", display: "flex", flexDirection: "column", gap: { xs: 4, md: 6 } }}
+    >
       {sections.hero.visible ? (
         <Hero hero={sections.hero} title={title} subtitle={subtitle} />
       ) : (
@@ -71,12 +74,32 @@ export function PublicHomeView({
       {sections.producers.visible && home.producers.length > 0 && (
         <Producers producers={home.producers} />
       )}
+
+      <FooterDecorations />
     </Box>
   );
 }
 
-/** Bandeau d'accueil : titre, sous-titre, et l'illustration de l'AMAP à droite. */
+/**
+ * Place de la carotte dans le bandeau, par taille d'écran : largeur et retrait depuis le bord
+ * droit. Le halo clair du fond se calcule avec les mêmes valeurs (variables CSS), il suit donc la
+ * carotte à toutes les largeurs. Sur téléphone, la carotte se couche dans le coin en bas à droite,
+ * sous le texte.
+ */
+const CARROT = {
+  width: { xs: "92px", sm: "160px", md: "240px" },
+  right: { xs: "8px", sm: "24px", md: "56px" },
+  /** Hauteur du centre de la carotte, depuis le haut du bandeau (pour le halo). */
+  centerY: { xs: "calc(100% - 56px)", sm: "50%" },
+};
+
+/**
+ * Bandeau d'accueil : titre, sous-titre, et à droite l'illustration de l'AMAP, ou la carotte en
+ * SVG si l'AMAP n'en a pas choisi (fiche #182). La carotte déborde du bandeau en haut et en bas ;
+ * un halo clair, derrière elle, se fond dans la couleur du bandeau.
+ */
 function Hero({ hero, title, subtitle }: { hero: HomeHero; title: string; subtitle: string }) {
+  const withCarrot = !hero.imageUrl;
   return (
     <Box
       sx={{
@@ -87,14 +110,27 @@ function Hero({ hero, title, subtitle }: { hero: HomeHero; title: string; subtit
         gap: { xs: 2, md: 4 },
         px: { xs: 3, md: 8 },
         py: { xs: 4, md: 6 },
-        borderRadius: { xs: "24px", md: "32px" },
+        // La carotte a sa place réservée : le texte ne passe jamais dessous.
+        pr: withCarrot ? { xs: 3, sm: "200px", md: "320px" } : undefined,
+        pb: withCarrot ? { xs: "120px", sm: 4, md: 6 } : undefined,
+        mt: withCarrot ? { xs: 0, sm: 2, md: 3 } : undefined,
+        mb: withCarrot ? { xs: 2, sm: 2, md: 3 } : undefined,
+        // Des coins à peine arrondis : un bandeau, pas une bulle (fiche #182).
+        borderRadius: "12px",
         color: m3("onSecondary"),
-        // Dégradé de la couleur secondaire vers une teinte plus claire, derrière l'illustration.
+        "--carrot-w": CARROT.width,
+        "--carrot-r": CARROT.right,
+        "--carrot-y": CARROT.centerY,
+        // Fond : la couleur secondaire, éclaircie vers la droite, avec un halo clair. Le halo est
+        // centré sur la carotte (ou sur l'illustration de l'AMAP, à droite).
         backgroundColor: m3("secondary"),
-        backgroundImage: `radial-gradient(circle at 85% 50%, color-mix(in srgb, ${m3("secondaryContainer")} 55%, transparent) 0%, transparent 45%), linear-gradient(90deg, ${m3("secondary")} 0%, color-mix(in srgb, ${m3("secondary")} 75%, ${m3("secondaryContainer")}) 100%)`,
+        backgroundImage: withCarrot
+          ? `radial-gradient(circle at calc(100% - var(--carrot-r) - var(--carrot-w) / 2) var(--carrot-y), color-mix(in srgb, ${m3("secondaryContainer")} 75%, transparent) 0%, color-mix(in srgb, ${m3("secondaryContainer")} 30%, transparent) 16%, transparent 32%), linear-gradient(90deg, ${m3("secondary")} 0%, color-mix(in srgb, ${m3("secondary")} 75%, ${m3("secondaryContainer")}) 100%)`
+          : `radial-gradient(circle at 85% 50%, color-mix(in srgb, ${m3("secondaryContainer")} 55%, transparent) 0%, transparent 45%), linear-gradient(90deg, ${m3("secondary")} 0%, color-mix(in srgb, ${m3("secondary")} 75%, ${m3("secondaryContainer")}) 100%)`,
       }}
     >
-      <Box sx={{ minWidth: 0 }}>
+      <HeroDecorations />
+      <Box sx={{ minWidth: 0, position: "relative" }}>
         <Typography
           variant="displayMedium"
           component="h1"
@@ -122,7 +158,7 @@ function Hero({ hero, title, subtitle }: { hero: HomeHero; title: string; subtit
           </Typography>
         )}
       </Box>
-      {hero.imageUrl && (
+      {hero.imageUrl ? (
         <Box
           component="img"
           src={hero.imageUrl}
@@ -136,6 +172,22 @@ function Hero({ hero, title, subtitle }: { hero: HomeHero; title: string; subtit
             objectFit: "contain",
           }}
         />
+      ) : (
+        <Box
+          aria-hidden="true"
+          sx={{
+            position: "absolute",
+            pointerEvents: "none",
+            right: "var(--carrot-r)",
+            width: "var(--carrot-w)",
+            // Ordinateur et tablette : plus haute que le bandeau, elle déborde en haut et en bas.
+            top: { xs: "auto", sm: -32, md: -48 },
+            bottom: { xs: -24, sm: -40, md: -60 },
+            height: { xs: 150, sm: "auto" },
+          }}
+        >
+          <Carrot />
+        </Box>
       )}
     </Box>
   );
@@ -156,7 +208,7 @@ function FeaturedPost({
       aria-labelledby="billet"
       sx={{
         p: { xs: 2.5, md: 4 },
-        borderRadius: "24px",
+        borderRadius: "12px",
         bgcolor: m3("primaryContainer"),
         color: m3("onPrimaryContainer"),
       }}
@@ -190,7 +242,7 @@ function FeaturedPost({
               width: "100%",
               aspectRatio: "5 / 3",
               objectFit: "cover",
-              borderRadius: "16px",
+              borderRadius: "8px",
               display: "block",
             }}
           />
@@ -315,7 +367,8 @@ function Producers({ producers }: { producers: PublicHome["producers"] }) {
             sx={{
               display: "flex",
               flexDirection: "column",
-              borderRadius: "16px",
+              // Cartes des producteurs : 8 px, pour ne pas ressembler à des bulles (fiche #182).
+              borderRadius: "8px",
               border: 1,
               borderColor: m3("outlineVariant"),
               bgcolor: m3("surfaceContainerLowest"),
@@ -345,7 +398,7 @@ function Producers({ producers }: { producers: PublicHome["producers"] }) {
                     sx={{
                       px: 1.25,
                       py: 0.5,
-                      borderRadius: 2,
+                      borderRadius: "6px",
                       bgcolor: m3("primary"),
                       color: m3("onPrimary"),
                       textTransform: "uppercase",
@@ -362,20 +415,19 @@ function Producers({ producers }: { producers: PublicHome["producers"] }) {
                   </Typography>
                 )}
               </Box>
-              {p.photoUrl && (
-                <Box
-                  component="img"
-                  src={p.photoUrl}
-                  alt={p.photoAlt}
-                  sx={{
-                    display: "block",
-                    width: "100%",
-                    aspectRatio: "1",
-                    objectFit: "contain",
-                    mt: 1,
-                  }}
-                />
-              )}
+              {/* Sa photo, ou le visuel par défaut de l'AMAP (le serveur choisit, fiche #182). */}
+              <Box
+                component="img"
+                src={p.photoUrl}
+                alt={p.photoAlt}
+                sx={{
+                  display: "block",
+                  width: "100%",
+                  aspectRatio: "1",
+                  objectFit: "contain",
+                  mt: 1,
+                }}
+              />
             </Box>
             <Box sx={{ p: 2 }}>
               <Typography variant="headlineSmall" component="h3">

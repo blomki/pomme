@@ -268,7 +268,7 @@ export function DistributionSign({ children }: { children: ReactNode }) {
           bgcolor: BOARD,
           border: "3px solid",
           borderColor: WOOD,
-          borderRadius: "14px",
+          borderRadius: "12px",
           // Un liseré clair à l'intérieur du bord et une ombre douce : l'épaisseur du bois.
           boxShadow: `inset 0 0 0 3px color-mix(in srgb, ${m3("surfaceContainerLowest")} 60%, transparent), 0 8px 18px -6px color-mix(in srgb, ${m3("shadow")} 35%, transparent)`,
         }}

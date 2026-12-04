@@ -1,0 +1,1 @@
+ALTER TABLE "amap" ADD COLUMN "default_producer_photo_url" text;

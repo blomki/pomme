@@ -22,7 +22,7 @@ const home: PublicHome = {
       name: "Le verger",
       category: "",
       shortDescription: "",
-      photoUrl: null,
+      photoUrl: "/illustrations/producteur-par-defaut.webp",
       photoAlt: "",
       distanceKm: null,
     },
@@ -128,5 +128,41 @@ describe("PublicHomeView", () => {
       within(distribution).getByText("La prochaine date sera bientôt annoncée."),
     ).toBeInTheDocument();
     expect(within(distribution).getByRole("link", { name: /Rejoindre/ })).toBeInTheDocument();
+  });
+  it("dessine la carotte et les décors en SVG, masqués aux technologies d'assistance (#182)", () => {
+    const { container } = renderHome();
+    const decors = container.querySelectorAll("svg[data-decor]");
+    expect([...decors].map((svg) => svg.getAttribute("data-decor"))).toEqual(
+      expect.arrayContaining(["carotte", "bandeau-haut-gauche", "pied-gauche", "pied-droite"]),
+    );
+    for (const svg of container.querySelectorAll("svg")) {
+      // Chaque dessin est caché (lui ou son conteneur) et ne prend jamais le focus.
+      expect(svg.closest("[aria-hidden='true']")).not.toBeNull();
+      expect(svg).toHaveAttribute("focusable", "false");
+    }
+    // Aucun dessin n'ajoute d'image ni de texte pour un lecteur d'écran.
+    expect(screen.queryByRole("img", { name: /carotte/i })).not.toBeInTheDocument();
+  });
+
+  it("remplace la carotte par l'illustration choisie par l'AMAP", () => {
+    const { container } = renderHome({
+      ...DEFAULT_HOME_SECTIONS,
+      hero: {
+        ...DEFAULT_HOME_SECTIONS.hero,
+        imageUrl: "https://stockage.example.org/pages/pomme.webp",
+        imageAlt: "Une pomme",
+      },
+    });
+    expect(screen.getByRole("img", { name: "Une pomme" })).toBeInTheDocument();
+    expect(container.querySelector("svg[data-decor='carotte']")).toBeNull();
+  });
+
+  it("montre le visuel reçu du serveur pour un producteur sans photo, comme décoration", () => {
+    renderHome();
+    const producers = screen.getByRole("region", { name: "Les producteurs" });
+    const card = within(producers).getAllByRole("listitem")[1]!;
+    const visual = card.querySelector("img");
+    expect(visual).toHaveAttribute("src", "/illustrations/producteur-par-defaut.webp");
+    expect(visual).toHaveAttribute("alt", "");
   });
 });

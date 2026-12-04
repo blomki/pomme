@@ -33,7 +33,8 @@ function Harness({
 }
 
 describe("HomeSectionsFields", () => {
-  it("remplit le bandeau et masque une section au clavier", async () => {
+  // Frappe lettre à lettre d'un titre : plus de 5 s quand toute la suite tourne en parallèle.
+  it("remplit le bandeau et masque une section au clavier", { timeout: 15_000 }, async () => {
     const onChange = vi.fn();
     renderWithIntl(<Harness onChange={onChange} />);
     const user = userEvent.setup();

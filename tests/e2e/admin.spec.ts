@@ -588,6 +588,13 @@ test.describe("administration (ordinateur)", () => {
     // Les paramètres se règlent sur la page de leur thème (ADR 0051).
     await expect(page.getByRole("spinbutton")).toHaveCount(0);
 
+    // Visuel par défaut des producteurs (#182) : le panier de Pomme tant qu'aucun n'est choisi.
+    const defaultVisual = page.getByRole("region", { name: "Visuel par défaut des producteurs" });
+    await expect(defaultVisual.getByLabel("Choisir une photo")).toBeVisible();
+    await expect(
+      page.getByRole("img", { name: "Panier en osier souriant, sur un cercle vert" }),
+    ).toBeVisible();
+
     // Réseaux sociaux (#175) : une adresse d'un autre site est refusée ; la bonne ajoute une
     // icône au pied de page du site public.
     const facebook = page.getByRole("textbox", { name: "Page Facebook" });

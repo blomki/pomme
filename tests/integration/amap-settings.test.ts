@@ -9,10 +9,12 @@ import {
   getAmapSettings,
   removeAmapLogo,
   removeBannerImage,
+  removeDefaultProducerPhoto,
   saveAmapLogo,
   saveAmapParameters,
   saveAmapSettings,
   saveBannerImage,
+  saveDefaultProducerPhoto,
 } from "@/server/amap-settings";
 import { ForbiddenError, SecondFactorRequiredError } from "@/server/auth/errors";
 import type { FileStore } from "@/server/files/storage";
@@ -356,6 +358,60 @@ describe("Réglages de l'AMAP (A4)", () => {
     ).rejects.toThrow(ForbiddenError);
     await expect(
       run(as(admin.id, false), (tx, c) => removeBannerImage(tx, c, { group: "money" })),
+    ).rejects.toThrow(SecondFactorRequiredError);
+  });
+
+  it("le visuel par défaut des producteurs est ré-encodé, remplacé puis retiré, journalisé (#182, accès autorisé)", async () => {
+    const file = await logo();
+    const first = await run(as(admin.id), (tx, c) =>
+      saveDefaultProducerPhoto(tx, c, { file }, store),
+    );
+    expect(first).toMatchObject({ status: "saved", previousUrl: null });
+    if (first.status !== "saved") return;
+    const key = store.keyFromUrl(first.url)!;
+    expect(key).toMatch(/^producteurs\/.+\.webp$/);
+    // Ré-encodé comme une photo de producteur : 1 200 points au plus.
+    expect(await sharp(store.files.get(key)!).metadata()).toMatchObject({
+      format: "webp",
+      width: 1200,
+    });
+    expect(
+      (await run(as(admin.id), (tx, c) => getAmapSettings(tx, c))).defaultProducerPhotoUrl,
+    ).toBe(first.url);
+
+    const second = await run(as(admin.id), (tx, c) =>
+      saveDefaultProducerPhoto(tx, c, { file }, store),
+    );
+    expect(second).toMatchObject({ status: "saved", previousUrl: first.url });
+    expect(
+      await run(as(admin.id), (tx, c) =>
+        saveDefaultProducerPhoto(tx, c, { file: new Blob(["pas une image"]) }, store),
+      ),
+    ).toMatchObject({ status: expect.not.stringMatching(/^saved$/) });
+
+    const removed = await run(as(admin.id), (tx, c) => removeDefaultProducerPhoto(tx, c));
+    expect(removed).toMatchObject({ status: "removed" });
+    const [row] = await db.owner
+      .select({ url: amap.defaultProducerPhotoUrl })
+      .from(amap)
+      .where(eq(amap.id, amapA.id));
+    expect(row?.url).toBeNull();
+    const actions = await db.owner
+      .select({ action: auditLog.action })
+      .from(auditLog)
+      .where(eq(auditLog.amapId, amapA.id));
+    expect(actions.map((a) => a.action)).toEqual(
+      expect.arrayContaining(["update_default_producer_photo", "remove_default_producer_photo"]),
+    );
+  });
+
+  it("visuel par défaut des producteurs : refusé au référent et à l'admin sans deuxième vérification (accès refusé)", async () => {
+    const file = await logo();
+    await expect(
+      run(as(referent.id), (tx, c) => saveDefaultProducerPhoto(tx, c, { file }, store)),
+    ).rejects.toThrow(ForbiddenError);
+    await expect(
+      run(as(admin.id, false), (tx, c) => removeDefaultProducerPhoto(tx, c)),
     ).rejects.toThrow(SecondFactorRequiredError);
   });
 

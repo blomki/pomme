@@ -2,8 +2,9 @@ import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { withAmapContext, type AmapContext } from "@/db/context";
-import { amapProducer, page, producer } from "@/db/schema";
+import { amap, amapProducer, page, producer } from "@/db/schema";
 import { uuidv7 } from "@/db/uuid";
+import { DEFAULT_PRODUCER_ILLUSTRATION } from "@/domain/producer-illustration";
 import { ForbiddenError, SecondFactorRequiredError } from "@/server/auth/errors";
 import {
   findPublicPage,
@@ -324,10 +325,28 @@ describe("Pages du site (H2)", () => {
     await db.owner.insert(producer).values({ id: producerId, name: "La ferme de la Mimarnel" });
     await db.owner.insert(amapProducer).values({ amapId: amapA.id, producerId, distanceKm: 2 });
     const home = await visitor((tx) => getPublicHome(tx, amapA.id, NOW));
+    // Sans photo : le panier de Pomme, puis le visuel par défaut de l'AMAP (#182).
     expect(home.producers).toContainEqual(
-      expect.objectContaining({ name: "La ferme de la Mimarnel", distanceKm: 2 }),
+      expect.objectContaining({
+        name: "La ferme de la Mimarnel",
+        distanceKm: 2,
+        photoUrl: DEFAULT_PRODUCER_ILLUSTRATION,
+        photoAlt: "",
+      }),
     );
     expect(home.latestPost).toMatchObject({ imageUrl: null, imageAlt: "" });
+    await db.owner
+      .update(amap)
+      .set({ defaultProducerPhotoUrl: "https://stockage.example.org/pomme/producteurs/d.webp" })
+      .where(eq(amap.id, amapA.id));
+    const withDefault = await visitor((tx) => getPublicHome(tx, amapA.id, NOW));
+    expect(withDefault.producers).toContainEqual(
+      expect.objectContaining({
+        name: "La ferme de la Mimarnel",
+        photoUrl: "https://stockage.example.org/pomme/producteurs/d.webp",
+      }),
+    );
+    await db.owner.update(amap).set({ defaultProducerPhotoUrl: null }).where(eq(amap.id, amapA.id));
   });
 
   it("refuse le référent, l'admin sans deuxième vérification et les autres AMAP (accès refusé)", async () => {
