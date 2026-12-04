@@ -1143,6 +1143,30 @@ test.describe("administration (ordinateur)", () => {
     await page.keyboard.press("Enter");
     await expect(page.getByText("Les Ruches du Vallon enregistré.")).toBeVisible();
     await expect(page.getByRole("region", { name: "Contrat et chèques" })).toContainText(payee);
+
+    // Fiche en cartes (#191) : sur ordinateur, coordonnées et chèques côte à côte.
+    const contact = await page.getByRole("region", { name: "Coordonnées" }).boundingBox();
+    const cheques = await page.getByRole("region", { name: "Contrat et chèques" }).boundingBox();
+    expect(Math.abs(contact!.y - cheques!.y)).toBeLessThan(2);
+    expect(cheques!.x).toBeGreaterThan(contact!.x);
+    // En bas, tous ses produits dans l'AMAP, et le lien vers le catalogue du mois.
+    const products = page.getByRole("region", { name: "Produits de Les Ruches du Vallon" });
+    await expect(products.getByRole("table")).toBeVisible();
+    await expect(products.getByRole("rowheader").first()).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
+    // Écran étroit (320 px) : cartes empilées, sans défilement horizontal (WCAG 1.4.10).
+    await page.setViewportSize({ width: 320, height: 800 });
+    const narrow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(narrow).toBeLessThanOrEqual(0);
+    const contactNarrow = await page.getByRole("region", { name: "Coordonnées" }).boundingBox();
+    const chequesNarrow = await page
+      .getByRole("region", { name: "Contrat et chèques" })
+      .boundingBox();
+    expect(chequesNarrow!.y).toBeGreaterThan(contactNarrow!.y);
+    await products.getByRole("link", { name: "Préparer le catalogue du mois" }).click();
+    await expect(page).toHaveURL(/\/referent\/catalogue\?producteur=/);
   });
 
   test("une personne sans rôle référent n'a pas accès à « Mes producteurs »", async ({

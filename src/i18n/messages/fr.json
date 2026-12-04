@@ -232,7 +232,18 @@
       "cancel": "Annuler",
       "save": "Enregistrer",
       "saved": "{name} enregistré.",
-      "catalogueSoon": "Préparer le catalogue du mois"
+      "products": {
+        "title": "Produits de {name}",
+        "intro": "Tous les produits de ce producteur dans l'AMAP, au dernier prix connu. Les prix, les semaines et les retraits se règlent dans le catalogue du mois.",
+        "empty": "Aucun produit proposé pour l'instant.",
+        "product": "Produit et conditionnement",
+        "price": "Prix",
+        "noPrice": "Sans prix",
+        "others": "{count, plural, one {# produit retiré ou archivé} other {# produits retirés ou archivés}}",
+        "removed": "retiré",
+        "archived": "archivé",
+        "catalogue": "Préparer le catalogue du mois"
+      }
     },
     "catalogue": {
       "back": "Mes producteurs",

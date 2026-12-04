@@ -18,6 +18,7 @@ import { uuidv7 } from "@/db/uuid";
 import { ForbiddenError } from "@/server/auth/errors";
 import {
   getCatalogDraft,
+  listProducerProducts,
   publishCatalog,
   saveCatalogDraft,
   type CatalogLine,
@@ -292,5 +293,27 @@ describe("Produits du catalogue dans l'AMAP (#190)", () => {
     ).rejects.toThrow();
     const availability = await db.owner.select().from(catalogItemAvailability);
     expect(availability.length).toBeGreaterThan(0);
+  });
+
+  it("fiche du référent (#191) : tous les produits dans l'AMAP, par nom, pour qui édite le catalogue", async () => {
+    const list = await withAmapContext(db.app, as(referent.id, amapA.id), (tx, ctx) =>
+      listProducerProducts(tx, ctx, farm.inA, NOW),
+    );
+    expect(list.map((p) => [p.name, p.priceCents, p.removed])).toEqual([
+      ["Confiture, pot de 300 g", 450, false],
+      ["Miel, pot de 500 g", 800, false],
+      ["Œufs, boîte de 6", 340, false],
+      ["Poires, 1 kg", null, false],
+    ]);
+    await expect(
+      withAmapContext(db.app, as(otherReferent.id, amapA.id), (tx, ctx) =>
+        listProducerProducts(tx, ctx, farm.inA, NOW),
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(
+      withAmapContext(db.app, as(admin.id, amapA.id), (tx, ctx) =>
+        listProducerProducts(tx, ctx, farm.inA, NOW),
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenError);
   });
 });
