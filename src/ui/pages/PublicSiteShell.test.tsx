@@ -80,6 +80,14 @@ describe("PublicSiteShell", () => {
     ]);
   });
 
+  it("mentions légales mises aussi dans le menu : un seul lien en pied de page", () => {
+    renderShell({ menu: [...menu, { title: "Mentions légales", path: "/mentions-legales" }] });
+    const nav = within(screen.getByRole("contentinfo")).getByRole("navigation", {
+      name: "Liens du site",
+    });
+    expect(within(nav).getAllByRole("link", { name: "Mentions légales" })).toHaveLength(1);
+  });
+
   it("sans réseau ni menu : ni icône ni bouton Menu", () => {
     renderShell({ socialLinks: [], menu: [] });
     expect(screen.queryByRole("button", { name: "Menu" })).not.toBeInTheDocument();

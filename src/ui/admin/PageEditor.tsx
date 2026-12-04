@@ -18,7 +18,13 @@ import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 
 import { ACCEPTED_IMAGE_TYPES } from "@/domain/images";
-import { PAGE_LIMITS, shareTexts, suggestPageSlug, type RichDoc } from "@/domain/pages";
+import {
+  PAGE_LIMITS,
+  shareTexts,
+  suggestPageSlug,
+  toEditorJson,
+  type RichDoc,
+} from "@/domain/pages";
 import type { PageEditView, SavePageProblem } from "@/server/pages";
 import { savePageAction, uploadPageImageAction } from "@/server/pages-actions";
 
@@ -111,7 +117,8 @@ export function PageEditor({
       title: values.title,
       slug: values.slug,
       summary: values.summary,
-      body: body ?? page.body,
+      // Texte non modifié : renvoyé au format de l'éditeur, comme s'il avait été modifié.
+      body: body ?? toEditorJson(page.body),
       imageUrl: values.imageUrl,
       imageAlt: values.imageAlt,
       inMenu: values.inMenu,
@@ -320,9 +327,16 @@ export function PageEditor({
                 <Typography id={`${id}-texte`} variant="titleMedium" component="h2" sx={{ mb: 1 }}>
                   {te("body")}
                 </Typography>
+                {page.role === "legal" && (
+                  <Alert severity="info" sx={{ mb: 1 }}>
+                    {te("legalHelp")}
+                  </Alert>
+                )}
                 {problemOf("body") && (
                   <Alert severity="error" sx={{ mb: 1 }}>
-                    {te("bodyInvalid")}
+                    {problemOf("body")?.problem === "placeholders"
+                      ? te("bodyPlaceholders")
+                      : te("bodyInvalid")}
                   </Alert>
                 )}
                 <RichTextEditor

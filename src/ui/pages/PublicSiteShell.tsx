@@ -283,7 +283,9 @@ export function PublicSiteShell({
               {[
                 { href: base, label: t("homeLink") },
                 ...menu
-                  .filter((item) => item.path !== "")
+                  // L'accueil et les mentions légales ont déjà leur lien : pas de doublon si
+                  // l'admin les a aussi mis dans le menu.
+                  .filter((item) => item.path !== "" && item.path !== legalPath)
                   .map((item) => ({ href: `${base}${item.path}`, label: item.title })),
                 { href: `${base}/adherer`, label: t("join") },
                 ...(legalPath ? [{ href: `${base}${legalPath}`, label: t("legal") }] : []),
