@@ -42,7 +42,7 @@ import { ConfirmDialog } from "../feedback/ConfirmDialog";
 import { useSnackbar } from "../feedback/SnackbarProvider";
 import { SectionTitle } from "../layout/SectionTitle";
 import { StepCard } from "../layout/StepCard";
-import { m3 } from "../theme/create-theme";
+import { m3, SHAPE } from "../theme/create-theme";
 
 type Audience = "all_members" | "producer_customers";
 type Field = "subject" | "body";
@@ -165,7 +165,7 @@ export function GroupEmail({ amapSlug, view }: { amapSlug: string; view: Compose
                       key={value}
                       variant="outlined"
                       sx={{
-                        borderRadius: "16px",
+                        borderRadius: SHAPE.medium,
                         px: 2,
                         py: 1.5,
                         borderColor: selected ? m3("secondary") : m3("outlineVariant"),
@@ -332,7 +332,11 @@ export function GroupEmail({ amapSlug, view }: { amapSlug: string; view: Compose
               </Box>
               <Paper
                 variant="outlined"
-                sx={{ borderRadius: "16px", overflow: "hidden", borderColor: m3("outlineVariant") }}
+                sx={{
+                  borderRadius: SHAPE.medium,
+                  overflow: "hidden",
+                  borderColor: m3("outlineVariant"),
+                }}
               >
                 <Box sx={{ px: 2.5, py: 1.5, bgcolor: m3("secondary"), color: m3("onSecondary") }}>
                   <Typography sx={{ fontWeight: 700 }}>{view.amap.name}</Typography>

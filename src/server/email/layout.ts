@@ -109,7 +109,7 @@ export function renderEmail(brand: EmailBrand, body: EmailBody): EmailContent {
     `<p style="margin:0 0 16px;font-family:${FONT};font-size:${size}px;line-height:1.5;color:${color};${extra}">${content}</p>`;
 
   const badge = body.badge
-    ? `<p style="margin:0 0 16px;"><span style="display:inline-block;padding:6px 14px;border-radius:16px;background:${SUCCESS.background};color:${SUCCESS.text};font-family:${FONT};font-size:14px;font-weight:bold;">${e(body.badge)}</span></p>`
+    ? `<p style="margin:0 0 16px;"><span style="display:inline-block;padding:6px 14px;border-radius:8px;background:${SUCCESS.background};color:${SUCCESS.text};font-family:${FONT};font-size:14px;font-weight:bold;">${e(body.badge)}</span></p>`
     : "";
 
   const cell = (content: string, align: "left" | "right", extra = "") =>
@@ -145,8 +145,8 @@ ${amounts.rows
 
   const button = body.action
     ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 24px;"><tr>
-<td style="border-radius:20px;background:${c.button};">
-<a href="${e(body.action.url)}" style="display:inline-block;padding:12px 24px;font-family:${FONT};font-size:16px;font-weight:bold;color:${c.onButton};text-decoration:none;border-radius:20px;">${e(body.action.label)}</a>
+<td style="border-radius:12px;background:${c.button};">
+<a href="${e(body.action.url)}" style="display:inline-block;padding:12px 24px;font-family:${FONT};font-size:16px;font-weight:bold;color:${c.onButton};text-decoration:none;border-radius:12px;">${e(body.action.label)}</a>
 </td></tr></table>
 ${paragraph(e(body.action.url), c.muted, 13, "word-break:break-all;")}`
     : "";
@@ -163,8 +163,8 @@ ${paragraph(e(body.action.url), c.muted, 13, "word-break:break-all;")}`
 ${body.preview ? `<div style="display:none;max-height:0;overflow:hidden;">${e(body.preview)}</div>` : ""}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${c.background};">
 <tr><td align="center" style="padding:24px 12px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:${c.card};border-radius:16px;border:1px solid ${c.outline};">
-<tr><td style="padding:16px 24px;background:${c.header};border-radius:16px 16px 0 0;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:${c.card};border-radius:12px;border:1px solid ${c.outline};">
+<tr><td style="padding:16px 24px;background:${c.header};border-radius:12px 12px 0 0;">
 <p style="margin:0;font-family:${FONT};font-size:20px;font-weight:bold;color:${c.onHeader};">${e(brand.name)}</p>
 </td></tr>
 <tr><td style="padding:24px;">

@@ -39,7 +39,10 @@ test.describe("commande du mois (téléphone)", () => {
     await signInByEmail(page, request, FAMILY);
     await page.goto(ORDER);
     await expect(page.getByRole("heading", { level: 1, name: /^Commande de / })).toBeVisible();
-    await expect(page.getByText(/^\d+ producteurs sur \d+ traités$/)).toBeVisible();
+    // Dans <main> : pendant l'affichage progressif, Next.js garde une copie cachée hors de <main>.
+    await expect(
+      page.getByRole("main").getByText(/^\d+ producteurs sur \d+ traités$/),
+    ).toBeVisible();
     await expectNoSeriousA11yViolations(page);
 
     // Chez la chèvrerie : quantité au clavier, flèche vers le haut.
@@ -202,7 +205,9 @@ test.describe("commande du mois (téléphone)", () => {
     for (const width of [375, 768, 1280, 1920]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto("/hommesdeterre/famille");
-      await expect(page.getByText(/^Votre adhésion n'est pas en cours/)).toBeVisible();
+      await expect(
+        page.getByRole("main").getByText(/^Votre adhésion n'est pas en cours/),
+      ).toBeVisible();
       const { scrollWidth, innerWidth } = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
         innerWidth: window.innerWidth,
@@ -222,7 +227,9 @@ test.describe("commande du mois (téléphone)", () => {
     await page.emulateMedia({ colorScheme: "dark" });
     await signInByEmail(page, request, EXPIRED);
     await page.goto("/hommesdeterre/famille");
-    await expect(page.getByText(/^Votre adhésion n'est pas en cours/)).toBeVisible();
+    await expect(
+      page.getByRole("main").getByText(/^Votre adhésion n'est pas en cours/),
+    ).toBeVisible();
     await expect(
       page.getByRole("region", { name: /^Commande de / }).getByRole("link", {
         name: "Passer ma commande",

@@ -23,6 +23,7 @@ import { CONTRAST_PAIRS, contrastRatio } from "./contrast";
 import type { ThemeConfig } from "./key-colors";
 import { createM3Schemes, M3_ROLES, type M3Scheme } from "./m3-colors";
 import type { M3TypographyVariant } from "./typography";
+import { SHAPE } from "./create-theme";
 
 const TYPOGRAPHY_VARIANTS: M3TypographyVariant[] = [
   "displayLarge",
@@ -71,7 +72,7 @@ function Swatches({ scheme }: { scheme: M3Scheme }) {
           sx={{
             backgroundColor: scheme[role],
             color: readableOn(scheme[role]),
-            borderRadius: 2,
+            borderRadius: SHAPE.medium,
             p: 1.5,
             border: "1px solid",
             borderColor: "divider",
@@ -122,7 +123,7 @@ function ContrastTable({ scheme }: { scheme: M3Scheme }) {
                       backgroundColor: scheme[background],
                       color: scheme[foreground],
                       px: 1,
-                      borderRadius: 1,
+                      borderRadius: SHAPE.medium,
                     }}
                   >
                     {foreground} / {background}
@@ -141,7 +142,7 @@ function ContrastTable({ scheme }: { scheme: M3Scheme }) {
                         height: 16,
                         backgroundColor: scheme[background],
                         border: `2px solid ${scheme[foreground]}`,
-                        borderRadius: 0.5,
+                        borderRadius: SHAPE.small,
                       }}
                     />
                     {foreground} / {background}

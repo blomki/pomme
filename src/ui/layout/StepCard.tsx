@@ -4,7 +4,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { useId, type ReactNode } from "react";
 
-import { m3 } from "../theme/create-theme";
+import { m3, SHAPE } from "../theme/create-theme";
 
 /**
  * Carte d'étape numérotée (charte du 2026-11-26) : pastille ronde avec le numéro, titre, contenu.
@@ -25,7 +25,7 @@ export function StepCard({
       component="section"
       aria-labelledby={id}
       variant="outlined"
-      sx={{ borderRadius: "16px", borderColor: m3("outlineVariant"), px: 3, py: 2.5 }}
+      sx={{ borderRadius: SHAPE.medium, borderColor: m3("outlineVariant"), px: 3, py: 2.5 }}
     >
       <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", mb: 2 }}>
         <Box
@@ -33,7 +33,7 @@ export function StepCard({
           sx={{
             width: 24,
             height: 24,
-            borderRadius: "50%",
+            borderRadius: SHAPE.circle,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",

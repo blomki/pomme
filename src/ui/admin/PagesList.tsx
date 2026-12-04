@@ -29,7 +29,7 @@ import type { AdminPageRow, AdminPages } from "@/server/pages";
 import { movePageInMenuAction, setPageInMenuAction } from "@/server/pages-actions";
 
 import { useSnackbar } from "../feedback/SnackbarProvider";
-import { m3 } from "../theme/create-theme";
+import { m3, SHAPE } from "../theme/create-theme";
 import type { M3Role } from "../theme/m3-colors";
 import { visuallyHidden } from "../visually-hidden";
 import { PageBanner } from "../layout/PageBanner";
@@ -203,7 +203,7 @@ export function PagesList({
                   pl: 1.5,
                   pr: 0.5,
                   py: 0.25,
-                  borderRadius: 2,
+                  borderRadius: SHAPE.medium,
                   bgcolor: m3("surfaceContainer"),
                 }}
               >
@@ -263,7 +263,7 @@ export function PagesList({
       <Typography
         variant="bodyMedium"
         color="text.secondary"
-        sx={{ p: 2, borderRadius: 3, bgcolor: m3("surfaceContainerLow") }}
+        sx={{ p: 2, borderRadius: SHAPE.medium, bgcolor: m3("surfaceContainerLow") }}
       >
         {t("note")}
       </Typography>

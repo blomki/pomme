@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import type { Contact } from "@/server/contacts";
 
 import { ContactButtons } from "./ContactButtons";
+import { SHAPE } from "../theme/create-theme";
 
 /**
  * Contacts du producteur et de ses référents (story H4) : « Appeler » et « Écrire sur Signal »,
@@ -22,7 +23,7 @@ export function ProducerContacts({ contacts }: { contacts: Contact[] }) {
       variant="outlined"
       component="section"
       aria-labelledby="contacts"
-      sx={{ p: 2, mt: 3, borderRadius: 3 }}
+      sx={{ p: 2, mt: 3, borderRadius: SHAPE.medium }}
     >
       <Typography id="contacts" variant="titleMedium" component="h2" sx={{ mb: 1 }}>
         {t("title")}

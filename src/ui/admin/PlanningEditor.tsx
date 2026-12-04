@@ -37,7 +37,7 @@ import {
 import type { PlanningEditorView } from "@/server/duty-planning";
 
 import { useSnackbar } from "../feedback/SnackbarProvider";
-import { m3 } from "../theme/create-theme";
+import { m3, SHAPE } from "../theme/create-theme";
 import type { M3Role } from "../theme/m3-colors";
 
 import { PendingNotice } from "./PendingNotice";
@@ -290,7 +290,7 @@ export function PlanningEditor({ amapSlug, view }: { amapSlug: string; view: Pla
                                   width: "100%",
                                   minHeight: 40,
                                   px: 1,
-                                  borderRadius: 1,
+                                  borderRadius: SHAPE.medium,
                                   border: 1,
                                   borderColor: "divider",
                                   bgcolor: "background.paper",
