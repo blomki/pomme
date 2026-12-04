@@ -24,6 +24,7 @@ describe("Migrations", () => {
       "admin_task",
       "amap",
       "amap_producer",
+      "amap_product",
       "amap_role",
       "audit_log",
       "catalog",

@@ -49,6 +49,55 @@ export function sameProductName(a: string, b: string): boolean {
 
 export type DraftLine = { name: string; removed: boolean };
 
+// --- Produits d'un producteur dans une AMAP (fiche #190, ADR 0059) ----------------------------
+
+/** Premier jour d'un mois « 2026-12 » : « 2026-12-01 ». */
+const firstDay = (month: string) => `${month}-01`;
+
+/**
+ * État d'un produit dans le catalogue d'un mois modifiable : archivé (liste « Produits
+ * archivés »), retiré (« Produits retirés ») ou proposé.
+ * - L'archivage vaut pour l'AMAP, quel que soit le mois.
+ * - Le catalogue enregistré de ce mois fait foi (ce qu'on y a retiré, ou remis).
+ * - Sinon, un retrait « à partir de » ce mois ou d'un mois antérieur s'applique.
+ */
+export function productMonthState(
+  month: string,
+  item: { removedAt: Date | null } | null,
+  amapProduct: { removedFrom: string | null; archivedAt: Date | null } | null,
+): { removed: boolean; archived: boolean } {
+  if (amapProduct?.archivedAt) return { removed: true, archived: true };
+  if (item) return { removed: item.removedAt !== null, archived: false };
+  const from = amapProduct?.removedFrom ?? null;
+  return { removed: from !== null && from <= firstDay(month), archived: false };
+}
+
+/**
+ * Nouveau « retiré à partir de » après l'enregistrement du mois `month` : un retrait vaut pour
+ * ce mois et les suivants (un retrait plus ancien reste) ; un produit remis en ligne n'en a
+ * plus (les catalogues déjà enregistrés des mois d'avant gardent, eux, leur retrait).
+ */
+export function nextRemovedFrom(
+  current: string | null,
+  month: string,
+  removed: boolean,
+): string | null {
+  if (!removed) return null;
+  return current !== null && current <= firstDay(month) ? current : firstDay(month);
+}
+
+/**
+ * Prix proposé pour un produit ce mois-ci : celui du catalogue du mois s'il y est, sinon le prix
+ * de départ de l'AMAP (dernier prix, ou celui du fichier d'import). null : pas encore de prix,
+ * le produit est affiché mais non proposé aux familles.
+ */
+export function startingPrice(
+  item: { priceCents: number } | null,
+  amapProduct: { priceCents: number | null } | null,
+): number | null {
+  return item?.priceCents ?? amapProduct?.priceCents ?? null;
+}
+
 /**
  * Noms en double parmi les produits proposés (non retirés) d'un brouillon : un catalogue ne
  * propose pas deux fois le même produit.
@@ -86,12 +135,19 @@ export type PublishProblem = { kind: "empty" } | { kind: "no_week"; names: strin
 
 /**
  * Ce qui empêche de publier un catalogue : aucun produit proposé, ou un produit proposé
- * disponible à aucune semaine (il faut cocher ses semaines, ou le retirer). Null : publiable.
+ * disponible à aucune semaine (il faut cocher ses semaines, ou le retirer). Un produit sans prix n'est pas proposé : il
+ * ne compte pas. Null : publiable.
  */
 export function publishProblem(
-  lines: ReadonlyArray<{ name: string; removed: boolean; available: readonly string[] }>,
+  lines: ReadonlyArray<{
+    name: string;
+    removed: boolean;
+    available: readonly string[];
+    /** null : produit sans prix, affiché mais non proposé ; il ne bloque pas (fiche #190). */
+    priceCents?: number | null;
+  }>,
 ): PublishProblem | null {
-  const offered = lines.filter((l) => !l.removed);
+  const offered = lines.filter((l) => !l.removed && l.priceCents !== null);
   if (offered.length === 0) return { kind: "empty" };
   const withoutWeek = offered.filter((l) => l.available.length === 0).map((l) => l.name);
   return withoutWeek.length > 0 ? { kind: "no_week", names: withoutWeek } : null;

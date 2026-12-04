@@ -1,12 +1,16 @@
 "use client";
 
 import Add from "@mui/icons-material/Add";
+import EditOutlined from "@mui/icons-material/EditOutlined";
+import ExpandLess from "@mui/icons-material/ExpandLess";
+import ExpandMore from "@mui/icons-material/ExpandMore";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
 import Chip from "@mui/material/Chip";
 import FormControlLabel from "@mui/material/FormControlLabel";
+import IconButton from "@mui/material/IconButton";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Table from "@mui/material/Table";
@@ -15,10 +19,9 @@ import TableCell from "@mui/material/TableCell";
 import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
-import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useTranslations } from "next-intl";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import { availabilityForWeeks, formatEuros, parsePriceCents, priceInput } from "@/domain/catalog";
 import { formatDate } from "@/i18n/dates";
@@ -28,35 +31,53 @@ import { publishCatalogAction, saveCatalogDraftAction } from "@/server/catalogs-
 import { useSnackbar } from "../feedback/SnackbarProvider";
 import { visuallyHidden } from "../visually-hidden";
 
+import { ProductDialog, type ProductValues } from "./ProductDialog";
+
 type Line = {
   key: string;
   itemId?: string;
-  /** Fiche produit, pour reprendre ses semaines du mois précédent (absente : nouveau produit). */
+  /** Fiche produit (absente : produit ajouté ici, pas encore enregistré). */
   productId?: string;
   name: string;
+  /** Saisie telle quelle ; vide : pas de prix, produit affiché mais non proposé (fiche #190). */
   price: string;
   available: string[];
   removed: boolean;
+  archived: boolean;
 };
 
 const day = (date: string, pattern: string) => formatDate(`${date}T12:00:00Z`, pattern);
+
+/** Le produit a un prix valable : il peut être proposé (semaines cochables). */
+const hasPrice = (line: Line) => parsePriceCents(line.price) !== null;
+
+/** Prix affiché : en euros, ou la saisie telle quelle si elle n'est pas encore valable. */
+function PriceText({ line }: { line: Line }) {
+  const t = useTranslations("Catalog");
+  if (line.price.trim() === "") {
+    return <Chip size="small" variant="outlined" label={t("noPrice")} title={t("noPriceHelp")} />;
+  }
+  const cents = parsePriceCents(line.price);
+  return <span>{cents === null ? line.price : formatEuros(cents)}</span>;
+}
 
 /** Ce dont chaque disposition a besoin pour afficher et modifier les produits du catalogue. */
 type LinesProps = {
   lines: Line[];
   active: Line[];
   distributions: CatalogDistribution[];
-  update: (key: string, change: Partial<Line>) => void;
   toggle: (line: Line, distributionId: string, checked: boolean) => void;
+  remove: (line: Line) => void;
+  edit: (line: Line) => void;
   errorOf: (line: Line, field: LineError["field"]) => boolean;
-  /** Consultation seulement : champs en lecture, cases figées, pas de « Retirer ». */
+  /** Consultation seulement : cases figées, ni crayon ni « Retirer ». */
   readOnly: boolean;
 };
 
 /**
  * Brouillon du catalogue d'un mois pour un producteur dans une AMAP (story C2) : un produit par
- * ligne (nom avec son conditionnement, prix, une case par semaine), produits retirés de ce
- * catalogue, ajout d'un produit. Tout est enregistré d'un coup (« Enregistrer le brouillon »).
+ * ligne (nom avec son conditionnement, prix, une case par semaine), produits retirés, produits
+ * archivés, ajout d'un produit. Tout est enregistré d'un coup (« Enregistrer le brouillon »).
  *
  * Deux dispositions, mêmes règles : `table` pour le référent sur ordinateur (écran R6), `cards`
  * pour le producteur sur téléphone (écran P2, une carte par produit).
@@ -65,9 +86,14 @@ type LinesProps = {
  * ou des commandes clôturées. Le parent remonte ce composant (`key`) quand le statut change,
  * pour repartir du catalogue enregistré.
  *
- * Fiche #163 : un mois sans catalogue affiche d'office les produits du dernier catalogue de
- * l'AMAP (rien n'est enregistré avant « Enregistrer ») ; « Reprendre les disponibilités de
- * [mois précédent] » coche les mêmes numéros de semaine, avec « Annuler ».
+ * Fiche #163 : « Reprendre les disponibilités de [mois précédent] » coche les mêmes numéros de
+ * semaine, avec « Annuler ».
+ *
+ * Fiche #190 (ADR 0059) : tous les produits du producteur sont affichés, même jamais mis au
+ * catalogue (un produit sans prix est affiché mais pas proposé, ses semaines restent
+ * décochées). Nom et prix ne se modifient que par le crayon de la ligne, dans une modale.
+ * Retirer vaut pour ce mois et les suivants ; un produit retiré peut être archivé (liste
+ * repliée « Produits archivés »), d'où on le remet en ligne sans semaine cochée.
  */
 export function CatalogEditor({
   amapSlug,
@@ -84,6 +110,7 @@ export function CatalogEditor({
 }) {
   const t = useTranslations("Catalog");
   const showSnackbar = useSnackbar();
+  const archivedId = useId();
   const openIds = draft.distributions.filter((d) => d.isOpen).map((d) => d.id);
   const [lines, setLines] = useState<Line[]>(
     draft.lines.map((l) => ({
@@ -91,13 +118,15 @@ export function CatalogEditor({
       itemId: l.itemId ?? undefined,
       productId: l.productId,
       name: l.name,
-      price: priceInput(l.priceCents),
+      price: l.priceCents === null ? "" : priceInput(l.priceCents),
       available: l.available,
       removed: l.removed,
+      archived: l.archived,
     })),
   );
-  const [newName, setNewName] = useState("");
-  const [newPrice, setNewPrice] = useState("");
+  // Modale ouverte : sur une ligne (sa clé), ou pour un nouveau produit (« new »).
+  const [dialog, setDialog] = useState<string | null>(null);
+  const [showArchived, setShowArchived] = useState(false);
   const [errors, setErrors] = useState<LineError[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -118,21 +147,30 @@ export function CatalogEditor({
         : line.available.filter((id) => id !== distributionId),
     });
 
-  const addProduct = () => {
-    if (!newName.trim()) return;
-    setLines((current) => [
-      ...current,
-      {
-        key: `new-${nextKey.current++}`,
-        name: newName,
-        price: newPrice,
-        // Nouveau produit : disponible à toutes les distributions ouvertes du mois.
-        available: openIds,
-        removed: false,
-      },
-    ]);
-    setNewName("");
-    setNewPrice("");
+  const editing = dialog && dialog !== "new" ? lines.find((l) => l.key === dialog) : undefined;
+
+  /** Fin de la modale : la ligne change (ou s'ajoute) dans le brouillon. */
+  const applyDialog = (values: ProductValues) => {
+    if (editing) {
+      update(editing.key, {
+        ...values,
+        // Sans prix, plus de semaine : le produit n'est pas proposé.
+        ...(values.price === "" ? { available: [] } : {}),
+      });
+    } else {
+      setLines((current) => [
+        ...current,
+        {
+          key: `new-${nextKey.current++}`,
+          ...values,
+          // Nouveau produit avec un prix : disponible à toutes les distributions ouvertes.
+          available: values.price === "" ? [] : openIds,
+          removed: false,
+          archived: false,
+        },
+      ]);
+    }
+    setDialog(null);
   };
 
   const showProblem = (message: string) => {
@@ -145,12 +183,14 @@ export function CatalogEditor({
     const result = await saveCatalogDraftAction(amapSlug, {
       amapProducerId,
       month: draft.month,
-      lines: lines.map(({ itemId, name, price, available, removed }) => ({
+      lines: lines.map(({ itemId, productId, name, price, available, removed, archived }) => ({
         ...(itemId ? { itemId } : {}),
+        ...(productId ? { productId } : {}),
         name,
         price,
         available,
         removed,
+        archived,
       })),
     });
     if (result.status === "saved") {
@@ -212,9 +252,10 @@ export function CatalogEditor({
   };
 
   /**
-   * « Reprendre les disponibilités de [mois précédent] » (fiche #163) : chaque produit prend les
-   * mêmes numéros de semaine que le mois précédent ; un produit absent ce mois-là est décoché.
-   * Rien n'est enregistré : « Annuler » rétablit les cases d'avant.
+   * « Reprendre les disponibilités de [mois précédent] » (fiche #163) : chaque produit proposé
+   * prend les mêmes numéros de semaine que le mois précédent ; un produit absent ce mois-là est
+   * décoché, un produit sans prix reste sans semaine. Rien n'est enregistré : « Annuler »
+   * rétablit les cases d'avant.
    */
   const reuseWeeks = () => {
     if (!draft.previous) return;
@@ -222,7 +263,7 @@ export function CatalogEditor({
     const before = lines;
     setLines(
       lines.map((l) =>
-        l.removed
+        l.removed || !hasPrice(l)
           ? l
           : {
               ...l,
@@ -240,7 +281,8 @@ export function CatalogEditor({
   };
 
   const active = lines.filter((l) => !l.removed);
-  const removed = lines.filter((l) => l.removed);
+  const removed = lines.filter((l) => l.removed && !l.archived);
+  const archived = lines.filter((l) => l.archived);
   const errorOf = (line: Line, field: LineError["field"]) =>
     errors.some((e) => e.field === field && lines.indexOf(line) === e.line);
 
@@ -262,11 +304,36 @@ export function CatalogEditor({
     lines,
     active,
     distributions: draft.distributions,
-    update,
     toggle,
+    remove: (line) => update(line.key, { removed: true }),
+    edit: (line) => setDialog(line.key),
     errorOf,
     readOnly: draft.readOnly,
   };
+
+  /** Une ligne des listes « retirés » et « archivés » : nom, prix, puis ses boutons. */
+  const listRow = (line: Line, i: number, actions: React.ReactNode) => (
+    <Stack
+      component="li"
+      key={line.key}
+      direction="row"
+      spacing={2}
+      sx={{
+        alignItems: "center",
+        flexWrap: "wrap",
+        px: 2,
+        py: 1,
+        borderTop: i === 0 ? 0 : 1,
+        borderColor: "divider",
+      }}
+    >
+      <Typography sx={{ flexGrow: 1 }}>{line.name}</Typography>
+      <Typography component="span" sx={{ color: "text.secondary" }}>
+        <PriceText line={line} />
+      </Typography>
+      {!draft.readOnly && actions}
+    </Stack>
+  );
 
   return (
     <Box component="form" onSubmit={(e) => void save(e)} noValidate>
@@ -284,7 +351,7 @@ export function CatalogEditor({
         </Alert>
       )}
 
-      {/* Produits repris d'office, pas encore enregistrés pour ce mois (fiche #163). */}
+      {/* Produits affichés d'office, pas encore enregistrés pour ce mois (fiches #163, #190). */}
       {!draft.readOnly && draft.status === null && lines.length > 0 && (
         <Alert severity="info" sx={{ mb: 2 }}>
           {t("offeredNote", { month: monthLabel })}
@@ -310,50 +377,10 @@ export function CatalogEditor({
       )}
 
       {!draft.readOnly && (
-        <Box
-          component="fieldset"
-          sx={{ border: 0, p: 0, m: 0, mb: 3 }}
-          aria-describedby="add-product-help"
-        >
-          <Typography component="legend" variant="titleMedium" sx={{ mb: 1 }}>
-            {t("addTitle")}
-          </Typography>
-          <Stack
-            direction={{ xs: "column", sm: "row" }}
-            spacing={2}
-            sx={{ alignItems: "flex-start" }}
-          >
-            <TextField
-              label={t("newName")}
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              // Entrée ajoute le produit (et n'enregistre pas tout le brouillon).
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  addProduct();
-                }
-              }}
-              helperText={<span id="add-product-help">{t("newNameHelp")}</span>}
-              sx={{ flexGrow: 1, width: { xs: "100%", sm: "auto" } }}
-            />
-            <TextField
-              label={t("newPrice")}
-              value={newPrice}
-              onChange={(e) => setNewPrice(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  addProduct();
-                }
-              }}
-              inputMode="decimal"
-              sx={{ width: 140 }}
-            />
-            <Button startIcon={<Add />} onClick={addProduct} sx={{ mt: 1 }}>
-              {t("add")}
-            </Button>
-          </Stack>
+        <Box sx={{ mb: 3 }}>
+          <Button variant="outlined" startIcon={<Add />} onClick={() => setDialog("new")}>
+            {t("add")}
+          </Button>
         </Box>
       )}
 
@@ -366,40 +393,73 @@ export function CatalogEditor({
             {t("removedIntro")}
           </Typography>
           <Paper variant="outlined" component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
-            {removed.map((line, i) => (
-              <Stack
-                component="li"
-                key={line.key}
-                direction="row"
-                spacing={2}
-                sx={{
-                  alignItems: "center",
-                  px: 2,
-                  py: 1,
-                  borderTop: i === 0 ? 0 : 1,
-                  borderColor: "divider",
-                }}
-              >
-                <Typography sx={{ flexGrow: 1 }}>{line.name}</Typography>
-                <Typography sx={{ color: "text.secondary" }}>
-                  {/* Le prix saisi, tel quel s'il n'est pas encore valable. */}
-                  {(() => {
-                    const cents = parsePriceCents(line.price);
-                    return cents === null ? line.price : formatEuros(cents);
-                  })()}
-                </Typography>
-                {!draft.readOnly && (
+            {removed.map((line, i) =>
+              listRow(
+                line,
+                i,
+                <Stack direction="row" spacing={1}>
                   <Button
                     size="small"
-                    onClick={() => update(line.key, { removed: false, available: openIds })}
+                    onClick={() =>
+                      update(line.key, {
+                        removed: false,
+                        available: hasPrice(line) ? openIds : [],
+                      })
+                    }
                     aria-label={t("restoreOf", { name: line.name })}
                   >
                     {t("restore")}
                   </Button>
-                )}
-              </Stack>
-            ))}
+                  <Button
+                    size="small"
+                    onClick={() => update(line.key, { archived: true, available: [] })}
+                    aria-label={t("archiveOf", { name: line.name })}
+                  >
+                    {t("archive")}
+                  </Button>
+                </Stack>,
+              ),
+            )}
           </Paper>
+        </Box>
+      )}
+
+      {archived.length > 0 && (
+        <Box component="section" aria-labelledby="archived-title" sx={{ mb: 3 }}>
+          <Typography id="archived-title" variant="titleMedium" component="h2">
+            <Button
+              onClick={() => setShowArchived((open) => !open)}
+              aria-expanded={showArchived}
+              aria-controls={archivedId}
+              endIcon={showArchived ? <ExpandLess /> : <ExpandMore />}
+              sx={{ font: "inherit", px: 1, ml: -1 }}
+            >
+              {t("archivedTitle", { count: archived.length })}
+            </Button>
+          </Typography>
+          <Box id={archivedId} hidden={!showArchived}>
+            <Typography variant="bodySmall" sx={{ color: "text.secondary", mb: 1 }}>
+              {t("archivedIntro")}
+            </Typography>
+            <Paper variant="outlined" component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
+              {archived.map((line, i) =>
+                listRow(
+                  line,
+                  i,
+                  <Button
+                    size="small"
+                    // Remis en ligne : dans ce catalogue et les suivants, sans semaine cochée.
+                    onClick={() =>
+                      update(line.key, { archived: false, removed: false, available: [] })
+                    }
+                    aria-label={t("unarchiveOf", { name: line.name })}
+                  >
+                    {t("unarchive")}
+                  </Button>,
+                ),
+              )}
+            </Paper>
+          </Box>
         </Box>
       )}
 
@@ -427,36 +487,66 @@ export function CatalogEditor({
           </Stack>
         </>
       )}
+
+      {dialog && (
+        <ProductDialog
+          open
+          // Remonté à chaque ouverture : repart des valeurs de la ligne.
+          key={dialog}
+          title={editing ? t("dialog.editTitle", { name: editing.name }) : t("addTitle")}
+          initial={editing ? { name: editing.name, price: editing.price } : { name: "", price: "" }}
+          onClose={() => setDialog(null)}
+          onSubmit={applyDialog}
+        />
+      )}
     </Box>
   );
 }
 
-/** Nom affiché d'une ligne, même avant que le produit ait un nom. */
-function useLineName() {
+/** Message d'erreur d'une ligne, renvoyé par le serveur (nom ou prix refusé). */
+function LineErrors({ line, errorOf }: { line: Line; errorOf: LinesProps["errorOf"] }) {
   const t = useTranslations("Catalog");
-  return (lines: Line[], line: Line) =>
-    line.name.trim() || t("productOf", { number: lines.indexOf(line) + 1 });
+  const messages = [
+    errorOf(line, "name") ? t("errors.name") : null,
+    errorOf(line, "price") ? t("errors.price") : null,
+  ].filter(Boolean);
+  return messages.length > 0 ? (
+    <Typography variant="bodySmall" sx={{ color: "error.main", display: "block" }}>
+      {messages.join(" ")}
+    </Typography>
+  ) : null;
+}
+
+/** Crayon d'une ligne : ouvre la modale du produit. */
+function EditButton({ line, edit }: { line: Line; edit: LinesProps["edit"] }) {
+  const t = useTranslations("Catalog");
+  return (
+    <IconButton onClick={() => edit(line)} aria-label={t("editOf", { name: line.name })}>
+      <EditOutlined />
+    </IconButton>
+  );
 }
 
 /** Référent, sur ordinateur : un tableau, une colonne par semaine. */
 function LinesTable({
-  lines,
   active,
   distributions,
-  update,
   toggle,
+  remove,
+  edit,
   errorOf,
   readOnly,
 }: LinesProps) {
   const t = useTranslations("Catalog");
-  const nameOf = useLineName();
   return (
     <TableContainer component={Paper} variant="outlined" sx={{ overflowX: "auto", mb: 2 }}>
       <Table size="small">
         <TableHead>
           <TableRow>
             <TableCell scope="col">{t("product")}</TableCell>
-            <TableCell scope="col">{t("price")}</TableCell>
+            <TableCell scope="col" align="right">
+              {t("price")}
+            </TableCell>
             {distributions.map((d, index) => (
               <TableCell key={d.id} scope="col" align="center">
                 <Stack sx={{ alignItems: "center" }}>
@@ -467,80 +557,56 @@ function LinesTable({
                 </Stack>
               </TableCell>
             ))}
-            <TableCell>
-              <Box component="span" sx={visuallyHidden}>
-                {t("remove")}
-              </Box>
-            </TableCell>
+            {!readOnly && (
+              <TableCell>
+                <Box component="span" sx={visuallyHidden}>
+                  {t("edit")}
+                </Box>
+              </TableCell>
+            )}
           </TableRow>
         </TableHead>
         <TableBody>
-          {active.map((line) => {
-            const index = lines.indexOf(line);
-            const name = nameOf(lines, line);
-            return (
-              <TableRow key={line.key}>
-                <TableCell sx={{ minWidth: 220 }}>
-                  <TextField
-                    value={line.name}
-                    onChange={(e) => update(line.key, { name: e.target.value })}
-                    size="small"
-                    fullWidth
-                    error={errorOf(line, "name")}
-                    helperText={errorOf(line, "name") ? t("errors.name") : undefined}
+          {active.map((line) => (
+            <TableRow key={line.key}>
+              <TableCell sx={{ minWidth: 200 }}>
+                {line.name}
+                <LineErrors line={line} errorOf={errorOf} />
+              </TableCell>
+              <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
+                <PriceText line={line} />
+              </TableCell>
+              {distributions.map((d) => (
+                <TableCell key={d.id} align="center">
+                  <Checkbox
+                    checked={line.available.includes(d.id)}
+                    disabled={!d.isOpen || readOnly || !hasPrice(line)}
+                    onChange={(e) => toggle(line, d.id, e.target.checked)}
                     slotProps={{
-                      htmlInput: { "aria-label": t("productOf", { number: index + 1 }), readOnly },
-                    }}
-                  />
-                </TableCell>
-                <TableCell sx={{ minWidth: 110 }}>
-                  <TextField
-                    value={line.price}
-                    onChange={(e) => update(line.key, { price: e.target.value })}
-                    size="small"
-                    inputMode="decimal"
-                    error={errorOf(line, "price")}
-                    helperText={errorOf(line, "price") ? t("errors.price") : undefined}
-                    slotProps={{
-                      htmlInput: {
-                        "aria-label": t("priceOf", { name }),
-                        style: { textAlign: "right" },
-                        readOnly,
+                      input: {
+                        "aria-label": t("availableOf", {
+                          name: line.name,
+                          date: day(d.date, "EEEE d MMMM"),
+                        }),
                       },
                     }}
                   />
                 </TableCell>
-                {distributions.map((d) => (
-                  <TableCell key={d.id} align="center">
-                    <Checkbox
-                      checked={line.available.includes(d.id)}
-                      disabled={!d.isOpen || readOnly}
-                      onChange={(e) => toggle(line, d.id, e.target.checked)}
-                      slotProps={{
-                        input: {
-                          "aria-label": t("availableOf", {
-                            name,
-                            date: day(d.date, "EEEE d MMMM"),
-                          }),
-                        },
-                      }}
-                    />
-                  </TableCell>
-                ))}
-                <TableCell>
-                  {!readOnly && (
-                    <Button
-                      size="small"
-                      onClick={() => update(line.key, { removed: true })}
-                      aria-label={t("removeOf", { name })}
-                    >
-                      {t("remove")}
-                    </Button>
-                  )}
+              ))}
+              {!readOnly && (
+                <TableCell sx={{ whiteSpace: "nowrap" }}>
+                  <EditButton line={line} edit={edit} />
+                  <Button
+                    size="small"
+                    onClick={() => remove(line)}
+                    aria-label={t("removeOf", { name: line.name })}
+                  >
+                    {t("remove")}
+                  </Button>
                 </TableCell>
-              </TableRow>
-            );
-          })}
+              )}
+            </TableRow>
+          ))}
         </TableBody>
       </Table>
     </TableContainer>
@@ -552,87 +618,73 @@ function LinesTable({
  * sa date en clair). Les cases d'un produit forment un groupe nommé « Disponibilités de … ».
  */
 function LinesCards({
-  lines,
   active,
   distributions,
-  update,
   toggle,
+  remove,
+  edit,
   errorOf,
   readOnly,
 }: LinesProps) {
   const t = useTranslations("Catalog");
-  const nameOf = useLineName();
   return (
     <>
       <Typography variant="bodyMedium" sx={{ color: "text.secondary", mb: 1 }}>
         {t("cardsHelp")}
       </Typography>
       <Stack component="ul" spacing={2} sx={{ listStyle: "none", m: 0, p: 0, mb: 3 }}>
-        {active.map((line) => {
-          const index = lines.indexOf(line);
-          const name = nameOf(lines, line);
-          return (
-            <Paper component="li" key={line.key} variant="outlined" sx={{ p: 2 }}>
-              <Stack spacing={2}>
-                <TextField
-                  label={t("product")}
-                  value={line.name}
-                  onChange={(e) => update(line.key, { name: e.target.value })}
-                  fullWidth
-                  error={errorOf(line, "name")}
-                  helperText={errorOf(line, "name") ? t("errors.name") : undefined}
-                  slotProps={{
-                    htmlInput: { "aria-label": t("productOf", { number: index + 1 }), readOnly },
-                  }}
-                />
-                <TextField
-                  label={t("price")}
-                  value={line.price}
-                  onChange={(e) => update(line.key, { price: e.target.value })}
-                  inputMode="decimal"
-                  error={errorOf(line, "price")}
-                  helperText={errorOf(line, "price") ? t("errors.price") : undefined}
-                  slotProps={{ htmlInput: { "aria-label": t("priceOf", { name }), readOnly } }}
-                  sx={{ width: 160 }}
-                />
-                <Box component="fieldset" sx={{ border: 0, p: 0, m: 0 }}>
-                  <Typography component="legend" variant="labelLarge" sx={{ mb: 0.5 }}>
-                    {t("availabilityOf", { name })}
+        {active.map((line) => (
+          <Paper component="li" key={line.key} variant="outlined" sx={{ p: 2 }}>
+            <Stack spacing={1.5}>
+              <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                  <Typography variant="titleMedium" component="h3">
+                    {line.name}
                   </Typography>
-                  <Box sx={{ display: "flex", flexWrap: "wrap", columnGap: 2 }}>
-                    {distributions.map((d, i) => (
-                      <FormControlLabel
-                        key={d.id}
-                        disabled={!d.isOpen || readOnly}
-                        control={
-                          <Checkbox
-                            checked={line.available.includes(d.id)}
-                            onChange={(e) => toggle(line, d.id, e.target.checked)}
-                          />
-                        }
-                        label={
-                          d.isOpen
-                            ? t("weekLabel", { number: i + 1, date: day(d.date, "d MMM") })
-                            : t("weekClosedLabel", { number: i + 1 })
-                        }
-                      />
-                    ))}
-                  </Box>
+                  <Typography component="p" variant="bodyMedium">
+                    <PriceText line={line} />
+                  </Typography>
+                  <LineErrors line={line} errorOf={errorOf} />
                 </Box>
-                {!readOnly && (
-                  <Box>
-                    <Button
-                      onClick={() => update(line.key, { removed: true })}
-                      aria-label={t("removeOf", { name })}
-                    >
-                      {t("remove")}
-                    </Button>
-                  </Box>
-                )}
+                {!readOnly && <EditButton line={line} edit={edit} />}
               </Stack>
-            </Paper>
-          );
-        })}
+              <Box component="fieldset" sx={{ border: 0, p: 0, m: 0 }}>
+                <Typography component="legend" variant="labelLarge" sx={{ mb: 0.5 }}>
+                  {t("availabilityOf", { name: line.name })}
+                </Typography>
+                <Box sx={{ display: "flex", flexWrap: "wrap", columnGap: 2 }}>
+                  {distributions.map((d, i) => (
+                    <FormControlLabel
+                      key={d.id}
+                      disabled={!d.isOpen || readOnly || !hasPrice(line)}
+                      control={
+                        <Checkbox
+                          checked={line.available.includes(d.id)}
+                          onChange={(e) => toggle(line, d.id, e.target.checked)}
+                        />
+                      }
+                      label={
+                        d.isOpen
+                          ? t("weekLabel", { number: i + 1, date: day(d.date, "d MMM") })
+                          : t("weekClosedLabel", { number: i + 1 })
+                      }
+                    />
+                  ))}
+                </Box>
+              </Box>
+              {!readOnly && (
+                <Box>
+                  <Button
+                    onClick={() => remove(line)}
+                    aria-label={t("removeOf", { name: line.name })}
+                  >
+                    {t("remove")}
+                  </Button>
+                </Box>
+              )}
+            </Stack>
+          </Paper>
+        ))}
       </Stack>
     </>
   );

@@ -1,9 +1,10 @@
-import { and, asc, desc, eq, gte, inArray, isNull, lt, ne } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import type { Transaction } from "@/db/client";
 import type { AmapContext } from "@/db/context";
 import {
+  amapProduct,
   amapProducer,
   catalog,
   catalogItem,
@@ -20,11 +21,14 @@ import {
   availableWeeks,
   duplicateNames,
   isCatalogReadOnly,
+  nextRemovedFrom,
   normalizeProductName,
   parsePriceCents,
   publishDeadline,
+  productMonthState,
   publishProblem,
   sameProductName,
+  startingPrice,
   type PublishProblem,
 } from "@/domain/catalog";
 import { producerHomeTask, type ProducerHomeTask } from "@/domain/producers";
@@ -86,14 +90,18 @@ export async function requireCatalogEditor(
 export type CatalogDistribution = { id: string; date: string; isOpen: boolean };
 
 export type CatalogLine = {
-  /** null : produit proposé d'office, pas encore enregistré dans le catalogue de ce mois. */
+  /** null : produit pas encore enregistré dans le catalogue de ce mois. */
   itemId: string | null;
   productId: string;
   name: string;
-  priceCents: number;
+  /** null : pas encore de prix dans cette AMAP ; affiché, mais non proposé (fiche #190). */
+  priceCents: number | null;
   /** Distributions où le produit est disponible. */
   available: string[];
+  /** Retiré (de ce mois et des suivants), ou archivé. */
   removed: boolean;
+  /** Archivé dans l'AMAP : liste repliée « Produits archivés » (fiche #190). */
+  archived: boolean;
 };
 
 export type CatalogDraft = {
@@ -208,34 +216,131 @@ async function previousWeeks(
   };
 }
 
+/** Disponibilités (distributions cochées) de lignes de catalogue. */
+async function availabilityOf(tx: Transaction, itemIds: string[]) {
+  return itemIds.length
+    ? tx
+        .select({
+          itemId: catalogItemAvailability.catalogItemId,
+          distributionId: catalogItemAvailability.distributionId,
+        })
+        .from(catalogItemAvailability)
+        .where(inArray(catalogItemAvailability.catalogItemId, itemIds))
+    : [];
+}
+
+type AmapProductState = {
+  productId: string;
+  priceCents: number | null;
+  removedFrom: string | null;
+  archivedAt: Date | null;
+};
+
 /**
- * Produits proposés d'office pour un mois sans catalogue (fiche #163) : ceux du catalogue le
- * plus récent de ce producteur dans cette AMAP (la Row Level Security limite à l'AMAP
- * courante), non retirés, à leur dernier prix et dans leur ordre. Aucune semaine cochée.
+ * État de ces produits dans l'AMAP courante (amap_product). À défaut (produit mis au catalogue
+ * avant la fiche #190, ou par le jeu de données), on le déduit de son dernier catalogue d'avant
+ * `month` : son prix, et retiré à partir de ce mois-là s'il y était retiré.
  */
-async function latestOfferedLines(
+async function amapProductStates(
+  tx: Transaction,
+  productIds: string[],
+  month: string,
+): Promise<AmapProductState[]> {
+  if (productIds.length === 0) return [];
+  const stored = await tx
+    .select({
+      productId: amapProduct.productId,
+      priceCents: amapProduct.priceCents,
+      removedFrom: amapProduct.removedFrom,
+      archivedAt: amapProduct.archivedAt,
+    })
+    .from(amapProduct)
+    .where(inArray(amapProduct.productId, productIds));
+  const missing = productIds.filter((id) => !stored.some((s) => s.productId === id));
+  if (missing.length === 0) return stored;
+  const latest = await tx
+    .selectDistinctOn([catalogItem.productId], {
+      productId: catalogItem.productId,
+      priceCents: catalogItem.priceCents,
+      removedAt: catalogItem.removedAt,
+      month: catalog.month,
+    })
+    .from(catalogItem)
+    .innerJoin(catalog, eq(catalog.id, catalogItem.catalogId))
+    .where(and(inArray(catalogItem.productId, missing), lt(catalog.month, `${month}-01`)))
+    .orderBy(catalogItem.productId, desc(catalog.month));
+  return [
+    ...stored,
+    ...latest.map((l) => ({
+      productId: l.productId,
+      priceCents: l.priceCents,
+      removedFrom: l.removedAt ? l.month : null,
+      archivedAt: null,
+    })),
+  ];
+}
+
+/**
+ * Lignes d'un mois modifiable (fiche #190, ADR 0059) : **tous** les produits du producteur
+ * (créés, importés, ou venus d'une autre AMAP), et pas seulement ceux du catalogue. Pour chacun,
+ * l'état du catalogue de ce mois s'il est enregistré, sinon celui de l'AMAP (retiré à partir
+ * d'un mois, archivé) ; le prix du mois, sinon le prix de départ de l'AMAP. Ordre : ceux du
+ * catalogue dans leur ordre, puis les autres par nom.
+ */
+async function editableLines(
   tx: Transaction,
   producerId: string,
   month: string,
+  catalogId: string | null,
 ): Promise<CatalogLine[]> {
-  const [latest] = await tx
-    .select({ id: catalog.id })
-    .from(catalog)
-    .where(and(eq(catalog.producerId, producerId), lt(catalog.month, `${month}-01`)))
-    .orderBy(desc(catalog.month))
-    .limit(1);
-  if (!latest) return [];
-  const items = await tx
-    .select({
-      productId: product.id,
-      name: product.name,
-      priceCents: catalogItem.priceCents,
+  const items = catalogId
+    ? await tx
+        .select({
+          id: catalogItem.id,
+          productId: catalogItem.productId,
+          priceCents: catalogItem.priceCents,
+          position: catalogItem.position,
+          removedAt: catalogItem.removedAt,
+        })
+        .from(catalogItem)
+        .where(eq(catalogItem.catalogId, catalogId))
+    : [];
+  const products = await tx
+    .select({ id: product.id, name: product.name, archivedAt: product.archivedAt })
+    .from(product)
+    .where(eq(product.producerId, producerId));
+  // Un produit que le producteur ne fait plus du tout (fiche commune archivée) n'apparaît que
+  // s'il est déjà dans ce catalogue.
+  const shown = products.filter((p) => !p.archivedAt || items.some((i) => i.productId === p.id));
+  const states = await amapProductStates(
+    tx,
+    shown.map((p) => p.id),
+    month,
+  );
+  const availability = await availabilityOf(
+    tx,
+    items.map((i) => i.id),
+  );
+  return shown
+    .map((p) => {
+      const item = items.find((i) => i.productId === p.id) ?? null;
+      const state = states.find((s) => s.productId === p.id) ?? null;
+      return {
+        position: item ? item.position : Number.MAX_SAFE_INTEGER,
+        line: {
+          itemId: item?.id ?? null,
+          productId: p.id,
+          name: p.name,
+          priceCents: startingPrice(item, state),
+          available: item
+            ? availability.filter((a) => a.itemId === item.id).map((a) => a.distributionId)
+            : [],
+          ...productMonthState(month, item, state),
+        },
+      };
     })
-    .from(catalogItem)
-    .innerJoin(product, eq(product.id, catalogItem.productId))
-    .where(and(eq(catalogItem.catalogId, latest.id), isNull(catalogItem.removedAt)))
-    .orderBy(asc(catalogItem.position), asc(product.name));
-  return items.map((item) => ({ ...item, itemId: null, available: [], removed: false }));
+    .sort((a, b) => a.position - b.position || a.line.name.localeCompare(b.line.name, "fr"))
+    .map(({ line }) => line);
 }
 
 /** Catalogue d'un producteur pour un mois (« 2026-12 »), tel que l'éditeur le voit. */
@@ -253,19 +358,20 @@ export async function getCatalogDraft(
   const readOnly = await isReadOnly(tx, month, now);
   const found = await findCatalog(tx, editor.producerId, month);
   const previous = readOnly ? null : await previousWeeks(tx, editor.producerId, month);
-  if (!found) {
-    return {
-      producerName: editor.producerName,
-      month,
-      status: null,
-      readOnly,
-      previous,
-      distributions,
-      // Un mois passé sans catalogue reste vide : rien n'y a été proposé.
-      lines: readOnly ? [] : await latestOfferedLines(tx, editor.producerId, month),
-    };
+  const base = {
+    producerName: editor.producerName,
+    month,
+    status: found?.status ?? null,
+    readOnly,
+    previous,
+    distributions,
+  };
+  if (!readOnly) {
+    return { ...base, lines: await editableLines(tx, editor.producerId, month, found?.id ?? null) };
   }
-
+  // Mois passé ou commandes clôturées : le catalogue tel qu'il a été (un mois sans catalogue
+  // reste vide, rien n'y a été proposé).
+  if (!found) return { ...base, lines: [] };
   const items = await tx
     .select({
       itemId: catalogItem.id,
@@ -278,48 +384,37 @@ export async function getCatalogDraft(
     .innerJoin(product, eq(product.id, catalogItem.productId))
     .where(eq(catalogItem.catalogId, found.id))
     .orderBy(asc(catalogItem.position), asc(product.name));
-  const availability = items.length
-    ? await tx
-        .select({
-          itemId: catalogItemAvailability.catalogItemId,
-          distributionId: catalogItemAvailability.distributionId,
-        })
-        .from(catalogItemAvailability)
-        .where(
-          inArray(
-            catalogItemAvailability.catalogItemId,
-            items.map((i) => i.itemId),
-          ),
-        )
-    : [];
-
+  const availability = await availabilityOf(
+    tx,
+    items.map((i) => i.itemId),
+  );
   return {
-    producerName: editor.producerName,
-    month,
-    status: found.status,
-    readOnly,
-    previous,
-    distributions,
+    ...base,
     lines: items.map(({ removedAt, ...item }) => ({
       ...item,
       available: availability.filter((a) => a.itemId === item.itemId).map((a) => a.distributionId),
       removed: removedAt !== null,
+      archived: false,
     })),
   };
 }
 
 const lineSchema = z.object({
-  itemId: z.uuid().optional(),
+  itemId: z.uuid().nullish(),
+  /** Fiche produit déjà connue (ligne affichée d'office, fiche #190). */
+  productId: z.uuid().nullish(),
   name: z.string().transform(normalizeProductName).pipe(z.string().min(1).max(120)),
+  /** Vide : pas encore de prix (produit affiché, non proposé). */
   price: z.string().max(20),
   available: z.array(z.uuid()).max(6).default([]),
   removed: z.boolean().default(false),
+  archived: z.boolean().default(false),
 });
 
 export const saveDraftSchema = z.object({
   amapProducerId: z.uuid(),
   month: z.string(),
-  lines: z.array(lineSchema).max(100),
+  lines: z.array(lineSchema).max(300),
 });
 
 export type LineError = { line: number; field: "name" | "price" | "available" };
@@ -332,11 +427,17 @@ export type SaveDraftResult =
 
 /**
  * Enregistre le brouillon du catalogue d'un mois : produits (fiche commune au producteur),
- * prix en centimes, disponibilités par distribution, produits retirés de ce catalogue.
+ * prix en centimes, disponibilités par distribution, produits retirés ou archivés.
  *
  * - Un nouveau produit dont le nom correspond à un produit existant du producteur (dans une
  *   autre AMAP, par exemple) le réutilise : la fiche reste unique.
  * - Renommer un produit renomme la fiche commune, donc pour toutes les AMAP du producteur.
+ * - Un produit sans prix (fiche #190) est gardé pour l'AMAP mais n'entre pas au catalogue : les
+ *   familles ne le voient pas. Il ne peut donc pas avoir de semaine cochée, et un produit déjà
+ *   au catalogue de ce mois garde un prix.
+ * - Retrait, archivage, remise en ligne et prix valent pour ce mois **et les suivants** : les
+ *   catalogues déjà enregistrés des mois suivants suivent ; les mois d'avant ne changent pas,
+ *   ni les commandes déjà passées (chaque ligne de commande garde son prix).
  * - Seules les distributions ouvertes du mois peuvent être cochées.
  * - Les changements de prix sont inscrits au journal.
  * - Refusé si le catalogue est en lecture seule (mois passé, commandes clôturées). Un catalogue
@@ -367,12 +468,18 @@ export async function saveCatalogDraft(
   );
   const errors: LineError[] = [];
   const lines = parsed.data.lines.map((line, index) => {
-    const priceCents = parsePriceCents(line.price);
-    if (priceCents === null) errors.push({ line: index, field: "price" });
+    const blank = line.price.trim() === "";
+    const priceCents = blank ? null : parsePriceCents(line.price);
+    if (!blank && priceCents === null) errors.push({ line: index, field: "price" });
+    // Sans prix, pas de semaine : le produit n'est pas proposé.
+    else if (blank && line.available.length > 0 && !line.removed) {
+      errors.push({ line: index, field: "price" });
+    }
     if (line.available.some((id) => !openIds.has(id))) {
       errors.push({ line: index, field: "available" });
     }
-    return { ...line, priceCents: priceCents ?? 0 };
+    // Archivé : forcément retiré.
+    return { ...line, removed: line.removed || line.archived, priceCents };
   });
   if (errors.length > 0) return { status: "invalid", errors };
   const duplicates = duplicateNames(lines);
@@ -407,17 +514,33 @@ export async function saveCatalogDraft(
     })
     .from(catalogItem)
     .where(eq(catalogItem.catalogId, catalogId));
+  const states = await amapProductStates(
+    tx,
+    products.map((p) => p.id),
+    month,
+  );
+
+  // Un produit déjà au catalogue de ce mois garde un prix (ses commandes en dépendent).
+  for (const [index, line] of lines.entries()) {
+    const item = line.itemId ? items.find((i) => i.id === line.itemId) : undefined;
+    if (line.priceCents === null && item) errors.push({ line: index, field: "price" });
+  }
+  if (errors.length > 0) return { status: "invalid", errors };
 
   const priceChanges: Array<{ name: string; before: number | null; after: number }> = [];
+  const counts = { removed: 0, archived: 0 };
   for (const [position, line] of lines.entries()) {
     let item = line.itemId ? items.find((i) => i.id === line.itemId) : undefined;
-    let productId = item?.productId;
+    let productId =
+      item?.productId ??
+      (products.some((p) => p.id === line.productId) ? line.productId : undefined);
 
     if (productId) {
       // Renommage : la fiche produit est commune à toutes les AMAP du producteur.
       const current = products.find((p) => p.id === productId);
       if (current && current.name !== line.name) {
         await tx.update(product).set({ name: line.name }).where(eq(product.id, productId));
+        current.name = line.name;
       }
     } else {
       productId = products.find((p) => sameProductName(p.name, line.name))?.id;
@@ -431,49 +554,79 @@ export async function saveCatalogDraft(
         });
         products.push({ id: productId, name: line.name });
       }
-      item = items.find((i) => i.productId === productId);
     }
+    item ??= items.find((i) => i.productId === productId);
+    const state = states.find((s) => s.productId === productId) ?? null;
+    const before = productMonthState(month, item ?? null, state);
+    const priceBefore = startingPrice(item ?? null, state);
+    if (line.archived) counts.archived++;
+    else if (line.removed) counts.removed++;
 
-    const removedAt = line.removed ? (item?.removedAt ?? new Date()) : null;
-    const itemId = item?.id ?? uuidv7();
-    if (item) {
-      await tx
-        .update(catalogItem)
-        .set({ priceCents: line.priceCents, position, removedAt })
-        .where(eq(catalogItem.id, item.id));
-    } else {
-      await tx.insert(catalogItem).values({
-        id: itemId,
-        amapId: ctx.amapId!,
-        catalogId,
-        productId,
-        priceCents: line.priceCents,
-        position,
-        removedAt,
-      });
-      items.push({ id: itemId, productId, priceCents: line.priceCents, removedAt });
-    }
-    if (item?.priceCents !== line.priceCents) {
-      priceChanges.push({
-        name: line.name,
-        before: item?.priceCents ?? null,
-        after: line.priceCents,
-      });
-    }
-
-    // Disponibilités : exactement les distributions cochées (aucune si le produit est retiré).
-    const wanted = line.removed ? [] : [...new Set(line.available)];
+    // État propre à l'AMAP : prix de départ, retrait à partir de ce mois, archivage.
+    const amapValues = {
+      priceCents: line.priceCents ?? state?.priceCents ?? null,
+      removedFrom: nextRemovedFrom(state?.removedFrom ?? null, month, line.removed),
+      archivedAt: line.archived ? (state?.archivedAt ?? now) : null,
+    };
     await tx
-      .delete(catalogItemAvailability)
-      .where(eq(catalogItemAvailability.catalogItemId, itemId));
-    if (wanted.length > 0) {
-      await tx.insert(catalogItemAvailability).values(
-        wanted.map((distributionId) => ({
+      .insert(amapProduct)
+      .values({ amapId: ctx.amapId!, productId, createdBy: ctx.userId, ...amapValues })
+      .onConflictDoUpdate({
+        target: [amapProduct.amapId, amapProduct.productId],
+        set: { ...amapValues, updatedAt: now },
+      });
+
+    // Ligne du catalogue de ce mois : seulement pour un produit qui a un prix.
+    if (line.priceCents !== null) {
+      const removedAt = line.removed ? (item?.removedAt ?? now) : null;
+      const itemId = item?.id ?? uuidv7();
+      if (item) {
+        await tx
+          .update(catalogItem)
+          .set({ priceCents: line.priceCents, position, removedAt })
+          .where(eq(catalogItem.id, item.id));
+      } else {
+        await tx.insert(catalogItem).values({
+          id: itemId,
           amapId: ctx.amapId!,
-          catalogItemId: itemId,
-          distributionId,
-        })),
-      );
+          catalogId,
+          productId,
+          priceCents: line.priceCents,
+          position,
+          removedAt,
+        });
+        items.push({ id: itemId, productId, priceCents: line.priceCents, removedAt });
+      }
+      if (priceBefore !== line.priceCents) {
+        priceChanges.push({ name: line.name, before: priceBefore, after: line.priceCents });
+      }
+
+      // Disponibilités : exactement les distributions cochées (aucune si le produit est retiré).
+      const wanted = line.removed ? [] : [...new Set(line.available)];
+      await tx
+        .delete(catalogItemAvailability)
+        .where(eq(catalogItemAvailability.catalogItemId, itemId));
+      if (wanted.length > 0) {
+        await tx.insert(catalogItemAvailability).values(
+          wanted.map((distributionId) => ({
+            amapId: ctx.amapId!,
+            catalogItemId: itemId,
+            distributionId,
+          })),
+        );
+      }
+    }
+
+    // Les mois suivants déjà enregistrés suivent : retrait (ou archivage), remise en ligne
+    // (sans semaine cochée), nouveau prix.
+    const removedChanged = before.removed !== line.removed;
+    const priceChanged = line.priceCents !== null && priceBefore !== line.priceCents;
+    if (removedChanged || priceChanged) {
+      await propagateToLaterMonths(tx, editor.producerId, month, productId, {
+        removed: removedChanged ? line.removed : undefined,
+        priceCents: priceChanged ? line.priceCents! : undefined,
+        now,
+      });
     }
   }
 
@@ -481,9 +634,54 @@ export async function saveCatalogDraft(
     entityType: "catalog",
     entityId: catalogId,
     action: "save_draft",
-    after: { month, lines: lines.length, priceChanges },
+    after: { month, lines: lines.length, priceChanges, ...counts },
   });
   return { status: "saved" };
+}
+
+/**
+ * Reporte un retrait, une remise en ligne ou un prix sur les catalogues déjà enregistrés des
+ * mois après `month`, pour ce produit (fiche #190). Retiré : plus aucune semaine cochée.
+ */
+async function propagateToLaterMonths(
+  tx: Transaction,
+  producerId: string,
+  month: string,
+  productId: string,
+  change: { removed?: boolean; priceCents?: number; now: Date },
+) {
+  const later = await tx
+    .select({ id: catalogItem.id, removedAt: catalogItem.removedAt })
+    .from(catalogItem)
+    .innerJoin(catalog, eq(catalog.id, catalogItem.catalogId))
+    .where(
+      and(
+        eq(catalog.producerId, producerId),
+        gt(catalog.month, `${month}-01`),
+        eq(catalogItem.productId, productId),
+      ),
+    );
+  if (later.length === 0) return;
+  const ids = later.map((l) => l.id);
+  if (change.priceCents !== undefined) {
+    await tx
+      .update(catalogItem)
+      .set({ priceCents: change.priceCents })
+      .where(inArray(catalogItem.id, ids));
+  }
+  if (change.removed === true) {
+    await tx
+      .update(catalogItem)
+      .set({
+        removedAt: sql`coalesce(${catalogItem.removedAt}, ${change.now.toISOString()}::timestamptz)`,
+      })
+      .where(inArray(catalogItem.id, ids));
+    await tx
+      .delete(catalogItemAvailability)
+      .where(inArray(catalogItemAvailability.catalogItemId, ids));
+  } else if (change.removed === false) {
+    await tx.update(catalogItem).set({ removedAt: null }).where(inArray(catalogItem.id, ids));
+  }
 }
 
 // --- Préparer et publier (story C3) -----------------------------------------------------------

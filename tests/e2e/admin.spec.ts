@@ -1323,36 +1323,47 @@ test.describe("administration (ordinateur)", () => {
       await page.keyboard.press("ControlOrMeta+A");
       await page.keyboard.type(text);
     };
-    const price = page.getByRole("textbox", { name: "Prix en euros de Pain au levain, 1 kg" });
+    const row = (name: string) => page.getByRole("row").filter({ hasText: name });
     const save = async () => {
       await page.getByRole("button", { name: "Enregistrer le brouillon" }).focus();
       await page.keyboard.press("Enter");
     };
+    // Nom et prix ne se modifient que dans la modale du crayon (#190).
+    const openDialog = async (button: string, title: string) => {
+      await page.getByRole("button", { name: button }).focus();
+      await page.keyboard.press("Enter");
+      const dialog = page.getByRole("dialog", { name: title });
+      await expect(dialog).toBeVisible();
+      return dialog;
+    };
+    const levain = "Pain au levain, 1 kg";
 
-    // Prix invalide : refusé, message près du champ.
-    await type(price, "abc");
-    await save();
-    await expect(page.getByText("Le brouillon n'a pas été enregistré.")).toBeVisible();
-    await expect(page.getByText("Prix invalide. Exemple : 4,50.")).toBeVisible();
+    // Prix invalide : refusé dans la modale, près du champ.
+    let dialog = await openDialog(`Modifier ${levain}`, `Modifier ${levain}`);
+    await expectNoSeriousA11yViolations(page);
+    await type(dialog.getByRole("textbox", { name: "Prix (€)" }), "abc");
+    await page.keyboard.press("Enter");
+    await expect(dialog.getByText("Prix invalide. Exemple : 4,50.")).toBeVisible();
 
     // Nouveau prix, une semaine décochée, un produit ajouté, un autre retiré.
-    await type(price, "5,40");
+    await type(dialog.getByRole("textbox", { name: "Prix (€)" }), "5,40");
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeHidden();
+    await expect(row(levain)).toContainText(/5,40\s€/);
     await page
-      .getByRole("checkbox", { name: /^Pain au levain, 1 kg disponible le/ })
+      .getByRole("checkbox", { name: new RegExp(`^${levain} disponible le`) })
       .first()
       .focus();
     await page.keyboard.press("Space");
-    await type(
-      page.getByRole("textbox", { name: "Produit et conditionnement", exact: true }),
-      extra,
-    );
-    await type(page.getByRole("textbox", { name: "Prix (€)", exact: true }), "4,20");
+    dialog = await openDialog("Ajouter un produit", "Ajouter un produit");
+    await type(dialog.getByRole("textbox", { name: "Produit et conditionnement" }), extra);
+    await type(dialog.getByRole("textbox", { name: "Prix (€)" }), "4,20");
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("textbox", { name: `Prix en euros de ${extra}` })).toHaveValue(
-      "4,20",
-    );
+    await expect(row(extra)).toContainText(/4,20\s€/);
     await page
-      .getByRole("button", { name: "Retirer Pain aux graines, 500 g de ce catalogue" })
+      .getByRole("button", {
+        name: "Retirer Pain aux graines, 500 g de ce catalogue et des suivants",
+      })
       .focus();
     await page.keyboard.press("Enter");
     const removed = page.getByRole("region", { name: /^Produits? retirés?/ });
@@ -1362,28 +1373,37 @@ test.describe("administration (ordinateur)", () => {
 
     // Après rechargement, tout est conservé.
     await page.reload();
-    await expect(price).toHaveValue("5,40");
+    await expect(row(levain)).toContainText(/5,40\s€/);
     await expect(
-      page.getByRole("checkbox", { name: /^Pain au levain, 1 kg disponible le/ }).first(),
+      page.getByRole("checkbox", { name: new RegExp(`^${levain} disponible le`) }).first(),
     ).not.toBeChecked();
-    await expect(page.getByRole("textbox", { name: `Prix en euros de ${extra}` })).toHaveValue(
-      "4,20",
-    );
+    await expect(row(extra)).toContainText(/4,20\s€/);
     await expect(page.getByRole("region", { name: /^Produits? retirés?/ })).toContainText(
       "Pain aux graines, 500 g",
     );
     await expectNoSeriousA11yViolations(page);
 
-    // Ménage : on remet le catalogue du jeu de données (le produit ajouté reste retiré).
-    await type(price, "5,20");
+    // Ménage : on remet le catalogue du jeu de données ; le produit ajouté est retiré puis
+    // archivé (#190), et rangé dans la liste repliée « Produits archivés ».
+    dialog = await openDialog(`Modifier ${levain}`, `Modifier ${levain}`);
+    await type(dialog.getByRole("textbox", { name: "Prix (€)" }), "5,20");
+    await page.keyboard.press("Enter");
     await page
-      .getByRole("checkbox", { name: /^Pain au levain, 1 kg disponible le/ })
+      .getByRole("checkbox", { name: new RegExp(`^${levain} disponible le`) })
       .first()
       .check();
     await page
       .getByRole("button", { name: "Remettre au catalogue : Pain aux graines, 500 g" })
       .click();
-    await page.getByRole("button", { name: `Retirer ${extra} de ce catalogue` }).click();
+    await page
+      .getByRole("button", { name: `Retirer ${extra} de ce catalogue et des suivants` })
+      .click();
+    await page.getByRole("button", { name: `Archiver ${extra}` }).click();
+    const archivedToggle = page.getByRole("button", { name: /^Produits? archivés?/ });
+    await expect(archivedToggle).toHaveAttribute("aria-expanded", "false");
+    await archivedToggle.click();
+    await expect(page.getByRole("button", { name: `Remettre en ligne : ${extra}` })).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
     await save();
     await expect(page.getByText(/^Brouillon du catalogue de .* enregistré\.$/)).toBeVisible();
   });

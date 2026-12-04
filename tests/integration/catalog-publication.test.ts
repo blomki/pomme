@@ -131,13 +131,22 @@ describe("Préparer et publier le catalogue du mois (C3)", () => {
     await db?.stop();
   });
 
-  it("propose d'office les produits du dernier catalogue, sans les retirés, et les semaines du mois précédent (#163)", async () => {
+  it("propose d'office tous les produits, au dernier prix, les retirés à part, et les semaines du mois précédent (#163, #190)", async () => {
     expect(await draft("2026-12")).toMatchObject({
       status: null,
       readOnly: false,
       // Miel disponible la 2ᵉ semaine de novembre.
       previous: { month: "2026-11", weeks: { [honeyId]: [1] } },
+      // Par nom ; la cire, retirée du catalogue de novembre, reste retirée (fiche #190).
       lines: [
+        {
+          itemId: null,
+          name: "Cire, bloc",
+          priceCents: 400,
+          available: [],
+          removed: true,
+          archived: false,
+        },
         {
           itemId: null,
           productId: honeyId,
@@ -145,6 +154,7 @@ describe("Préparer et publier le catalogue du mois (C3)", () => {
           priceCents: 900,
           available: [],
           removed: false,
+          archived: false,
         },
       ],
     });
@@ -155,7 +165,10 @@ describe("Préparer et publier le catalogue du mois (C3)", () => {
     // viennent toujours du dernier catalogue (novembre).
     const january = await draft("2027-01");
     expect(january?.previous).toBeNull();
-    expect(january?.lines.map((l) => l.name)).toEqual(["Miel, pot de 500 g"]);
+    expect(january?.lines.map((l) => [l.name, l.removed])).toEqual([
+      ["Cire, bloc", true],
+      ["Miel, pot de 500 g", false],
+    ]);
   });
 
   it("refuse le catalogue à l'admin", async () => {
@@ -173,7 +186,13 @@ describe("Préparer et publier le catalogue du mois (C3)", () => {
           ctx,
           {
             ...target("2026-12"),
-            lines: lines.map((l) => ({ name: l.name, price: "9,00", available: [] })),
+            lines: lines.map((l) => ({
+              productId: l.productId,
+              name: l.name,
+              price: "9,00",
+              available: [],
+              removed: l.removed,
+            })),
           },
           NOW,
         ),
@@ -181,9 +200,9 @@ describe("Préparer et publier le catalogue du mois (C3)", () => {
     ).toEqual({ status: "saved" });
     const saved = await draft("2026-12");
     expect(saved).toMatchObject({ status: "draft", previous: { month: "2026-11" } });
-    expect(saved?.lines.map((l) => [l.productId, l.priceCents, l.available])).toEqual([
-      [honeyId, 900, []],
-    ]);
+    expect(
+      saved?.lines.filter((l) => !l.removed).map((l) => [l.productId, l.priceCents, l.available]),
+    ).toEqual([[honeyId, 900, []]]);
     // Aucune nouvelle fiche produit : miel et cire, comme avant.
     const products = await db.owner
       .select()
@@ -210,6 +229,8 @@ describe("Préparer et publier le catalogue du mois (C3)", () => {
             ...target("2026-12"),
             lines: lines.map((l) => ({
               itemId: l.itemId,
+              productId: l.productId,
+              removed: l.removed,
               name: l.name,
               price: "9,00",
               available: [december[0]],
