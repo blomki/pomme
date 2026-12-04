@@ -1461,7 +1461,11 @@ test.describe("administration (ordinateur)", () => {
     await dialogShown();
     await expectNoSeriousA11yViolations(page);
     await press(remind.getByRole("button", { name: "Envoyer" }));
-    await expect(page.getByText(/^(\d+ emails envoyés|Aucun email envoyé)/)).toBeVisible();
+    // Premier envoi : un email par membre des foyers sans commande, envoyés un à un ; en CI cela
+    // dépasse parfois les 5 s par défaut.
+    await expect(page.getByText(/^(\d+ emails envoyés|Aucun email envoyé)/)).toBeVisible({
+      timeout: 15_000,
+    });
     await press(banner.getByRole("button", { name: "Relancer" }));
     await press(remind.getByRole("button", { name: "Envoyer" }));
     await expect(

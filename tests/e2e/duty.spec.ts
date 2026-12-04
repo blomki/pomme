@@ -110,8 +110,11 @@ test.describe("Disponibilités du trimestre (ordinateur)", () => {
     await expect(table.getByText("Sans réponse")).toHaveCount(0);
     await page.getByRole("button", { name: /^Tous \(\d+\)$/ }).click();
 
-    // Relance individuelle de Dominique (admin2.demo, sans réponse), au clavier.
-    const remind = page.getByRole("button", { name: "Relancer Dominique Démo" });
+    // Dominique (admin2.demo) est admin, donc dispensé(e) de permanences (#194) : absent des
+    // réponses, personne ne le relance.
+    await expect(table.getByText("Dominique Démo", { exact: false })).toHaveCount(0);
+    // Relance individuelle de Charlie (amapien2.demo, sans rôle ni réponse), au clavier.
+    const remind = page.getByRole("button", { name: "Relancer Charlie Démo" });
     await remind.focus();
     await page.keyboard.press("Enter");
     await expect(

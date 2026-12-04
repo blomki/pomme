@@ -13,8 +13,10 @@ import {
   saveAmapLogo,
   saveAmapParameters,
   saveAmapSettings,
+  saveBannerIcon,
   saveBannerImage,
   saveDefaultProducerPhoto,
+  searchBannerIcons,
 } from "@/server/amap-settings";
 import { ForbiddenError, SecondFactorRequiredError } from "@/server/auth/errors";
 import type { FileStore } from "@/server/files/storage";
@@ -348,6 +350,72 @@ describe("Réglages de l'AMAP (A4)", () => {
       .where(eq(auditLog.amapId, amapA.id));
     expect(actions.map((a) => a.action)).toEqual(
       expect.arrayContaining(["update_banner_image", "remove_banner_image"]),
+    );
+  });
+
+  it("icône d'un bandeau (#198) : vérifiée dans le jeu, remplace l'image, journalisée", async () => {
+    const file = await logo();
+    const image = await run(as(admin.id), (tx, c) =>
+      saveBannerImage(tx, c, { group: "planning", file }, store),
+    );
+    if (image.status !== "saved") throw new Error("image");
+    // L'icône remplace l'image : son adresse revient, pour la supprimer du stockage.
+    expect(
+      await run(as(admin.id), (tx, c) =>
+        saveBannerIcon(tx, c, { group: "planning", icon: "material-symbols:calendar-month" }),
+      ),
+    ).toEqual({ status: "saved", previousUrl: image.url });
+    expect(
+      await run(as(admin.id), (tx, c) =>
+        saveBannerIcon(tx, c, { group: "planning", icon: "material-symbols:egg" }),
+      ),
+    ).toEqual({ status: "saved", previousUrl: null });
+    const settings = await run(as(admin.id), (tx, c) => getAmapSettings(tx, c));
+    expect(settings.bannerImages.planning).toEqual({ icon: "material-symbols:egg" });
+    expect(settings.bannerIcons.planning).toMatchObject({
+      id: "material-symbols:egg",
+      viewBox: "0 0 24 24",
+    });
+    expect(settings.bannerIcons.planning?.body).toContain("<path");
+    // Icône inconnue, d'un autre jeu, ou famille inconnue : refusées.
+    for (const icon of ["material-symbols:pas-une-icone", "mdi:home", 42]) {
+      expect(
+        await run(as(admin.id), (tx, c) => saveBannerIcon(tx, c, { group: "planning", icon })),
+      ).toEqual({ status: "unknown_icon" });
+    }
+    expect(
+      await run(as(admin.id), (tx, c) =>
+        saveBannerIcon(tx, c, { group: "logo", icon: "material-symbols:egg" }),
+      ),
+    ).toEqual({ status: "invalid" });
+    // L'image de retour remplace l'icône, sans rien à supprimer.
+    expect(
+      await run(as(admin.id), (tx, c) =>
+        saveBannerImage(tx, c, { group: "planning", file }, store),
+      ),
+    ).toMatchObject({ status: "saved", previousUrl: null });
+    const actions = await db.owner
+      .select({ action: auditLog.action })
+      .from(auditLog)
+      .where(eq(auditLog.action, "update_banner_icon"));
+    expect(actions).toHaveLength(2);
+    // Recherche : des icônes du jeu, sans les variantes de style.
+    const found = await run(as(admin.id), (tx, c) => searchBannerIcons(tx, c, "egg"));
+    expect(found.length).toBeGreaterThan(0);
+    expect(found.every((i) => i.id.startsWith("material-symbols:") && i.id.includes("egg"))).toBe(
+      true,
+    );
+    expect(found.some((i) => /-(outline|rounded|sharp)/.test(i.id))).toBe(false);
+  });
+
+  it("icônes des bandeaux : refusées au référent (accès refusé)", async () => {
+    await expect(
+      run(as(referent.id), (tx, c) =>
+        saveBannerIcon(tx, c, { group: "money", icon: "material-symbols:egg" }),
+      ),
+    ).rejects.toThrow(ForbiddenError);
+    await expect(run(as(referent.id), (tx, c) => searchBannerIcons(tx, c, "egg"))).rejects.toThrow(
+      ForbiddenError,
     );
   });
 
