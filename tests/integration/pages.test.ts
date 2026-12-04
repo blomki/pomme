@@ -395,6 +395,46 @@ describe("Pages du site (H2)", () => {
     expect(await legal(editorBody, "save")).toMatchObject({ status: "invalid" });
   });
 
+  it("gras et liens restent après un nouvel enregistrement sans toucher au texte", async () => {
+    // Format de l'éditeur (Tiptap), tel qu'envoyé après une modification du texte.
+    const fromEditor = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "Intertitre", marks: [{ type: "bold" }] },
+            {
+              type: "text",
+              text: "écrire",
+              marks: [{ type: "link", attrs: { href: "mailto:a@b.org", target: "_blank" } }],
+            },
+          ],
+        },
+      ],
+    };
+    const first = await save({ title: "Gras", slug: "gras", body: fromEditor });
+    if (first.status !== "saved") throw new Error("non enregistrée");
+    const [stored] = await db.owner.select().from(page).where(eq(page.id, first.pageId));
+    const expected = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "Intertitre", marks: [{ type: "bold" }] },
+            { type: "text", text: "écrire", marks: [{ type: "link", href: "mailto:a@b.org" }] },
+          ],
+        },
+      ],
+    };
+    expect(stored?.body).toEqual(expected);
+    // Renvoyé tel qu'enregistré (ancienne version de l'éditeur) : rien ne se perd.
+    await save({ pageId: first.pageId, title: "Gras", slug: "gras", body: stored?.body });
+    const [again] = await db.owner.select().from(page).where(eq(page.id, first.pageId));
+    expect(again?.body).toEqual(expected);
+  });
+
   it("refuse le référent, l'admin sans deuxième vérification et les autres AMAP (accès refusé)", async () => {
     await expect(
       save({ title: "Pirate", slug: "pirate", body: paragraph("x") }, referent.id),
