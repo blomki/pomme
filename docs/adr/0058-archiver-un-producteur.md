@@ -23,7 +23,9 @@ garde-fous, le sort des référents, l'annulation.
      L'écran dit combien il en reste. Un catalogue publié sans commande ne bloque pas.
 3. **Référents retirés** : leurs affectations sont supprimées et, comme depuis la fiche #138,
    ceux qui ne suivaient que ce producteur perdent le rôle référent.
-4. **Annulation** (« Annuler » dans le message) : `restoreProducer` remet `archived_at` à vide
+4. **Rétablir** : « Annuler » dans le message, ou plus tard « Rétablir » dans la liste
+   **« Producteurs archivés »** (`?archives=1` sous la liste, comme pour les foyers).
+   `restoreProducer` remet `archived_at` à vide
    et rend référents et rôles, **d'après l'entrée du journal** de l'archivage (avant :
    référents ; après : rôles retirés). Un rôle retiré entre-temps par un admin n'est pas rendu.
 
@@ -41,8 +43,8 @@ garde-fous, le sort des référents, l'annulation.
 
 ## Conséquences
 
-- Pas d'écran « Producteurs archivés » : après l'annulation proposée dans le message, rétablir
-  un producteur demandera une fiche (le rattacher de nouveau se heurte au lien existant).
+- Rétablir un producteur archivé depuis longtemps rend les référents d'alors qui ont encore le
+  rôle ; les autres sont à réaffecter depuis sa fiche.
 - L'historique des foyers (commandes, chèques, avoirs) lit le producteur par sa fiche commune :
   il continue de s'y afficher.
 - Un chèque resté « attendu » par oubli bloque l'archivage : il faut d'abord le pointer.

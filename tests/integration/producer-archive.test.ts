@@ -26,6 +26,7 @@ import { getPublicHome } from "@/server/pages";
 import {
   archiveProducer,
   listAmapProducers,
+  listArchivedProducers,
   listMyProducers,
   restoreProducer,
 } from "@/server/producers";
@@ -153,6 +154,9 @@ describe("Archiver un producteur (#189)", () => {
         restoreProducer(tx, ctx, { amapProducerId: farm.amapProducerId }),
       ),
     ).rejects.toThrow(ForbiddenError);
+    await expect(run(referent.id, (tx, ctx) => listArchivedProducers(tx, ctx))).rejects.toThrow(
+      ForbiddenError,
+    );
   });
 
   it("refusé tant qu'il reste des commandes à distribuer ou des chèques à remettre", async () => {
@@ -181,6 +185,16 @@ describe("Archiver un producteur (#189)", () => {
 
     const producers = await run(admin.id, (tx, ctx) => listAmapProducers(tx, ctx));
     expect(producers.map((p) => p.id)).not.toContain(farm.amapProducerId);
+    // … mais dans la liste des producteurs archivés, d'où on peut le rétablir.
+    const archived = await run(admin.id, (tx, ctx) => listArchivedProducers(tx, ctx));
+    expect(archived).toEqual([
+      {
+        id: farm.amapProducerId,
+        name: "Ferme des Saules",
+        category: "",
+        archivedAt: AFTER.toISOString(),
+      },
+    ]);
     const home = await run(admin.id, (tx) => getPublicHome(tx, amapA.id));
     expect(home.producers.map((p) => p.name)).not.toContain("Ferme des Saules");
     const composer = await run(admin.id, (tx, ctx) =>
@@ -238,6 +252,7 @@ describe("Archiver un producteur (#189)", () => {
     ]);
     const mine = await run(referent.id, (tx, ctx) => listMyProducers(tx, ctx));
     expect(mine.map((p) => p.id)).toEqual([farm.amapProducerId]);
+    expect(await run(admin.id, (tx, ctx) => listArchivedProducers(tx, ctx))).toEqual([]);
     // Déjà rétabli : rien à faire.
     expect(
       await run(admin.id, (tx, ctx) =>

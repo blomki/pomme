@@ -1053,6 +1053,18 @@ test.describe("administration (ordinateur)", () => {
     await expect(page.getByRole("checkbox", { name: "Robin Démo" })).toBeChecked();
     await archiveFromDetail();
     await expectNoSeriousA11yViolations(page);
+
+    // Plus tard : « Voir les producteurs archivés », puis « Rétablir ».
+    await page.getByRole("link", { name: "Voir les producteurs archivés" }).click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Producteurs archivés" }),
+    ).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
+    await page.getByRole("button", { name: `Rétablir ${name}` }).click();
+    await expect(page.getByText(`${name} est de retour, avec ses référents.`)).toBeVisible();
+    await expect(page.getByRole("button", { name: `Rétablir ${name}` })).toHaveCount(0);
+    await page.getByRole("link", { name: "Voir les producteurs actifs" }).click();
+    await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
   });
 
   test("un admin invite le compte d'un producteur (C1)", async ({ page, request }) => {

@@ -574,7 +574,20 @@
       "access": "Accès producteur",
       "accessActive": "Compte actif",
       "accessInvited": "Invitation envoyée",
-      "accessNone": "Pas de compte"
+      "accessNone": "Pas de compte",
+      "archived": {
+        "title": "Producteurs archivés",
+        "intro": "Les producteurs qui ne livrent plus l'AMAP. Rétabli, un producteur revient dans la liste avec ses référents d'avant.",
+        "count": "{count, plural, =0 {Aucun producteur archivé} one {# producteur archivé} other {# producteurs archivés}}",
+        "empty": "Aucun producteur archivé.",
+        "show": "Voir les producteurs archivés",
+        "showActive": "Voir les producteurs actifs",
+        "since": "archivé le {date}",
+        "restore": "Rétablir",
+        "restoreOf": "Rétablir {name}",
+        "restored": "{name} est de retour, avec ses référents.",
+        "error": "Le producteur n'a pas pu être rétabli. Réessayez."
+      }
     },
     "addProducer": {
       "title": "Ajouter un producteur",

@@ -636,11 +636,35 @@ export async function archiveProducer(
   return { status: "archived", name: target.name };
 }
 
+/** Un producteur archivé dans l'AMAP courante (liste « Producteurs archivés »). */
+export type ArchivedProducer = { id: string; name: string; category: string; archivedAt: string };
+
+/** Producteurs archivés de l'AMAP courante, les plus récents d'abord : on peut les rétablir. */
+export async function listArchivedProducers(
+  tx: Transaction,
+  ctx: AmapContext,
+): Promise<ArchivedProducer[]> {
+  await requireRole(tx, ctx, ["admin"]);
+  const rows = await tx
+    .select({
+      id: amapProducer.id,
+      name: producer.name,
+      category: producer.category,
+      archivedAt: amapProducer.archivedAt,
+    })
+    .from(amapProducer)
+    .innerJoin(producer, eq(producer.id, amapProducer.producerId))
+    .where(isNotNull(amapProducer.archivedAt))
+    .orderBy(desc(amapProducer.archivedAt), asc(producer.name));
+  return rows.map((row) => ({ ...row, archivedAt: row.archivedAt!.toISOString() }));
+}
+
 export type RestoreProducerResult = { status: "restored" | "invalid" | "not_found" };
 
 /**
- * Rétablit un producteur archivé (« Annuler » après l'archivage) : il revient avec ses référents
- * et leur rôle, d'après l'entrée du journal de son dernier archivage.
+ * Rétablit un producteur archivé (« Annuler » après l'archivage, ou « Rétablir » dans la liste
+ * des producteurs archivés) : il revient avec ses référents et leur rôle, d'après l'entrée du
+ * journal de son dernier archivage.
  */
 export async function restoreProducer(
   tx: Transaction,
