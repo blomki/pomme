@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { expectNoSeriousA11yViolations } from "./helpers/accessibility";
+import { signInByEmail } from "./helpers/auth";
 
 // Site public d'une AMAP (story H2), sans compte, avec les pages du jeu de données : accueil,
 // blog (un billet publié, un brouillon), mentions légales.
@@ -34,6 +35,17 @@ test("un visiteur parcourt le site public au clavier : accueil, blog, billet, me
     .first();
   await expect(defaultVisual).toBeVisible();
   expect(await defaultVisual.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1200);
+  // Sans connexion, la pancarte invite à rejoindre l'AMAP (#185).
+  await expect(
+    page
+      .getByRole("region", { name: "Prochaine distribution" })
+      .getByRole("link", { name: "Rejoindre l'AMAP" }),
+  ).toBeVisible();
+  // Fond de papier (#185) : la tuile de grain, posée sur la page, bien chargée.
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundImage)).toContain(
+    "/textures/papier.webp",
+  );
+  expect((await page.request.get("/textures/papier.webp")).status()).toBe(200);
   await expectNoSeriousA11yViolations(page);
 
   // En-tête : bouton Connexion ; sur téléphone, le menu se replie derrière « Menu ».
@@ -88,6 +100,27 @@ test("un visiteur parcourt le site public au clavier : accueil, blog, billet, me
   // Un brouillon n'existe pas pour un visiteur.
   await page.goto("/hommesdeterre/blog/fete-fin-annee");
   await expect(page.getByRole("heading", { name: "Page introuvable" })).toBeVisible();
+});
+
+test("un amapien connecté voit son nom en haut du site et va dans son espace (#185)", async ({
+  page,
+  request,
+}) => {
+  await signInByEmail(page, request, "amapien.demo@example.org");
+  await page.goto("/hommesdeterre");
+  const header = page.getByRole("banner");
+  await expect(header.getByRole("link", { name: "Connexion" })).toHaveCount(0);
+  const mySpace = header.getByRole("link", { name: "Sasha D., mon espace (Sasha Démo)" });
+  await expect(mySpace).toHaveText("Sasha D.");
+  // Déjà membre : la pancarte n'invite plus à rejoindre l'AMAP.
+  const sign = page.getByRole("region", { name: "Prochaine distribution" });
+  await expect(sign).toBeVisible();
+  await expect(sign.getByRole("link", { name: "Rejoindre l'AMAP" })).toHaveCount(0);
+  await expectNoSeriousA11yViolations(page);
+
+  await mySpace.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/hommesdeterre\/famille$/);
 });
 
 test("un visiteur demande à adhérer au clavier (B2)", async ({ page }) => {

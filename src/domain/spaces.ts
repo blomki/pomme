@@ -48,6 +48,23 @@ export function landingPath(
   return amaps.size === 1 && first ? spacePath(first) : "/compte";
 }
 
+/**
+ * Où mène le bouton « Prénom N. » du site public d'une AMAP (fiche #185) : l'espace famille de
+ * cette AMAP pour un de ses amapiens (on vient de son site, c'est là qu'on commande) ; sinon
+ * l'espace habituel du compte, comme après la connexion (référent, producteur, plateforme…).
+ */
+export function publicSiteSpacePath(
+  amapSlug: string,
+  spaces: readonly AmapSpace[],
+  other: { isPlatformAdmin: boolean; isProducer: boolean },
+  preferred: string | null = null,
+): string {
+  if (spaces.some((space) => space.amapSlug === amapSlug && space.kind === "famille")) {
+    return spacePath({ amapSlug, kind: "famille" });
+  }
+  return landingPath(spaces, other, preferred);
+}
+
 /** Tri pour l'affichage : par AMAP, puis administration, référent, famille. */
 export function sortSpaces(spaces: readonly AmapSpace[]): AmapSpace[] {
   return [...spaces].sort(

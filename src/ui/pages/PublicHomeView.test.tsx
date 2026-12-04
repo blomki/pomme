@@ -45,9 +45,19 @@ const home: PublicHome = {
 
 const amap = { slug: "hommesdeterre", name: "AMAP de Cambremer" };
 
-const renderHome = (sections: HomeSections = DEFAULT_HOME_SECTIONS, data = home) =>
+const renderHome = (
+  sections: HomeSections = DEFAULT_HOME_SECTIONS,
+  data = home,
+  signedIn = false,
+) =>
   renderWithIntl(
-    <PublicHomeView amap={amap} summary="Des paniers locaux." sections={sections} home={data} />,
+    <PublicHomeView
+      amap={amap}
+      summary="Des paniers locaux."
+      sections={sections}
+      home={data}
+      signedIn={signedIn}
+    />,
   );
 
 describe("PublicHomeView", () => {
@@ -95,6 +105,15 @@ describe("PublicHomeView", () => {
     ).toBeInTheDocument();
     // Sans catégorie ni distance, la carte reste lisible.
     expect(within(cards[1]!).queryByText(/km$/)).not.toBeInTheDocument();
+  });
+
+  it("connecté : la pancarte n'invite plus à rejoindre l'AMAP (#185)", () => {
+    renderHome(DEFAULT_HOME_SECTIONS, home, true);
+    const distribution = screen.getByRole("region", { name: "Prochaine distribution" });
+    expect(within(distribution).getByText("05/11")).toBeInTheDocument();
+    expect(
+      within(distribution).queryByRole("link", { name: "Rejoindre l'AMAP" }),
+    ).not.toBeInTheDocument();
   });
 
   it("reprend le nom de l'AMAP et le résumé quand le bandeau n'a pas de texte", () => {

@@ -54,7 +54,7 @@ en langage simple.
 - **Une décision technique importante = un ADR** dans `docs/adr/` (copier `0000-modele.md`,
   numéroter à la suite).
 - Adresses réservées, interdites comme adresse d'AMAP : `RESERVED_AMAP_SLUGS` dans
-  `src/domain/amap-slug.ts` (`admin`, `api`, `compte`, `connexion`, `illustrations`, `plateforme`, `producteur`) ; une
+  `src/domain/amap-slug.ts` (`admin`, `api`, `compte`, `connexion`, `illustrations`, `plateforme`, `producteur`, `textures`) ; une
   nouvelle route à la racine doit y être ajoutée (voir ADR 0001).
 
 ## Git
