@@ -509,7 +509,10 @@
       "noProducers": "Aucun producteur actif dans l'AMAP : aucun rôle de référent à donner pour l'instant.",
       "orphaned": "{producer} n'aura plus de référent : personne ne pointera ses chèques.",
       "cancel": "Annuler",
-      "save": "Enregistrer"
+      "save": "Enregistrer",
+      "dutyExempt": "Dispensé(e) de permanences",
+      "dutyExemptHelp": "Ne fait pas de distribution : n'est ni dans le planning ni dans les emails de disponibilités. Cochée d'office pour les référents et les administrateurs ; vous pouvez la décocher.",
+      "dutyExemptShort": "Dispensé(e) de permanences"
     },
     "anonymize": {
       "title": "Anonymiser « {name} » ?",
@@ -556,7 +559,9 @@
       "membershipsExpiring": "{count, plural, one {# adhésion expire bientôt} other {# adhésions expirent bientôt}}",
       "seeHouseholds": "Voir les foyers et adhésions",
       "quarterWithoutDistributions": "Prochain trimestre : {months} sans distribution, alors que les amapiens donnent leurs disponibilités.",
-      "seeDuties": "Voir les permanences"
+      "seeDuties": "Voir les permanences",
+      "dutyExemptWithDuties": "{name} est dispensé(e) de permanences mais en a encore {count, plural, one {une à venir} other {# à venir}} : à remplacer au planning.",
+      "seePlanning": "Ouvrir le planning"
     },
     "producers": {
       "title": "Producteurs et référents",

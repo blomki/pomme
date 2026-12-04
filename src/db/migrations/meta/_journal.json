@@ -379,6 +379,20 @@
       "when": 1796300286991,
       "tag": "0053_visuel-producteur-par-defaut",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796403824401,
+      "tag": "0054_dispense-permanences",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796403826084,
+      "tag": "0055_reprise-dispenses",
+      "breakpoints": true
     }
   ]
 }

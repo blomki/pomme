@@ -376,6 +376,10 @@ test.describe("administration (ordinateur)", () => {
     await expect(
       dialog.getByRole("checkbox", { name: "Référent : Les Ruches du Vallon" }),
     ).not.toBeChecked();
+    // Référent : dispensé(e) de permanences d'office (#194), case modifiable par l'admin.
+    await expect(
+      dialog.getByRole("checkbox", { name: "Dispensé(e) de permanences" }),
+    ).toBeChecked();
     await expectNoSeriousA11yViolations(page);
 
     // Seul référent de la chèvrerie : la décocher l'annonce avant tout enregistrement.

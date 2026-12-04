@@ -136,7 +136,19 @@ export async function seedDatabase(
     await tx.insert(amap).values(data.amaps);
     await tx.insert(amapRole).values(data.roles);
     await tx.insert(household).values(data.households);
-    await tx.insert(householdMember).values(data.householdMembers);
+    // Référents et admins dispensés de permanences, comme le fait la reprise de la migration pour
+    // les données réelles (fiche #194).
+    await tx.insert(householdMember).values(
+      data.householdMembers.map((m) => ({
+        ...m,
+        dutyExempt: data.roles.some(
+          (r) =>
+            r.userId === m.userId &&
+            r.amapId === m.amapId &&
+            (r.role === "admin" || r.role === "referent"),
+        ),
+      })),
+    );
     await tx.insert(producer).values(data.producers);
     await tx.insert(amapProducer).values(data.amapProducers);
     await tx.insert(referentAssignment).values(data.referentAssignments);

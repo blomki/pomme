@@ -264,6 +264,22 @@ test.describe("Éditeur sans les indisponibles (ordinateur)", () => {
     for (const list of await lists(1)) expect(list.offered).toBe(list.placed);
     // Deuxième distribution : Sasha est disponible, donc proposée.
     expect((await lists(2)).every((list) => list.offered)).toBe(true);
+
+    // Robin Démo est référent, donc dispensé de permanences (#194) : jamais proposé, sauf sur
+    // une place qu'il occupait déjà avant sa dispense.
+    const robin = /^Robin Démo \(/;
+    const robinLists = await rows
+      .nth(1)
+      .getByRole("combobox")
+      .evaluateAll((selects, pattern) => {
+        const re = new RegExp(pattern);
+        return (selects as HTMLSelectElement[]).map((s) => ({
+          offered: [...s.options].some((o) => re.test(o.text)),
+          placed: re.test(s.selectedOptions[0]?.text ?? ""),
+        }));
+      }, robin.source);
+    for (const list of robinLists) expect(list.offered).toBe(list.placed);
+    await expectNoSeriousA11yViolations(page);
   });
 });
 
