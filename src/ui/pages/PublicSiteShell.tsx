@@ -1,5 +1,6 @@
 "use client";
 
+import AccountCircleOutlined from "@mui/icons-material/AccountCircleOutlined";
 import Close from "@mui/icons-material/Close";
 import Facebook from "@mui/icons-material/Facebook";
 import Instagram from "@mui/icons-material/Instagram";
@@ -17,6 +18,7 @@ import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
 import type { SocialNetwork } from "@/domain/social-links";
+import type { PublicViewer } from "@/server/public-viewer";
 
 import { m3 } from "../theme/create-theme";
 
@@ -31,6 +33,9 @@ const SOCIAL_ICONS: Record<SocialNetwork, typeof Facebook> = {
  * - En-tête : logo en grand (lien vers l'accueil), menu du site sur la même ligne, page courante
  *   soulignée, bouton « Connexion ». Sur téléphone, le menu se replie derrière un bouton « Menu »
  *   (un seul menu dans la page : pas de doublon pour les lecteurs d'écran).
+ *   Connecté (fiche #185) : le bouton porte son prénom et l'initiale de son nom, et mène à son
+ *   espace. L'en-tête est blanc (le blanc du thème, qui reste sombre en mode sombre) : il se
+ *   détache du fond de papier de la page.
  * - Pied de page : icônes des réseaux sociaux de l'AMAP, puis les liens du site.
  * Le contenu de l'accueil est plus large que celui des autres pages, faites pour être lues.
  */
@@ -39,12 +44,15 @@ export function PublicSiteShell({
   menu,
   legalPath,
   socialLinks,
+  viewer = null,
   children,
 }: {
   amap: { slug: string; name: string; logoUrl: string | null };
   menu: Array<{ title: string; path: string }>;
   legalPath: string | null;
   socialLinks: Array<{ network: SocialNetwork; url: string }>;
+  /** La personne connectée, ou null. */
+  viewer?: PublicViewer | null;
   children: ReactNode;
 }) {
   const t = useTranslations("PublicSite");
@@ -75,7 +83,7 @@ export function PublicSiteShell({
       <Box
         component="header"
         sx={{
-          bgcolor: m3("surface"),
+          bgcolor: m3("surfaceContainerLowest"),
           color: m3("onSurface"),
           borderBottom: 1,
           borderColor: m3("outlineVariant"),
@@ -199,15 +207,36 @@ export function PublicSiteShell({
             </Box>
           )}
 
-          <Button
-            component={Link}
-            nativeButton={false}
-            href="/connexion"
-            variant="contained"
-            sx={{ ml: { md: menu.length > 0 ? 0 : "auto" } }}
-          >
-            {t("signIn")}
-          </Button>
+          {viewer ? (
+            // Nom accessible complet (« Camille D., mon espace (Camille Durand) ») : il commence
+            // par le texte visible du bouton, pour la commande vocale (WCAG 2.5.3).
+            <Button
+              component={Link}
+              nativeButton={false}
+              href={viewer.href}
+              variant="contained"
+              startIcon={<AccountCircleOutlined />}
+              aria-label={t("mySpace", { short: viewer.shortName, name: viewer.fullName })}
+              sx={{ ml: { md: menu.length > 0 ? 0 : "auto" }, maxWidth: 220 }}
+            >
+              <Box
+                component="span"
+                sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+              >
+                {viewer.shortName}
+              </Box>
+            </Button>
+          ) : (
+            <Button
+              component={Link}
+              nativeButton={false}
+              href="/connexion"
+              variant="contained"
+              sx={{ ml: { md: menu.length > 0 ? 0 : "auto" } }}
+            >
+              {t("signIn")}
+            </Button>
+          )}
         </Box>
       </Box>
 
@@ -287,7 +316,7 @@ export function PublicSiteShell({
                   .map((item) => ({ href: `${base}${item.path}`, label: item.title })),
                 { href: `${base}/adherer`, label: t("join") },
                 ...(legalPath ? [{ href: `${base}${legalPath}`, label: t("legal") }] : []),
-                { href: "/connexion", label: t("members") },
+                { href: viewer?.href ?? "/connexion", label: t("members") },
               ].map((link) => (
                 <li key={link.href}>
                   <MuiLink

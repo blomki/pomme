@@ -18,6 +18,7 @@ export const RESERVED_AMAP_SLUGS: readonly string[] = [
   "illustrations", // images fixes de Pomme, servies depuis public/illustrations (fiche #182)
   "plateforme",
   "producteur",
+  "textures", // grain de papier du fond des pages, servi depuis public/textures (fiche #185)
 ];
 
 export const AMAP_SLUG_MIN_LENGTH = 3;

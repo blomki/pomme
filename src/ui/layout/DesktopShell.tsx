@@ -136,7 +136,7 @@ export function DesktopShell({
       <AppBar
         position="sticky"
         component="header"
-        sx={{ bgcolor: m3("surface"), borderBottom: 1, borderColor: m3("outlineVariant") }}
+        sx={{ borderBottom: 1, borderColor: m3("outlineVariant") }}
       >
         <Toolbar sx={{ gap: { xs: 1, sm: 2 }, minHeight: { xs: 64, sm: 64 } }}>
           <IconButton

@@ -46,6 +46,25 @@ describe("PublicSiteShell", () => {
     );
   });
 
+  it("connecté : prénom et initiale du nom, vers son espace (#185)", () => {
+    renderShell({
+      viewer: {
+        shortName: "Camille D.",
+        fullName: "Camille Durand",
+        href: "/hommesdeterre/famille",
+      },
+    });
+    const header = screen.getByRole("banner");
+    expect(within(header).queryByRole("link", { name: "Connexion" })).not.toBeInTheDocument();
+    const mySpace = within(header).getByRole("link", { name: "Camille D., mon espace (Camille Durand)" });
+    expect(mySpace).toHaveAttribute("href", "/hommesdeterre/famille");
+    expect(mySpace).toHaveTextContent("Camille D.");
+    // Le lien « Espace des membres » du pied de page mène aussi à son espace.
+    expect(
+      within(screen.getByRole("contentinfo")).getByRole("link", { name: "Espace des membres" }),
+    ).toHaveAttribute("href", "/hommesdeterre/famille");
+  });
+
   it("le logo porte le nom de l'AMAP", () => {
     renderShell({ amap: { ...amap, logoUrl: "https://stockage.example.org/logo.webp" } });
     expect(screen.getByRole("img", { name: "AMAP de Cambremer" })).toBeInTheDocument();

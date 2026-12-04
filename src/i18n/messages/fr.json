@@ -2258,6 +2258,7 @@
     "menuButton": "Menu",
     "footerMenu": "Liens du site",
     "signIn": "Connexion",
+    "mySpace": "{short}, mon espace ({name})",
     "social": {
       "facebook": "{amap} sur Facebook",
       "instagram": "{amap} sur Instagram",

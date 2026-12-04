@@ -17,6 +17,28 @@ const stateLayer = (opacity: number) => {
   return { backgroundImage: `linear-gradient(${veil}, ${veil})` };
 };
 
+/** Tuile de grain de papier, grise, raccordable (scripts/make-paper-tile.mjs, ADR 0057). */
+export const PAPER_TILE = "/textures/papier.webp";
+
+/**
+ * Fond de page « papier » (fiche #185), posé une seule fois sur `body` : la couleur de surface
+ * du thème de l'AMAP, et par-dessus la tuile de grain, mêlées en « hard-light » (lumière crue).
+ * La tuile est centrée sur le gris moyen : là où elle vaut 50 %, la couleur reste exactement
+ * celle du thème ; un peu plus sombre, elle l'assombrit d'autant ; un peu plus clair, elle
+ * l'éclaircit. Le même grain se voit donc en clair (petites ombres) comme en sombre (petites
+ * lumières), alors qu'un « multiply » ne ferait presque rien sur un fond sombre. Changer la
+ * couleur du thème change la teinte du papier, sans autre image.
+ * En-têtes, pieds de page et menus ont leur propre fond, uni, qui masque le papier.
+ */
+const paperBackground = {
+  backgroundColor: m3("surface"),
+  backgroundImage: `url(${PAPER_TILE})`,
+  backgroundRepeat: "repeat",
+  backgroundBlendMode: "hard-light",
+  // Impression : papier blanc, sans grain.
+  "@media print": { backgroundImage: "none" },
+};
+
 /** Rayons M3 (en px) : petit, moyen, grand, très grand, pilule. */
 export const M3_SHAPE = {
   extraSmall: 4,
@@ -97,6 +119,9 @@ export function createAmapTheme(config: ThemeConfig): Theme {
       },
     },
     components: {
+      MuiCssBaseline: {
+        styleOverrides: { body: paperBackground },
+      },
       MuiButton: {
         defaultProps: { disableElevation: true },
         styleOverrides: {
@@ -172,7 +197,9 @@ export function createAmapTheme(config: ThemeConfig): Theme {
       MuiAppBar: {
         defaultProps: { elevation: 0, color: "inherit" },
         styleOverrides: {
-          root: { backgroundColor: m3("surfaceContainer"), color: m3("onSurface") },
+          // En-tête blanc (fiche #185) : « surfaceContainerLowest » est le blanc du thème en clair
+          // et la surface la plus sombre en sombre. Uni, il se détache du papier de la page.
+          root: { backgroundColor: m3("surfaceContainerLowest"), color: m3("onSurface") },
         },
       },
       MuiDrawer: {
