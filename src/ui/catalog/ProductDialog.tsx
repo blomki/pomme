@@ -41,6 +41,10 @@ export function ProductDialog({
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    // La modale est rendue hors de la page (portail), mais ses événements remontent l'arbre
+    // React jusqu'au formulaire du catalogue : sans cela, valider ici enregistrerait aussi le
+    // brouillon, avant même que la ligne ne change.
+    event.stopPropagation();
     const name = normalizeProductName(values.name);
     const price = values.price.trim();
     const next = {

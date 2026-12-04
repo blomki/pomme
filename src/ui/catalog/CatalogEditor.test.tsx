@@ -82,6 +82,8 @@ describe("CatalogEditor (#190)", { timeout: 20_000 }, () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Valider" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(screen.getByRole("row", { name: /Œufs, boîte de 6/ })).toHaveTextContent(/3,40\s€/);
+    // Valider la modale n'enregistre pas le brouillon (seulement « Enregistrer »).
+    expect(saveDraft).not.toHaveBeenCalled();
   });
 
   it("un produit sans prix est affiché, ses semaines restent décochables seulement avec un prix", () => {
