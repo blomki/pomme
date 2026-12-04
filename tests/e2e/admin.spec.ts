@@ -1017,9 +1017,19 @@ test.describe("administration (ordinateur)", () => {
     await page.goto("/hommesdeterre/admin");
     await expect(tasks.getByText(`${name} n'a pas de référent`, { exact: false })).toBeVisible();
     await page.getByRole("link", { name: `Affecter un référent à ${name}` }).click();
-    const referent = page.getByRole("checkbox", { name: "Robin Démo" });
-    await referent.focus();
-    await page.keyboard.press("Space");
+    // Recherche et puces (#192) : on tape, on choisit au clavier, une puce apparaît.
+    const search = page.getByRole("combobox", { name: "Ajouter un référent" });
+    await search.focus();
+    await page.keyboard.type("robin");
+    await expect(page.getByRole("option", { name: /^Robin Démo/ })).toBeVisible();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    const chosen = page.getByRole("list", { name: "Référents choisis" });
+    await expect(chosen).toContainText("Robin Démo");
+    await expect(
+      page.getByRole("button", { name: /^Retirer Robin Démo.* des référents$/ }),
+    ).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
     await page.getByRole("button", { name: "Enregistrer les référents" }).focus();
     await page.keyboard.press("Enter");
     await expect(page.getByText(`Référents de ${name} enregistrés.`)).toBeVisible();
@@ -1050,7 +1060,7 @@ test.describe("administration (ordinateur)", () => {
     await page.getByRole("button", { name: "Annuler" }).click();
     await expect(page.getByText(`${name} est de retour, avec ses référents.`)).toBeVisible();
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-    await expect(page.getByRole("checkbox", { name: "Robin Démo" })).toBeChecked();
+    await expect(page.getByRole("list", { name: "Référents choisis" })).toContainText("Robin Démo");
     await archiveFromDetail();
     await expectNoSeriousA11yViolations(page);
 
