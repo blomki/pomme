@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { withAmapContext, type AmapContext } from "@/db/context";
 import { amap, amapProducer, page, producer } from "@/db/schema";
 import { uuidv7 } from "@/db/uuid";
+import { richTextPlain, toEditorJson } from "@/domain/pages";
 import { DEFAULT_PRODUCER_ILLUSTRATION } from "@/domain/producer-illustration";
 import { ForbiddenError, SecondFactorRequiredError } from "@/server/auth/errors";
 import {
@@ -36,6 +37,7 @@ describe("Pages du site (H2)", () => {
   let admin: { id: string };
   let referent: { id: string };
   let homeId: string;
+  let legalId: string;
   let blogId: string;
   let postId: string;
 
@@ -64,6 +66,7 @@ describe("Pages du site (H2)", () => {
     await f.grantRole(amapA.id, admin.id, "admin");
     await f.grantRole(amapA.id, referent.id, "referent");
     homeId = uuidv7();
+    legalId = uuidv7();
     await db.owner.insert(page).values([
       {
         id: homeId,
@@ -73,7 +76,13 @@ describe("Pages du site (H2)", () => {
         slug: "accueil",
         inMenu: true,
       },
-      { amapId: amapA.id, role: "legal", title: "Mentions légales", slug: "mentions-legales" },
+      {
+        id: legalId,
+        amapId: amapA.id,
+        role: "legal",
+        title: "Mentions légales",
+        slug: "mentions-legales",
+      },
       {
         amapId: amapB.id,
         role: "home",
@@ -347,6 +356,43 @@ describe("Pages du site (H2)", () => {
       }),
     );
     await db.owner.update(amap).set({ defaultProducerPhotoUrl: null }).where(eq(amap.id, amapA.id));
+  });
+
+  it("mentions légales : texte proposé, publiées une fois complétées, lien en pied de page", async () => {
+    await db.owner
+      .update(amap)
+      .set({ contactEmail: "contact@amap-a.example.org" })
+      .where(eq(amap.id, amapA.id));
+    // Page vide : l'éditeur propose le modèle, avec le nom et le contact de l'AMAP.
+    const edit = await run(as(admin.id), (tx, c) => getPageForEdit(tx, c, { pageId: legalId }));
+    const proposed = richTextPlain(edit!.body);
+    expect(proposed).toContain("édité par AMAP amap-a,");
+    expect(proposed).toContain("contact@amap-a.example.org");
+    expect(proposed).toContain("Clever Cloud SAS");
+    // Rien n'est enregistré tant que l'admin ne valide pas.
+    const [stored] = await db.owner.select().from(page).where(eq(page.id, legalId));
+    expect(stored?.body.content).toEqual([]);
+    expect(await visitor((tx) => getPublicSite(tx))).toMatchObject({ legalPath: null });
+
+    const legal = (body: unknown, intent: string) =>
+      save({ pageId: legalId, title: "Mentions légales", slug: "mentions-legales", body, intent });
+    // Des passages restent à compléter : enregistrer le brouillon oui, publier non.
+    const editorBody = toEditorJson(edit!.body);
+    expect(await legal(editorBody, "save")).toMatchObject({ status: "saved", pageStatus: "draft" });
+    expect(await legal(editorBody, "publish")).toEqual({
+      status: "invalid",
+      problems: [{ field: "body", problem: "placeholders" }],
+    });
+    expect(await legal(paragraph("Siège : mairie de Cambremer."), "publish")).toMatchObject({
+      status: "saved",
+      pageStatus: "published",
+      path: "/mentions-legales",
+    });
+    expect(await visitor((tx) => getPublicSite(tx))).toMatchObject({
+      legalPath: "/mentions-legales",
+    });
+    // Déjà publiées : une modification qui remet un passage à compléter est refusée aussi.
+    expect(await legal(editorBody, "save")).toMatchObject({ status: "invalid" });
   });
 
   it("refuse le référent, l'admin sans deuxième vérification et les autres AMAP (accès refusé)", async () => {

@@ -320,9 +320,16 @@ export function PageEditor({
                 <Typography id={`${id}-texte`} variant="titleMedium" component="h2" sx={{ mb: 1 }}>
                   {te("body")}
                 </Typography>
+                {page.role === "legal" && (
+                  <Alert severity="info" sx={{ mb: 1 }}>
+                    {te("legalHelp")}
+                  </Alert>
+                )}
                 {problemOf("body") && (
                   <Alert severity="error" sx={{ mb: 1 }}>
-                    {te("bodyInvalid")}
+                    {problemOf("body")?.problem === "placeholders"
+                      ? te("bodyPlaceholders")
+                      : te("bodyInvalid")}
                   </Alert>
                 )}
                 <RichTextEditor

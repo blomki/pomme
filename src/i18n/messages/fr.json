@@ -955,6 +955,8 @@
         "imagesUnavailable": "L'envoi d'images n'est pas encore configuré sur ce site.",
         "body": "Texte",
         "bodyInvalid": "Le texte est trop long ou n'a pas pu être lu.",
+        "bodyPlaceholders": "Les mentions légales ne peuvent pas être publiées tant qu'il reste des passages « [à compléter : …] ». Remplacez-les par les informations de l'AMAP.",
+        "legalHelp": "Pomme propose un texte de mentions légales, avec le nom et l'adresse de contact de l'AMAP. Remplacez les passages « [à compléter : …] » (association ou collectif, adresse, directeur ou directrice de la publication, durées de conservation) et faites relire le texte par le bureau avant de le publier.",
         "loading": "Chargement de l'éditeur…",
         "toolbar": "Mise en forme",
         "bold": "Gras",

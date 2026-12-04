@@ -12,6 +12,7 @@ import {
   type HomeSections,
   type HomeSectionsProblem,
 } from "@/domain/home-sections";
+import { defaultLegalNotice, hasPlaceholders } from "@/domain/legal-notice";
 import { checkUpload, IMAGE_USAGES, MAX_UPLOAD_BYTES, type UploadProblem } from "@/domain/images";
 import { parisDay } from "@/domain/order-periods";
 import { producerIllustration } from "@/domain/producer-illustration";
@@ -184,6 +185,16 @@ export async function getPageForEdit(
         .from(page)
         .where(eq(page.id, row.parentId))
     : [];
+  // Mentions légales encore vides : l'éditeur propose le texte modèle de Pomme, avec le nom et
+  // l'adresse de contact de l'AMAP. Rien n'est enregistré tant que l'admin n'a pas validé.
+  let body = row.body;
+  if (row.role === "legal" && row.body.content.length === 0) {
+    const [settings] = await tx
+      .select({ name: amap.name, contactEmail: amap.contactEmail })
+      .from(amap)
+      .where(eq(amap.id, row.amapId));
+    if (settings) body = defaultLegalNotice(settings);
+  }
   return {
     id: row.id,
     parent: parent ?? null,
@@ -191,7 +202,7 @@ export async function getPageForEdit(
     title: row.title,
     slug: row.slug,
     summary: row.summary,
-    body: row.body,
+    body,
     imageUrl: row.imageUrl,
     imageAlt: row.imageAlt,
     status: row.status,
@@ -230,6 +241,8 @@ export type SavePageProblem =
   | PageFieldsProblem
   | HomeSectionsProblem
   | { field: "body" | "parent" | "imageUrl"; problem: "invalid" }
+  // Mentions légales : publiées seulement une fois les passages « [à compléter : …] » remplis.
+  | { field: "body"; problem: "placeholders" }
   // Accueil et mentions légales : obligatoires, ils ne se dépublient pas.
   | { field: "status"; problem: "required_page" };
 
@@ -297,6 +310,11 @@ export async function savePage(
       ? readHomeSections(data.homeSections)
       : null;
   if (homeSections) problems.push(...checkHomeSections(homeSections, imageOrigin));
+  const willBePublished =
+    data.intent === "publish" || (data.intent === "save" && before?.status === "published");
+  if (before?.role === "legal" && body && willBePublished && hasPlaceholders(body)) {
+    problems.push({ field: "body", problem: "placeholders" });
+  }
   if (data.intent === "unpublish" && before?.role) {
     problems.push({ field: "status", problem: "required_page" });
   }
