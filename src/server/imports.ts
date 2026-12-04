@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { Transaction } from "@/db/client";
 import type { AmapContext } from "@/db/context";
 import {
+  amapProduct,
   amapProducer,
   dutyHistory,
   household,
@@ -358,14 +359,25 @@ async function importProducts(
         .innerJoin(producer, eq(producer.id, amapProducer.producerId))
     ).map((p) => [key(p.name), p.id]),
   );
-  const existing = new Set(
+  const existing = new Map(
     (
       await tx
-        .select({ producerId: product.producerId, name: product.name })
+        .select({ id: product.id, producerId: product.producerId, name: product.name })
         .from(product)
         .where(isNull(product.archivedAt))
-    ).map((p) => `${p.producerId}|${key(p.name)}`),
+    ).map((p) => [`${p.producerId}|${key(p.name)}`, p.id]),
   );
+  /**
+   * Prix du fichier (fiche #190) : prix de départ du produit dans cette AMAP, proposé dans
+   * l'éditeur du catalogue. Un prix déjà connu de l'AMAP n'est jamais remplacé.
+   */
+  const keepPrice = async (productId: string, priceCents: number | null) => {
+    if (priceCents === null) return;
+    await tx
+      .insert(amapProduct)
+      .values({ amapId: ctx.amapId!, productId, priceCents, createdBy: ctx.userId })
+      .onConflictDoNothing();
+  };
   const result: ImportLine[] = [];
   for (const row of rows) {
     if (!("value" in row)) {
@@ -380,13 +392,19 @@ async function importProducts(
       continue;
     }
     const k = `${producerId}|${key(v.name)}`;
-    if (existing.has(k)) {
+    const known = existing.get(k);
+    if (known) {
+      if (write) await keepPrice(known, v.priceCents);
       result.push({ line: row.line, status: "unchanged", label, problems: [] });
       continue;
     }
-    existing.add(k);
+    const productId = uuidv7();
+    existing.set(k, productId);
     if (write) {
-      await tx.insert(product).values({ producerId, name: v.name, createdBy: ctx.userId });
+      await tx
+        .insert(product)
+        .values({ id: productId, producerId, name: v.name, createdBy: ctx.userId });
+      await keepPrice(productId, v.priceCents);
     }
     result.push({ line: row.line, status: "create", label, problems: [] });
   }

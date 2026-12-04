@@ -132,6 +132,22 @@ describe("producteurs et produits", () => {
     });
   });
 
+  it("reprend le prix unitaire, facultatif (#190)", () => {
+    const mapping = mapHeaders("products", ["Producteur", "Produit", "Prix unitaire"]);
+    expect(parseProductRow(["Ferme", "Œufs x6", "3,20 €"], mapping, 2)).toEqual({
+      line: 2,
+      value: { producer: "Ferme", name: "Œufs x6", priceCents: 320 },
+    });
+    expect(parseProductRow(["Ferme", "Œufs x6", ""], mapping, 2)).toEqual({
+      line: 2,
+      value: { producer: "Ferme", name: "Œufs x6", priceCents: null },
+    });
+    expect(parseProductRow(["Ferme", "Œufs x6", "gratuit"], mapping, 2)).toEqual({
+      line: 2,
+      problems: [{ code: "price", value: "gratuit" }],
+    });
+  });
+
   it("exige le producteur et le produit", () => {
     const mapping = mapHeaders("products", ["Producteur", "Produit"]);
     expect(parseProductRow(["Ferme", ""], mapping, 4)).toEqual({
@@ -186,7 +202,11 @@ describe("fichier de correspondance (import-mapping.json)", () => {
     const columns = importColumns({ adherents: { Email: ["Courriel AmapJ"] } });
     expect(columns.households.find((c) => c.key === "email")?.aliases).toEqual(["Courriel AmapJ"]);
     expect(columns.households.find((c) => c.key === "phone")?.aliases).toEqual([]);
-    expect(columns.products.map((c) => c.label)).toEqual(["Producteur", "Produit"]);
+    expect(columns.products.map((c) => c.label)).toEqual([
+      "Producteur",
+      "Produit",
+      "Prix unitaire",
+    ]);
   });
 });
 
@@ -228,7 +248,7 @@ describe("en-têtes des exports AmapJ de Cambremer (2026-11-23, sans données)",
 
   it("reconnaît l'export des produits, mais il n'a pas de colonne Producteur", () => {
     const mapping = mapHeaders("products", ["Label", "Prix unitaire"]);
-    expect(mapping.columns).toEqual({ name: 0 });
+    expect(mapping.columns).toEqual({ name: 0, price: 1 });
     expect(mapping.missing).toEqual(["Producteur"]);
   });
 });

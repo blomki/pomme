@@ -79,16 +79,16 @@ test.describe("espace producteur (téléphone)", () => {
       await expect(page.getByText(/^Brouillon du catalogue de .* enregistré\.$/)).toBeVisible();
     };
 
-    // Ajout d'un produit (Entrée l'ajoute), puis une semaine décochée.
-    await type(
-      page,
-      page.getByRole("textbox", { name: "Produit et conditionnement", exact: true }),
-      extra,
-    );
-    await type(page, page.getByRole("textbox", { name: "Prix (€)", exact: true }), "7,30");
+    // Ajout d'un produit dans la modale (#190), puis une semaine décochée.
+    await page.getByRole("button", { name: "Ajouter un produit" }).focus();
     await page.keyboard.press("Enter");
-    const price = page.getByRole("textbox", { name: `Prix en euros de ${extra}` });
-    await expect(price).toHaveValue("7,30");
+    const dialog = page.getByRole("dialog", { name: "Ajouter un produit" });
+    await type(page, dialog.getByRole("textbox", { name: "Produit et conditionnement" }), extra);
+    await type(page, dialog.getByRole("textbox", { name: "Prix (€)" }), "7,30");
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeHidden();
+    const card = page.getByRole("listitem").filter({ hasText: extra });
+    await expect(card).toContainText(/7,30\s€/);
     const firstWeek = page
       .getByRole("group", { name: `Disponibilités de ${extra}` })
       .getByRole("checkbox")
@@ -101,14 +101,17 @@ test.describe("espace producteur (téléphone)", () => {
 
     // Après rechargement, tout est conservé.
     await page.reload();
-    await expect(price).toHaveValue("7,30");
+    await expect(card).toContainText(/7,30\s€/);
     await expect(firstWeek).not.toBeChecked();
     await expectNoSeriousA11yViolations(page);
 
-    // Ménage : le produit ajouté est retiré de ce catalogue.
-    await page.getByRole("button", { name: `Retirer ${extra} de ce catalogue` }).focus();
+    // Ménage : le produit ajouté est retiré, puis archivé.
+    await page
+      .getByRole("button", { name: `Retirer ${extra} de ce catalogue et des suivants` })
+      .focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("region", { name: /^Produits? retirés?/ })).toContainText(extra);
+    await page.getByRole("button", { name: `Archiver ${extra}` }).click();
     await save();
   });
 

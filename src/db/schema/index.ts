@@ -787,6 +787,51 @@ function scopedPolicies(
   });
 }
 
+// --- amap_product : un produit dans une AMAP --------------------------------------------------
+// Fiche #190, ADR 0059. La fiche produit est commune à toutes les AMAP du producteur ; ce qui
+// est propre à une AMAP vit ici : le prix de départ d'un nouveau mois (dernier prix, ou celui du
+// fichier d'import), le retrait à partir d'un mois (il vaut pour ce mois et les suivants) et
+// l'archivage (« Produits archivés »). Une ligne au plus par AMAP et produit, créée au besoin.
+
+export const amapProduct = pgTable(
+  "amap_product",
+  {
+    id: id(),
+    amapId: uuid("amap_id")
+      .notNull()
+      .references(() => amap.id),
+    productId: uuid("product_id")
+      .notNull()
+      .references(() => product.id),
+    // En centimes ; vide : jamais de prix dans cette AMAP (produit affiché mais non proposé).
+    priceCents: integer("price_cents"),
+    // Retiré à partir de ce mois (premier jour) : absent de ce catalogue et des suivants.
+    removedFrom: date("removed_from", { mode: "string" }),
+    archivedAt: archivedAt(),
+    createdBy: uuid("created_by").references(() => user.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique("amap_product_unique").on(t.amapId, t.productId),
+    index("amap_product_product_idx").on(t.productId),
+    check("amap_product_price_positive", sql`${t.priceCents} is null or ${t.priceCents} > 0`),
+    check(
+      "amap_product_removed_first_day",
+      sql`${t.removedFrom} is null or extract(day from ${t.removedFrom}) = 1`,
+    ),
+    // Lecture : l'AMAP courante. Écriture : qui édite le catalogue de ce producteur (référent,
+    // producteur) ; l'admin aussi, pour le prix d'un produit importé (story K1).
+    ...scopedPolicies("amap_product", t.amapId, {
+      select: sql`true`,
+      insert: sql`(${isCatalogEditor(sql`(select product.producer_id from product where product.id = ${t.productId})`)} or ${isCurrentAmapAdmin})`,
+      update: isCatalogEditor(
+        sql`(select product.producer_id from product where product.id = ${t.productId})`,
+      ),
+    }),
+  ],
+);
+
 // --- order_period : période de commande -----------------------------------------------------
 // Une par mois et par AMAP, commune à tous les producteurs (story D2, ADR 0015). L'admin fixe
 // des jours ; on garde les instants exacts (0 h à l'ouverture, minuit à la clôture, Paris).
