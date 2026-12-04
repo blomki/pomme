@@ -56,7 +56,9 @@ describe("PublicSiteShell", () => {
     });
     const header = screen.getByRole("banner");
     expect(within(header).queryByRole("link", { name: "Connexion" })).not.toBeInTheDocument();
-    const mySpace = within(header).getByRole("link", { name: "Camille D., mon espace (Camille Durand)" });
+    const mySpace = within(header).getByRole("link", {
+      name: "Camille D., mon espace (Camille Durand)",
+    });
     expect(mySpace).toHaveAttribute("href", "/hommesdeterre/famille");
     expect(mySpace).toHaveTextContent("Camille D.");
     // Le lien « Espace des membres » du pied de page mène aussi à son espace.
