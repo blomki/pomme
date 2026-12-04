@@ -15,7 +15,7 @@ import { formatDate } from "@/i18n/dates";
 import { saveMyAvailabilityAction } from "@/server/duty-plans-actions";
 
 import { useSnackbar } from "../feedback/SnackbarProvider";
-import { m3 } from "../theme/create-theme";
+import { m3, SHAPE } from "../theme/create-theme";
 
 const longDay = (day: string) => formatDate(`${day}T12:00:00Z`, "EEEE d MMMM");
 
@@ -98,7 +98,10 @@ export function MyAvailability({
 
   return (
     <Stack spacing={2}>
-      <Box role="status" sx={{ p: 2, borderRadius: 3, bgcolor: status.bg, color: status.fg }}>
+      <Box
+        role="status"
+        sx={{ p: 2, borderRadius: SHAPE.medium, bgcolor: status.bg, color: status.fg }}
+      >
         <Typography variant="bodyMedium">{status.text}</Typography>
       </Box>
       {error && <Alert severity="error">{t("error")}</Alert>}
@@ -125,7 +128,7 @@ export function MyAvailability({
                     pl: 1,
                     pr: 2,
                     gap: 1,
-                    borderRadius: 3,
+                    borderRadius: SHAPE.medium,
                     bgcolor: m3("surfaceContainer"),
                     "& .MuiFormControlLabel-label": {
                       flex: 1,

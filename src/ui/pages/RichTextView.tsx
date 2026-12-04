@@ -4,6 +4,7 @@ import Typography from "@mui/material/Typography";
 import { Fragment, type ReactNode } from "react";
 
 import type { RichBlock, RichDoc, RichInline } from "@/domain/pages";
+import { SHAPE } from "../theme/create-theme";
 
 /**
  * Affiche le texte d'une page (story H2), déjà nettoyé par le serveur (cleanRichText). Chaque
@@ -72,7 +73,7 @@ function renderBlock(block: RichBlock, index: number): ReactNode {
           component="img"
           src={block.src}
           alt={block.alt}
-          sx={{ display: "block", maxWidth: "100%", height: "auto", borderRadius: 2 }}
+          sx={{ display: "block", maxWidth: "100%", height: "auto", borderRadius: SHAPE.medium }}
         />
       );
   }

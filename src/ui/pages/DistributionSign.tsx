@@ -4,7 +4,7 @@ import Box from "@mui/material/Box";
 import type { Theme } from "@mui/material/styles";
 import type { ReactNode } from "react";
 
-import { m3 } from "../theme/create-theme";
+import { m3, SHAPE } from "../theme/create-theme";
 
 /**
  * Couleurs du feuillage et de la tomate : c'est un dessin, comme les illustrations des
@@ -268,7 +268,7 @@ export function DistributionSign({ children }: { children: ReactNode }) {
           bgcolor: BOARD,
           border: "3px solid",
           borderColor: WOOD,
-          borderRadius: "12px",
+          borderRadius: SHAPE.medium,
           // Un liseré clair à l'intérieur du bord et une ombre douce : l'épaisseur du bois.
           boxShadow: `inset 0 0 0 3px color-mix(in srgb, ${m3("surfaceContainerLowest")} 60%, transparent), 0 8px 18px -6px color-mix(in srgb, ${m3("shadow")} 35%, transparent)`,
         }}

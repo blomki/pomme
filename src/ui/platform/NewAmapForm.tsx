@@ -23,6 +23,7 @@ import { useSnackbar } from "../feedback/SnackbarProvider";
 import { HEADING_FONTS, DEFAULT_AMAP_KEY_COLORS, type HeadingFont } from "../theme/key-colors";
 
 import { ThemePreview } from "./ThemePreview";
+import { SHAPE } from "../theme/create-theme";
 
 type Field = FieldProblem["field"];
 
@@ -216,7 +217,7 @@ export function NewAmapForm({ baseUrl }: { baseUrl: string }) {
                       p: 0.5,
                       border: 1,
                       borderColor: "divider",
-                      borderRadius: 1,
+                      borderRadius: SHAPE.medium,
                       bgcolor: "transparent",
                       cursor: "pointer",
                     }}

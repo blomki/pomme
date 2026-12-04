@@ -29,6 +29,7 @@ import { ThemePreview } from "../platform/ThemePreview";
 import { HEADING_FONTS, type HeadingFont } from "../theme/key-colors";
 
 import { BannerImagesSection } from "./BannerImagesSection";
+import { SHAPE } from "../theme/create-theme";
 
 const COLORS = ["primary", "secondary", "tertiary"] as const;
 
@@ -228,7 +229,7 @@ export function AmapSettingsForm({
                         p: 0.5,
                         border: 1,
                         borderColor: "divider",
-                        borderRadius: 1,
+                        borderRadius: SHAPE.medium,
                         bgcolor: "transparent",
                         cursor: "pointer",
                       }}

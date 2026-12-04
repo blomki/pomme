@@ -10,7 +10,7 @@ import { heroTexts, type HomeHero, type HomeSections } from "@/domain/home-secti
 import { formatDate } from "@/i18n/dates";
 import type { PublicHome } from "@/server/pages";
 
-import { m3 } from "../theme/create-theme";
+import { m3, SHAPE } from "../theme/create-theme";
 import { visuallyHidden } from "../visually-hidden";
 
 import { DistributionSign } from "./DistributionSign";
@@ -121,7 +121,7 @@ function Hero({ hero, title, subtitle }: { hero: HomeHero; title: string; subtit
         mt: withCarrot ? { xs: 0, sm: 2, md: 3 } : undefined,
         mb: withCarrot ? { xs: 2, sm: 2, md: 3 } : undefined,
         // Des coins à peine arrondis : un bandeau, pas une bulle (fiche #182).
-        borderRadius: "12px",
+        borderRadius: SHAPE.medium,
         color: m3("onSecondary"),
         "--carrot-w": CARROT.width,
         "--carrot-r": CARROT.right,
@@ -213,7 +213,7 @@ function FeaturedPost({
       aria-labelledby="billet"
       sx={{
         p: { xs: 2.5, md: 4 },
-        borderRadius: "12px",
+        borderRadius: SHAPE.medium,
         bgcolor: m3("primaryContainer"),
         color: m3("onPrimaryContainer"),
       }}
@@ -247,7 +247,7 @@ function FeaturedPost({
               width: "100%",
               aspectRatio: "5 / 3",
               objectFit: "cover",
-              borderRadius: "8px",
+              borderRadius: SHAPE.small,
               display: "block",
             }}
           />
@@ -386,7 +386,7 @@ function Producers({ producers }: { producers: PublicHome["producers"] }) {
               display: "flex",
               flexDirection: "column",
               // Cartes des producteurs : 8 px, pour ne pas ressembler à des bulles (fiche #182).
-              borderRadius: "8px",
+              borderRadius: SHAPE.small,
               border: 1,
               borderColor: m3("outlineVariant"),
               bgcolor: m3("surfaceContainerLowest"),
@@ -416,7 +416,7 @@ function Producers({ producers }: { producers: PublicHome["producers"] }) {
                     sx={{
                       px: 1.25,
                       py: 0.5,
-                      borderRadius: "6px",
+                      borderRadius: SHAPE.small,
                       bgcolor: m3("primary"),
                       color: m3("onPrimary"),
                       textTransform: "uppercase",

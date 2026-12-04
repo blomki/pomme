@@ -26,7 +26,7 @@ import type { JoinRequestView } from "@/server/join-requests";
 import { acceptJoinRequestAction, decideJoinRequestAction } from "@/server/join-requests-actions";
 
 import { useSnackbar } from "../feedback/SnackbarProvider";
-import { m3 } from "../theme/create-theme";
+import { m3, SHAPE } from "../theme/create-theme";
 import type { M3Role } from "../theme/m3-colors";
 import { visuallyHidden } from "../visually-hidden";
 
@@ -297,7 +297,7 @@ function AcceptForm({
       onSubmit={(e) => void submit(e)}
       noValidate
       aria-label={t("acceptTitle", { name: request.name })}
-      sx={{ mt: 2, p: 2, borderRadius: 3, bgcolor: m3("surfaceContainer") }}
+      sx={{ mt: 2, p: 2, borderRadius: SHAPE.medium, bgcolor: m3("surfaceContainer") }}
     >
       <Stack spacing={2}>
         {error && (

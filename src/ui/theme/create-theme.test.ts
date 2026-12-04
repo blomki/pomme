@@ -1,7 +1,7 @@
 import type { Theme } from "@mui/material/styles";
 import { describe, expect, it } from "vitest";
 
-import { createAmapTheme } from "./create-theme";
+import { createAmapTheme, MAX_RADIUS_PX, SHAPE } from "./create-theme";
 import { PLATFORM_THEME } from "./key-colors";
 import { createM3Schemes, successColors, type M3Scheme } from "./m3-colors";
 
@@ -60,5 +60,32 @@ describe("createAmapTheme", () => {
     expect(withPattaya.typography.headlineLarge.fontFamily).toContain("--font-pattaya");
     expect(withPattaya.typography.bodyLarge.fontFamily).toBeUndefined();
     expect(withPattaya.typography.fontFamily).toContain("--font-carlito");
+  });
+
+  it("plafonne tous les arrondis du thème à 12 px, cercles mis à part (ADR 0060)", () => {
+    const radii: unknown[] = [theme.shape.borderRadius];
+    // Parcourt toutes les surcharges de composants et relève chaque borderRadius.
+    const collect = (node: unknown) => {
+      if (!node || typeof node !== "object") return;
+      for (const [key, value] of Object.entries(node)) {
+        if (key === "borderRadius") radii.push(value);
+        else collect(value);
+      }
+    };
+    collect(theme.components);
+    expect(radii.length).toBeGreaterThan(5);
+    for (const radius of radii) {
+      if (radius === SHAPE.circle) continue;
+      const px = typeof radius === "number" ? radius : Number.parseFloat(String(radius));
+      expect(px, `arrondi ${String(radius)}`).toBeLessThanOrEqual(MAX_RADIUS_PX);
+    }
+  });
+
+  it("n'expose que des arrondis en px (un nombre serait multiplié dans un sx)", () => {
+    for (const [name, value] of Object.entries(SHAPE)) {
+      if (name === "circle") continue;
+      expect(value).toMatch(/^\d+px$/);
+      expect(Number.parseFloat(value)).toBeLessThanOrEqual(MAX_RADIUS_PX);
+    }
   });
 });

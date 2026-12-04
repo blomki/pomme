@@ -15,7 +15,7 @@ import { useId, useState } from "react";
 import type { AmapSpaceKind } from "@/domain/spaces";
 import { setModeAction } from "@/server/my-account-actions";
 
-import { m3 } from "../theme/create-theme";
+import { m3, SHAPE } from "../theme/create-theme";
 
 /**
  * Bouton « Mode » de l'en-tête (stories A3 et S14) : une personne qui est, dans cette AMAP,
@@ -58,7 +58,7 @@ export function ModeMenu({
           <Box
             component="span"
             aria-hidden
-            sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: m3("secondary") }}
+            sx={{ width: 8, height: 8, borderRadius: SHAPE.circle, bgcolor: m3("secondary") }}
           />
         }
         endIcon={<ExpandMoreOutlined />}
@@ -100,7 +100,7 @@ export function ModeMenu({
         transformOrigin={{ vertical: "top", horizontal: fullWidth ? "left" : "right" }}
         slotProps={{
           list: { "aria-labelledby": `${id}-button` },
-          paper: { sx: { borderRadius: "16px", mt: 1 } },
+          paper: { sx: { borderRadius: SHAPE.medium, mt: 1 } },
         }}
       >
         {modes.map((mode) => (

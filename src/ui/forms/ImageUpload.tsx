@@ -13,7 +13,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { ACCEPTED_IMAGE_TYPES, MAX_ALT_LENGTH, MAX_UPLOAD_BYTES } from "@/domain/images";
 
-import { m3 } from "../theme/create-theme";
+import { m3, SHAPE } from "../theme/create-theme";
 
 /** Réponse du serveur, commune aux envois d'image (photo du producteur, logo, produit). */
 export type ImageSaveResult =
@@ -171,7 +171,7 @@ export function ImageUpload({
             width: 200,
             height: 150,
             flexShrink: 0,
-            borderRadius: 2,
+            borderRadius: SHAPE.medium,
             overflow: "hidden",
             bgcolor: m3("surfaceContainerHigh"),
             display: "grid",

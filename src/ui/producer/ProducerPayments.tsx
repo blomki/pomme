@@ -18,7 +18,7 @@ import type { PaymentState } from "@/domain/producer-payments";
 import { formatDate } from "@/i18n/dates";
 import type { PaymentRow, ProducerPayments as Data } from "@/server/producer-payments";
 
-import { m3 } from "../theme/create-theme";
+import { m3, SHAPE } from "../theme/create-theme";
 import type { M3Role } from "../theme/m3-colors";
 
 const amountStyle = { fontVariantNumeric: "tabular-nums" } as const;
@@ -85,7 +85,7 @@ export function ProducerPayments({ amapName, data }: { amapName: string; data: D
               variant="determinate"
               value={(100 * chosen.summary.received) / Math.max(chosen.summary.total, 1)}
               aria-label={t("progressLabel")}
-              sx={{ my: 1.5, height: 6, borderRadius: 3 }}
+              sx={{ my: 1.5, height: 6, borderRadius: SHAPE.extraSmall }}
             />
             <Typography variant="bodyMedium">
               {t("expected", { amount: formatEuros(chosen.summary.expectedCents) })}
@@ -113,7 +113,7 @@ export function ProducerPayments({ amapName, data }: { amapName: string; data: D
           component="section"
           aria-labelledby="avoirs"
           variant="outlined"
-          sx={{ p: 2, borderRadius: 3 }}
+          sx={{ p: 2, borderRadius: SHAPE.medium }}
         >
           <Typography id="avoirs" variant="titleMedium" component="h2" sx={{ mb: 0.5 }}>
             {t("credits")}
