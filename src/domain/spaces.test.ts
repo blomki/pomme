@@ -5,6 +5,7 @@ import {
   parsePreferredSpace,
   profileBackPath,
   preferredSpaceValue,
+  publicSiteSpacePath,
   sortSpaces,
   spacePath,
   type AmapSpace,
@@ -100,5 +101,30 @@ describe("mode choisi dans « Mon profil » (A3)", () => {
     // Mode qui n'est plus un espace du compte (rôle retiré) : ignoré.
     expect(profileBackPath(spaces, "hommesdeterre/referent")).toBe("/connexion/suite");
     expect(profileBackPath(spaces, "n'importe quoi")).toBe("/connexion/suite");
+  });
+});
+
+describe("publicSiteSpacePath", () => {
+  it("un amapien de cette AMAP va dans son espace famille, même s'il y est référent", () => {
+    expect(publicSiteSpacePath("hommesdeterre", [referent, famille], none)).toBe(
+      "/hommesdeterre/famille",
+    );
+  });
+
+  it("sinon, son espace habituel : référent, producteur, plateforme", () => {
+    expect(publicSiteSpacePath("hommesdeterre", [referent], none)).toBe("/hommesdeterre/referent");
+    expect(publicSiteSpacePath("hommesdeterre", [], producer)).toBe("/producteur");
+    expect(publicSiteSpacePath("hommesdeterre", [], platform)).toBe("/plateforme");
+  });
+
+  it("le foyer d'une autre AMAP ne compte pas : mode choisi, ou « Mon compte »", () => {
+    const ailleurs: AmapSpace = { ...famille, amapSlug: "pays-d-auge", amapName: "Auge" };
+    expect(publicSiteSpacePath("hommesdeterre", [ailleurs, admin], none)).toBe(
+      "/pays-d-auge/admin",
+    );
+    expect(publicSiteSpacePath("hommesdeterre", [ailleurs, referent], none)).toBe("/compte");
+    expect(
+      publicSiteSpacePath("hommesdeterre", [ailleurs, referent], none, "hommesdeterre/referent"),
+    ).toBe("/hommesdeterre/referent");
   });
 });

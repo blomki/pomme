@@ -7,7 +7,7 @@
   top: -100px;
   z-index: 2000;
   padding: 12px 24px;
-  border-radius: 12px; /* plafond de 12 px, ADR 0057 */
+  border-radius: 12px; /* plafond de 12 px, ADR 0060 */
   background: #1d1b20;
   color: #ffffff;
   font-weight: 700;

@@ -574,7 +574,20 @@
       "access": "Accès producteur",
       "accessActive": "Compte actif",
       "accessInvited": "Invitation envoyée",
-      "accessNone": "Pas de compte"
+      "accessNone": "Pas de compte",
+      "archived": {
+        "title": "Producteurs archivés",
+        "intro": "Les producteurs qui ne livrent plus l'AMAP. Rétabli, un producteur revient dans la liste avec ses référents d'avant.",
+        "count": "{count, plural, =0 {Aucun producteur archivé} one {# producteur archivé} other {# producteurs archivés}}",
+        "empty": "Aucun producteur archivé.",
+        "show": "Voir les producteurs archivés",
+        "showActive": "Voir les producteurs actifs",
+        "since": "archivé le {date}",
+        "restore": "Rétablir",
+        "restoreOf": "Rétablir {name}",
+        "restored": "{name} est de retour, avec ses référents.",
+        "error": "Le producteur n'a pas pu être rétabli. Réessayez."
+      }
     },
     "addProducer": {
       "title": "Ajouter un producteur",
@@ -635,6 +648,22 @@
         "forbidden": "Vous n'avez pas le droit de faire cette modification.",
         "not_found": "Ce producteur n'existe plus.",
         "error": "L'enregistrement n'a pas pu être fait."
+      },
+      "archive": {
+        "title": "Archiver ce producteur",
+        "intro": "Il ne livre plus l'AMAP ? Archivé, il ne s'affiche plus nulle part dans l'AMAP. Ses commandes, chèques et avoirs passés restent dans l'historique.",
+        "button": "Archiver ce producteur",
+        "confirmTitle": "Archiver {name} ?",
+        "confirmBody": "{name} ne s'affichera plus dans la liste des producteurs, sur le site public, dans les commandes, les catalogues, les emails groupés ni dans les espaces des référents et du producteur. Ses référents lui seront retirés. Les commandes, chèques et avoirs passés restent dans l'historique des foyers.",
+        "confirm": "Archiver",
+        "cancel": "Annuler",
+        "archived": "{name} est archivé.",
+        "restored": "{name} est de retour, avec ses référents.",
+        "blocked": "{name} ne peut pas encore être archivé :",
+        "pending_orders": "{count, plural, one {# ligne de commande reste} other {# lignes de commande restent}} à distribuer ;",
+        "unsettled_cheques": "{count, plural, one {# chèque n'est pas encore remis} other {# chèques ne sont pas encore remis}} au producteur.",
+        "blockedHelp": "Archivez-le après la dernière distribution, une fois les chèques remis.",
+        "error": "L'archivage n'a pas abouti. Réessayez."
       }
     },
     "producerAccess": {
@@ -955,6 +984,8 @@
         "imagesUnavailable": "L'envoi d'images n'est pas encore configuré sur ce site.",
         "body": "Texte",
         "bodyInvalid": "Le texte est trop long ou n'a pas pu être lu.",
+        "bodyPlaceholders": "Les mentions légales ne peuvent pas être publiées tant qu'il reste des passages « [à compléter : …] ». Remplacez-les par les informations de l'AMAP.",
+        "legalHelp": "Pomme propose un texte de mentions légales, avec le nom et l'adresse de contact de l'AMAP. Remplacez les passages « [à compléter : …] » (association ou collectif, adresse, directeur ou directrice de la publication, durées de conservation) et faites relire le texte par le bureau avant de le publier.",
         "loading": "Chargement de l'éditeur…",
         "toolbar": "Mise en forme",
         "bold": "Gras",
@@ -2258,6 +2289,7 @@
     "menuButton": "Menu",
     "footerMenu": "Liens du site",
     "signIn": "Connexion",
+    "mySpace": "{short}, mon espace ({name})",
     "social": {
       "facebook": "{amap} sur Facebook",
       "instagram": "{amap} sur Instagram",

@@ -18,7 +18,7 @@ const stateLayer = (opacity: number) => {
 };
 
 /**
- * Arrondis des coins : la seule échelle de l'application, plafonnée à 12 px (ADR 0057).
+ * Arrondis des coins : la seule échelle de l'application, plafonnée à 12 px (ADR 0060).
  *
  * - extraSmall (4 px) : champs de saisie, infobulles, petites barres ;
  * - small (8 px) : puces, petites étiquettes, images dans un texte ;
@@ -39,6 +39,28 @@ export const SHAPE = {
 
 /** Arrondi maximal autorisé, en px (cartes). */
 export const MAX_RADIUS_PX = 12;
+
+/** Tuile de grain de papier, grise, raccordable (scripts/make-paper-tile.mjs, ADR 0057). */
+export const PAPER_TILE = "/textures/papier.webp";
+
+/**
+ * Fond de page « papier » (fiche #185), posé une seule fois sur `body` : la couleur de surface
+ * du thème de l'AMAP, et par-dessus la tuile de grain, mêlées en « hard-light » (lumière crue).
+ * La tuile est centrée sur le gris moyen : là où elle vaut 50 %, la couleur reste exactement
+ * celle du thème ; un peu plus sombre, elle l'assombrit d'autant ; un peu plus clair, elle
+ * l'éclaircit. Le même grain se voit donc en clair (petites ombres) comme en sombre (petites
+ * lumières), alors qu'un « multiply » ne ferait presque rien sur un fond sombre. Changer la
+ * couleur du thème change la teinte du papier, sans autre image.
+ * En-têtes, pieds de page et menus ont leur propre fond, uni, qui masque le papier.
+ */
+const paperBackground = {
+  backgroundColor: m3("surface"),
+  backgroundImage: `url(${PAPER_TILE})`,
+  backgroundRepeat: "repeat",
+  backgroundBlendMode: "hard-light",
+  // Impression : papier blanc, sans grain.
+  "@media print": { backgroundImage: "none" },
+};
 
 /** Courbes et durées de mouvement M3. */
 export const M3_EASING = {
@@ -110,12 +132,15 @@ export function createAmapTheme(config: ThemeConfig): Theme {
       },
     },
     components: {
+      MuiCssBaseline: {
+        styleOverrides: { body: paperBackground },
+      },
       MuiButton: {
         defaultProps: { disableElevation: true },
         styleOverrides: {
           root: {
             borderRadius: SHAPE.medium,
-            // Boutons d'environ 40 px de haut (charte S14), coins de 12 px au plus (ADR 0057). La cible reste bien au-dessus des
+            // Boutons d'environ 40 px de haut (charte S14), coins de 12 px au plus (ADR 0060). La cible reste bien au-dessus des
             // 24 px minimum du critère WCAG 2.5.8.
             minHeight: 40,
             paddingInline: 24,
@@ -185,7 +210,9 @@ export function createAmapTheme(config: ThemeConfig): Theme {
       MuiAppBar: {
         defaultProps: { elevation: 0, color: "inherit" },
         styleOverrides: {
-          root: { backgroundColor: m3("surfaceContainer"), color: m3("onSurface") },
+          // En-tête blanc (fiche #185) : « surfaceContainerLowest » est le blanc du thème en clair
+          // et la surface la plus sombre en sombre. Uni, il se détache du papier de la page.
+          root: { backgroundColor: m3("surfaceContainerLowest"), color: m3("onSurface") },
         },
       },
       MuiDrawer: {
@@ -271,7 +298,7 @@ export function createAmapTheme(config: ThemeConfig): Theme {
         },
       },
       MuiChip: {
-        // Puces aux coins de 8 px (ADR 0057), statuts compris.
+        // Puces aux coins de 8 px (ADR 0060), statuts compris.
         styleOverrides: { root: { borderRadius: SHAPE.small } },
       },
       MuiOutlinedInput: {
@@ -283,7 +310,7 @@ export function createAmapTheme(config: ThemeConfig): Theme {
       MuiDialog: {
         styleOverrides: {
           paper: {
-            borderRadius: SHAPE.medium, // ADR 0057 (la charte S14 prévoyait 24 px)
+            borderRadius: SHAPE.medium, // ADR 0060 (la charte S14 prévoyait 24 px)
             backgroundColor: m3("surfaceContainerHigh"),
             // Téléphone (sous 600 px) : presque plein écran, 16 px de marge (charte S14). MUI
             // laisse sinon 32 px de chaque côté, trop sur un écran de 360 px.
@@ -298,7 +325,7 @@ export function createAmapTheme(config: ThemeConfig): Theme {
       MuiSnackbarContent: {
         styleOverrides: {
           root: {
-            borderRadius: SHAPE.medium, // ADR 0057
+            borderRadius: SHAPE.medium, // ADR 0060
             backgroundColor: m3("inverseSurface"),
             color: m3("inverseOnSurface"),
           },

@@ -165,7 +165,10 @@ export function cleanRichText(input: unknown, imageOrigin: string | null): RichD
     for (const mark of Array.isArray(node.marks) ? node.marks : []) {
       if (!isObject(mark)) continue;
       if (mark.type === "bold" || mark.type === "italic") marks.push({ type: mark.type });
-      const href = isObject(mark.attrs) ? mark.attrs.href : undefined;
+      // Le lien arrive sous deux formes : celle de l'éditeur ({ attrs: { href } }) et celle
+      // déjà enregistrée ({ href }), renvoyée telle quelle quand on enregistre la page sans
+      // toucher au texte. Les deux sont lues : sinon les liens disparaissaient à ce moment-là.
+      const href = isObject(mark.attrs) ? mark.attrs.href : mark.href;
       if (mark.type === "link" && typeof href === "string" && isSafeHref(href.trim())) {
         marks.push({ type: "link", href: href.trim() });
       }

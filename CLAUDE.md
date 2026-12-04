@@ -30,7 +30,7 @@ en langage simple.
   `writeAuditLog(tx, ctx, …)` pour toute action financière ou correction.
 - `src/ui/` : thème et composants partagés (voir ADR 0004). Jamais de couleur en dur : palette
   MUI (`primary.main`, `text.secondary`) ou rôle M3 via `m3("surfaceContainer")`. Arrondis :
-  jetons `SHAPE` seulement, 12 px au plus (ADR 0057). Variantes de
+  jetons `SHAPE` seulement, 12 px au plus (ADR 0060). Variantes de
   texte M3 (`headlineSmall`, `titleMedium`, `bodyLarge`…). Gabarits `MobileShell` (familles,
   producteurs) et `DesktopShell` (référents, admins). Confirmation d'action : `useSnackbar()`,
   avec `onUndo` quand c'est possible. Lien Next dans un bouton MUI :
@@ -55,7 +55,7 @@ en langage simple.
 - **Une décision technique importante = un ADR** dans `docs/adr/` (copier `0000-modele.md`,
   numéroter à la suite).
 - Adresses réservées, interdites comme adresse d'AMAP : `RESERVED_AMAP_SLUGS` dans
-  `src/domain/amap-slug.ts` (`admin`, `api`, `compte`, `connexion`, `illustrations`, `plateforme`, `producteur`) ; une
+  `src/domain/amap-slug.ts` (`admin`, `api`, `compte`, `connexion`, `illustrations`, `plateforme`, `producteur`, `textures`) ; une
   nouvelle route à la racine doit y être ajoutée (voir ADR 0001).
 
 ## Git

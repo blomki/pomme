@@ -29,12 +29,18 @@ describe("validateAmapSlug", () => {
     },
   );
 
-  it.each(["admin", "api", "compte", "connexion", "illustrations", "plateforme", "producteur"])(
-    "refuse le mot réservé « %s »",
-    (slug) => {
-      expect(validateAmapSlug(slug)).toBe("reserved");
-    },
-  );
+  it.each([
+    "admin",
+    "api",
+    "compte",
+    "connexion",
+    "illustrations",
+    "plateforme",
+    "producteur",
+    "textures",
+  ])("refuse le mot réservé « %s »", (slug) => {
+    expect(validateAmapSlug(slug)).toBe("reserved");
+  });
 });
 
 describe("suggestAmapSlug", () => {

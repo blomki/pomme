@@ -10,6 +10,10 @@ import { runAmapAction } from "./amap-action";
 import { invitationLoginUrl, producerInvitationEmail } from "./email/invitation-email";
 import { sendNotification } from "./email/notify";
 import {
+  archiveProducer,
+  restoreProducer,
+  type ArchiveProducerResult,
+  type RestoreProducerResult,
   attachProducer,
   inviteProducerAccount,
   producerInvitationFor,
@@ -80,6 +84,32 @@ export async function updateProducerAction(
 ): Promise<SaveProducerResult | Forbidden> {
   const outcome = await runAmapAction(amap, listPath(amap), (tx, ctx) =>
     updateProducer(tx, ctx, input),
+  );
+  if ("status" in outcome) return outcome;
+  refresh(amap);
+  return outcome.result;
+}
+
+/** « Archiver ce producteur » (fiche #189). */
+export async function archiveProducerAction(
+  amap: string,
+  input: { amapProducerId: string },
+): Promise<ArchiveProducerResult | Forbidden> {
+  const outcome = await runAmapAction(amap, listPath(amap), (tx, ctx) =>
+    archiveProducer(tx, ctx, input),
+  );
+  if ("status" in outcome) return outcome;
+  refresh(amap);
+  return outcome.result;
+}
+
+/** « Annuler » après l'archivage : le producteur revient, avec ses référents. */
+export async function restoreProducerAction(
+  amap: string,
+  input: { amapProducerId: string },
+): Promise<RestoreProducerResult | Forbidden> {
+  const outcome = await runAmapAction(amap, listPath(amap), (tx, ctx) =>
+    restoreProducer(tx, ctx, input),
   );
   if ("status" in outcome) return outcome;
   refresh(amap);

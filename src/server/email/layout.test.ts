@@ -52,7 +52,7 @@ describe("renderEmail", () => {
     expect(contrastRatio(background, text)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("n'arrondit aucun coin au-delà de 12 px (ADR 0057)", () => {
+  it("n'arrondit aucun coin au-delà de 12 px (ADR 0060)", () => {
     const html = renderEmail(PLATFORM_BRAND, { ...body, badge: "Reçu", info: "Info." }).html;
     const radii = [...html.matchAll(/border-radius:([^;"]+)/g)].flatMap((m) =>
       (m[1] ?? "").split(" ").map((v) => Number.parseInt(v, 10)),

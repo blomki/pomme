@@ -62,7 +62,7 @@ describe("createAmapTheme", () => {
     expect(withPattaya.typography.fontFamily).toContain("--font-carlito");
   });
 
-  it("plafonne tous les arrondis du thème à 12 px, cercles mis à part (ADR 0057)", () => {
+  it("plafonne tous les arrondis du thème à 12 px, cercles mis à part (ADR 0060)", () => {
     const radii: unknown[] = [theme.shape.borderRadius];
     // Parcourt toutes les surcharges de composants et relève chaque borderRadius.
     const collect = (node: unknown) => {

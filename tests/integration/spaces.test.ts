@@ -1,8 +1,9 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { amap, household, householdMember, producer, producerUser } from "@/db/schema";
+import { amap, household, householdMember, producer, producerUser, user } from "@/db/schema";
 import { uuidv7 } from "@/db/uuid";
+import { readPublicViewer } from "@/server/public-viewer";
 import { listMySpaces } from "@/server/spaces";
 
 import { startDatabase, type TestDatabase } from "./helpers/database";
@@ -69,5 +70,27 @@ describe("listMySpaces", () => {
     await db.owner.update(amap).set({ archivedAt: new Date() }).where(eq(amap.id, amapB.id));
     const { amapSpaces: spaces } = await listMySpaces(camille.id, db.app);
     expect(spaces.some((s) => s.amapSlug === "amap-b")).toBe(false);
+  });
+
+  it("site public : nom abrégé et espace du compte connecté (fiche #185)", async () => {
+    await db.owner
+      .update(user)
+      .set({ firstName: "Camille", lastName: "Durand" })
+      .where(eq(user.id, camille.id));
+    // Membre d'un foyer de amap-a : son espace famille, même s'il y est aussi référent.
+    expect(await readPublicViewer(camille.id, "amap-a", db.app)).toEqual({
+      shortName: "Camille D.",
+      fullName: "Camille Durand",
+      href: "/amap-a/famille",
+    });
+    // Sans foyer dans amap-c : son espace habituel, comme après la connexion (amap-b est
+    // archivée par le test précédent : reste amap-a, où le rôle de référent passe en premier).
+    expect((await readPublicViewer(camille.id, "amap-c", db.app))?.href).toBe("/amap-a/referent");
+    // Dominique, admin de amap-a et producteur (test plus haut), sans foyer : « Mon compte ».
+    expect((await readPublicViewer(dominique.id, "amap-a", db.app))?.href).toBe("/compte");
+  });
+
+  it("site public : un compte inconnu n'est personne", async () => {
+    expect(await readPublicViewer(uuidv7(), "amap-a", db.app)).toBeNull();
   });
 });
