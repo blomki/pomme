@@ -29,6 +29,8 @@ import type { PageEditView, SavePageProblem } from "@/server/pages";
 import { savePageAction, uploadPageImageAction } from "@/server/pages-actions";
 
 import { useSnackbar } from "../feedback/SnackbarProvider";
+import { SaveButton } from "../forms/SaveButton";
+import { useUnsavedChanges } from "../forms/useUnsavedChanges";
 import { RichTextEditor } from "../pages/RichTextEditor";
 import { m3, SHAPE } from "../theme/create-theme";
 
@@ -82,6 +84,12 @@ export function PageEditor({
   const [pending, setPending] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
+  // Texte : `body` reste null tant qu'on n'a pas touché à l'éditeur. Nouvelle page : rien n'est
+  // encore enregistré.
+  const { dirty, markSaved } = useUnsavedChanges(
+    { values, body, homeSections },
+    { unsaved: !page.id },
+  );
 
   const isHome = page.role === "home";
   const isTop = page.role !== null || values.parentId === "";
@@ -110,7 +118,9 @@ export function PageEditor({
   };
 
   const submit = async (intent: Intent) => {
+    if (pending || (intent === "save" && !dirty)) return;
     setPending(true);
+    const sent = { values, body, homeSections };
     const result = await savePageAction(amapSlug, {
       ...(page.id ? { pageId: page.id } : {}),
       parentId: values.parentId || null,
@@ -131,6 +141,7 @@ export function PageEditor({
     });
     setPending(false);
     if (result.status === "saved") {
+      markSaved(sent);
       setProblems([]);
       setSummary(null);
       showSnackbar({
@@ -509,19 +520,25 @@ export function PageEditor({
                   >
                     {te("publish")}
                   </Button>
-                  <Button variant="outlined" disabled={pending} onClick={() => void submit("save")}>
+                  <SaveButton
+                    variant="outlined"
+                    dirty={dirty}
+                    pending={pending}
+                    onClick={() => void submit("save")}
+                  >
                     {te("saveDraft")}
-                  </Button>
+                  </SaveButton>
                 </>
               ) : (
                 <>
-                  <Button
+                  <SaveButton
                     variant="contained"
-                    disabled={pending}
+                    dirty={dirty}
+                    pending={pending}
                     onClick={() => void submit("save")}
                   >
                     {te("saveChanges")}
-                  </Button>
+                  </SaveButton>
                   <Button
                     component={Link}
                     nativeButton={false}

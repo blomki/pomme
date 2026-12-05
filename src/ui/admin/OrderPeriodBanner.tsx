@@ -26,6 +26,8 @@ import {
 } from "@/server/order-periods-actions";
 
 import { useSnackbar } from "../feedback/SnackbarProvider";
+import { SaveButton } from "../forms/SaveButton";
+import { useUnsavedChanges } from "../forms/useUnsavedChanges";
 import { m3 } from "../theme/create-theme";
 
 /** Un jour du calendrier (« 2026-11-25 ») affiché en français, sans effet de fuseau. */
@@ -179,10 +181,12 @@ function DatesDialog({
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const isOpen = period.status === "open";
+  // Sans période (« Fixer les dates »), les dates affichées ne sont qu'une proposition.
+  const { dirty } = useUnsavedChanges({ opensOn, closesOn }, { unsaved: period.status === "none" });
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (pending) return;
+    if (pending || !dirty) return;
     setPending(true);
     const result = await saveOrderPeriodDatesAction(amapSlug, {
       month: period.month,
@@ -239,9 +243,9 @@ function DatesDialog({
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose}>{t("cancel")}</Button>
-          <Button type="submit" variant="contained">
+          <SaveButton type="submit" variant="contained" dirty={dirty} pending={pending}>
             {t("save")}
-          </Button>
+          </SaveButton>
         </DialogActions>
       </form>
     </Dialog>

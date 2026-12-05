@@ -2,7 +2,6 @@
 
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
 import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
@@ -24,6 +23,8 @@ import { SOCIAL_NETWORKS } from "@/domain/social-links";
 import type { AmapSettingsView, SaveSettingsProblem } from "@/server/amap-settings";
 
 import { useSnackbar } from "../feedback/SnackbarProvider";
+import { SaveButton } from "../forms/SaveButton";
+import { useUnsavedChanges } from "../forms/useUnsavedChanges";
 import { ImageUpload } from "../forms/ImageUpload";
 import { ThemePreview } from "../platform/ThemePreview";
 import { HEADING_FONTS, type HeadingFont } from "../theme/key-colors";
@@ -64,6 +65,7 @@ export function AmapSettingsForm({
   const [summary, setSummary] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const summaryRef = useRef<HTMLDivElement>(null);
+  const { dirty, markSaved } = useUnsavedChanges(values);
 
   const problemOf = (field: string) => problems.find((p) => p.field === field);
   const field = (name: string) => ({
@@ -78,10 +80,13 @@ export function AmapSettingsForm({
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!dirty || pending) return;
     setPending(true);
-    const result = await saveAmapSettingsAction(amapSlug, values);
+    const sent = values;
+    const result = await saveAmapSettingsAction(amapSlug, sent);
     setPending(false);
     if (result.status === "saved") {
+      markSaved(sent);
       setProblems([]);
       setSummary(null);
       showSnackbar({ message: t("saved") });
@@ -282,9 +287,9 @@ export function AmapSettingsForm({
           )}
 
           <Box>
-            <Button type="submit" variant="contained" disabled={pending}>
+            <SaveButton type="submit" variant="contained" dirty={dirty} pending={pending}>
               {t("save")}
-            </Button>
+            </SaveButton>
           </Box>
         </Stack>
       </Box>
