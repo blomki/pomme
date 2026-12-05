@@ -17,6 +17,15 @@ const screens = [
     // ajoutent des producteurs à cette AMAP (la liste s'allonge).
     fullPage: false,
   },
+  // Même page sur grand écran : le bandeau illustré (carotte, fiche #208) y est bien plus
+  // visible que sur mobile, où un changement de l'illustration reste sous le seuil de 1 %.
+  {
+    name: "amap-page-publique-grand-ecran",
+    path: "/hommesdeterre",
+    viewport: "desktop",
+    mask: ["Prochaine distribution", "Dernières nouvelles"],
+    fullPage: false,
+  },
   { name: "referent", path: "/hommesdeterre/referent", viewport: "desktop" },
   // Envoyer un email (H1) : page de démonstration aux données fixes (historique daté).
   { name: "admin-emails", path: "/plateforme/demo/emails", viewport: "desktop" },

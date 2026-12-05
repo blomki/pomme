@@ -147,7 +147,9 @@ polices diffère entre WSL et les serveurs de GitHub. Quand un écran change vol
 qu'un écran est nouveau : ajouter l'étiquette **captures** à la pull request (les références sont
 recalculées et commitées sur la branche), retirer l'étiquette, puis relancer la CI de la pull
 request (**Re-run jobs**). Avant de valider, regarder les nouvelles images dans l'onglet
-**Files changed**.
+**Files changed**. Si le changement est trop petit pour faire échouer la comparaison (moins de
+1 % des pixels), utiliser l'étiquette **captures-forcees**, qui réécrit toutes les captures
+(voir ADR 0002).
 
 ## Vérifier avant une pull request
 
