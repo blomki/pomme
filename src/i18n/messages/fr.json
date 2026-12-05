@@ -527,18 +527,26 @@
     },
     "roles": {
       "dialogTitle": "Rôles de {name}",
-      "dialogIntro": "Les rôles valent pour cette AMAP seulement. Une personne peut cumuler les rôles ; elle est référente dès qu'un producteur est coché. Chaque changement est inscrit au journal.",
+      "dialogIntro": "Les rôles valent pour cette AMAP seulement. Une personne peut cumuler les rôles ; elle est référente dès qu'un producteur est choisi. Chaque changement est inscrit au journal.",
       "referent": "Référent",
       "referentHelp": "Pointe les chèques, gère les avoirs et les bons de commande du producteur.",
       "admin": "Administrateur",
       "adminHelp": "Gère l'AMAP : foyers, rôles, commandes, pages. Une deuxième vérification lui sera demandée à la connexion.",
       "updated": "Rôles de {name} mis à jour.",
       "lastAdmin": "C'est le dernier administrateur de l'AMAP : donnez d'abord ce rôle à quelqu'un d'autre.",
-      "referentOf": "Référent : {producer}",
+      "referentSearch": "Ajouter un producteur suivi comme référent",
+      "referentNoMatch": "Aucun producteur actif ne correspond.",
+      "referentChosen": "Producteurs suivis comme référent",
+      "referentRemove": "Retirer {producer} des producteurs suivis",
+      "referentAdded": "{producer} ajouté aux producteurs suivis.",
+      "referentRemoved": "{producer} retiré des producteurs suivis.",
       "noProducers": "Aucun producteur actif dans l'AMAP : aucun rôle de référent à donner pour l'instant.",
       "orphaned": "{producer} n'aura plus de référent : personne ne pointera ses chèques.",
       "cancel": "Annuler",
-      "save": "Enregistrer"
+      "save": "Enregistrer",
+      "dutyExempt": "Dispensé(e) de permanences",
+      "dutyExemptHelp": "Ne fait pas de distribution : n'est ni dans le planning ni dans les emails de disponibilités. Cochée d'office pour les référents et les administrateurs ; vous pouvez la décocher.",
+      "dutyExemptShort": "Dispensé(e) de permanences"
     },
     "anonymize": {
       "title": "Anonymiser « {name} » ?",
@@ -585,7 +593,9 @@
       "membershipsExpiring": "{count, plural, one {# adhésion expire bientôt} other {# adhésions expirent bientôt}}",
       "seeHouseholds": "Voir les foyers et adhésions",
       "quarterWithoutDistributions": "Prochain trimestre : {months} sans distribution, alors que les amapiens donnent leurs disponibilités.",
-      "seeDuties": "Voir les permanences"
+      "seeDuties": "Voir les permanences",
+      "dutyExemptWithDuties": "{name} est dispensé(e) de permanences mais en a encore {count, plural, one {une à venir} other {# à venir}} : à remplacer au planning.",
+      "seePlanning": "Ouvrir le planning"
     },
     "producers": {
       "title": "Producteurs et référents",
@@ -659,7 +669,7 @@
       "save": "Enregistrer",
       "saved": "Producteur « {name} » enregistré.",
       "referentsTitle": "Référents",
-      "referentsIntro": "Choisissez parmi les personnes qui ont le rôle référent (Foyers et adhésions › Rôles).",
+      "referentsIntro": "Cherchez parmi les personnes qui ont le rôle référent (Foyers et adhésions › Rôles), puis enregistrez.",
       "noCandidates": "Personne n'a encore le rôle référent dans l'AMAP. Donnez-le depuis la fiche d'un foyer.",
       "saveReferents": "Enregistrer les référents",
       "referentsSaved": "Référents de {name} enregistrés.",
@@ -693,7 +703,14 @@
         "unsettled_cheques": "{count, plural, one {# chèque n'est pas encore remis} other {# chèques ne sont pas encore remis}} au producteur.",
         "blockedHelp": "Archivez-le après la dernière distribution, une fois les chèques remis.",
         "error": "L'archivage n'a pas abouti. Réessayez."
-      }
+      },
+      "referentsSearch": "Ajouter un référent",
+      "referentsSearchHelp": "Tapez un prénom ou un nom, puis choisissez dans la liste.",
+      "referentsNoMatch": "Aucune personne avec le rôle référent ne correspond.",
+      "referentsChosen": "Référents choisis",
+      "referentRemove": "Retirer {name} des référents",
+      "referentAdded": "{name} ajouté aux référents.",
+      "referentRemoved": "{name} retiré des référents."
     },
     "producerAccess": {
       "title": "Accès du producteur",
@@ -1420,8 +1437,8 @@
       }
     },
     "bannerImages": {
-      "title": "Images des bandeaux",
-      "intro": "Une image par famille d'écrans, en haut de chaque page de l'administration et des référents : un personnage, une illustration ou une simple icône. Sans image, le bandeau montre le logo de l'AMAP.",
+      "title": "Visuels des bandeaux",
+      "intro": "Un visuel par famille d'écrans, en haut de chaque page de l'administration et des référents : une image (personnage, illustration) ou une icône aux couleurs de l'AMAP. Sans visuel, le bandeau montre le logo de l'AMAP.",
       "groups": {
         "dashboard": "Tableaux de bord et réglages",
         "households": "Foyers et adhésions",
@@ -1432,7 +1449,28 @@
       },
       "alt": "Image du bandeau « {group} »",
       "saved": "Image du bandeau « {group} » enregistrée.",
-      "removed": "Image du bandeau « {group} » retirée : le logo la remplace."
+      "removed": "Image du bandeau « {group} » retirée : le logo la remplace.",
+      "orIcon": "Ou une icône, aux couleurs de l'AMAP, à la place d'une image.",
+      "iconChosen": "Icône « {name} »",
+      "chooseIcon": "Choisir une icône",
+      "changeIcon": "Changer d'icône",
+      "chooseIconFor": "Choisir une icône pour « {group} »",
+      "removeIcon": "Retirer l'icône",
+      "removeIconFor": "Retirer l'icône de « {group} »",
+      "iconSaved": "Icône de « {group} » enregistrée.",
+      "iconRemoved": "Icône de « {group} » retirée : le bandeau reprend le logo.",
+      "pickerTitle": "Icône pour « {group} »",
+      "picker": {
+        "search": "Rechercher une icône",
+        "searchHelp": "En anglais : egg, carrot, home, calendar, mail…",
+        "results": "Icônes trouvées",
+        "none": "Aucune icône ne correspond.",
+        "count": "{count, plural, one {# icône trouvée} other {# icônes trouvées}}. Flèches pour choisir, Entrée pour enregistrer.",
+        "preview": "Aperçu : {name}",
+        "cancel": "Annuler",
+        "save": "Enregistrer",
+        "error": "L'icône n'a pas pu être enregistrée. Réessayez."
+      }
     },
     "quarterGaps": {
       "alert": "{count, plural, one {{months} n'a} other {{months} n'ont}} pas encore de distributions : les amapiens ne peuvent pas donner leurs disponibilités pour {count, plural, one {ce mois} other {ces mois}}.",

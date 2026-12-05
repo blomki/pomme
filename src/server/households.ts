@@ -35,6 +35,8 @@ export type HouseholdMemberView = {
   isPrimary: boolean;
   status: MemberStatus;
   roles: AmapRoleName[];
+  /** Dispensé(e) de permanences (fiche #194). */
+  dutyExempt: boolean;
   /**
    * « Réinitialiser la deuxième vérification » proposé (fiche #125) : calculé seulement pour la
    * fiche d'un foyer, faux dans la liste des foyers.
@@ -111,6 +113,7 @@ async function withMembers(
       emailVerified: user.emailVerified,
       isPlatformAdmin: user.isPlatformAdmin,
       isPrimary: householdMember.isPrimary,
+      dutyExempt: householdMember.dutyExempt,
     })
     .from(householdMember)
     .innerJoin(user, eq(user.id, householdMember.userId))
@@ -154,6 +157,7 @@ async function withMembers(
         isPrimary: m.isPrimary,
         status: memberStatus(m),
         roles: roles.filter((r) => r.userId === m.userId).map((r) => r.role),
+        dutyExempt: m.dutyExempt,
       }))
       .map((m) => ({
         ...m,
@@ -358,11 +362,20 @@ async function attachMember(
       phone: member.phone,
     });
   }
+  // Déjà référent ou admin de l'AMAP (rôle donné avant d'entrer dans un foyer) : dispensé de
+  // permanences d'office, comme à l'attribution du rôle (fiche #194).
+  const exemptingRoles = existingId
+    ? await tx
+        .select({ id: amapRole.id })
+        .from(amapRole)
+        .where(and(eq(amapRole.userId, userId), inArray(amapRole.role, ["admin", "referent"])))
+    : [];
   await tx.insert(householdMember).values({
     amapId: ctx.amapId!,
     householdId,
     userId,
     isPrimary: member.isPrimary,
+    dutyExempt: exemptingRoles.length > 0,
     createdBy: ctx.userId,
   });
   // Compte existant : son profil (nom, téléphone) appartient à la personne, on n'y touche pas ;
@@ -540,6 +553,7 @@ export type HouseholdExport = {
     status: MemberStatus;
     memberSince: string;
     roles: AmapRoleName[];
+    dutyExempt: boolean;
   }>;
   emails: Array<{ to: string; template: string; status: string; date: string }>;
   history: Array<{ action: string; date: string }>;
@@ -614,6 +628,7 @@ export async function exportHousehold(
         since.find((s) => s.userId === m.userId)?.createdAt ?? new Date()
       ).toISOString(),
       roles: m.roles,
+      dutyExempt: m.dutyExempt,
     })),
     emails: emails.map((e) => ({
       to: emailOf.get(e.userId ?? "") ?? "",

@@ -132,12 +132,19 @@ export function DashboardTasks({
           product: task.details.product,
           producer: task.details.producer,
         });
+      case "duty_exempt_with_duties":
+        return t("dutyExemptWithDuties", {
+          name: task.details.name,
+          count: task.details.count,
+        });
     }
   };
   const followUpLink = (task: FollowUpTaskView) =>
     task.kind === "report_follow_up"
       ? { href: `${admin}/signalements`, link: t("treatReports") }
-      : { href: `${admin}/distributions`, link: t("seeCalendar") };
+      : task.kind === "duty_exempt_with_duties"
+        ? { href: `${admin}/permanences`, link: t("seePlanning") }
+        : { href: `${admin}/distributions`, link: t("seeCalendar") };
 
   const mark = async (task: FollowUpTaskView, isDone: boolean, undoable = true) => {
     setPending(task.id);

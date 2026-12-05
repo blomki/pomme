@@ -368,19 +368,26 @@ test.describe("administration (ordinateur)", () => {
     const dialog = page.getByRole("dialog", { name: "Rôles de Sacha Moreau" });
     await expect(page.locator(".MuiDialog-container")).toHaveCSS("opacity", "1");
 
-    // Une case par producteur actif, au nom complet ; ceux que Sacha suit sont cochés, en tête.
-    const boxes = dialog.getByRole("checkbox");
-    await expect(boxes.nth(0)).toHaveAccessibleName("Administrateur");
-    await expect(boxes.nth(1)).toHaveAccessibleName("Référent : Chèvrerie des Hauts Prés");
-    await expect(boxes.nth(1)).toBeChecked();
+    // Producteurs suivis en puces (#197), plus de case par producteur.
+    await expect(dialog.getByRole("checkbox")).toHaveCount(2);
+    await expect(dialog.getByRole("checkbox", { name: "Administrateur" })).not.toBeChecked();
+    const followed = dialog.getByRole("list", { name: "Producteurs suivis comme référent" });
+    await expect(followed).toContainText("Chèvrerie des Hauts Prés");
+    await expect(followed).not.toContainText("Les Ruches du Vallon");
+    // Rien n'a changé : « Enregistrer » est inactif (convention #195).
+    await expect(dialog.getByRole("button", { name: "Enregistrer" })).toBeDisabled();
+    // Référent : dispensé(e) de permanences d'office (#194), case modifiable par l'admin.
     await expect(
-      dialog.getByRole("checkbox", { name: "Référent : Les Ruches du Vallon" }),
-    ).not.toBeChecked();
+      dialog.getByRole("checkbox", { name: "Dispensé(e) de permanences" }),
+    ).toBeChecked();
     await expectNoSeriousA11yViolations(page);
 
-    // Seul référent de la chèvrerie : la décocher l'annonce avant tout enregistrement.
-    await boxes.nth(1).focus();
-    await page.keyboard.press("Space");
+    // Seul référent de la chèvrerie : la retirer (Suppr sur la croix) l'annonce avant tout
+    // enregistrement.
+    await dialog
+      .getByRole("button", { name: "Retirer Chèvrerie des Hauts Prés des producteurs suivis" })
+      .focus();
+    await page.keyboard.press("Delete");
     await expect(
       dialog.getByText(
         "Chèvrerie des Hauts Prés n'aura plus de référent : personne ne pointera ses chèques.",
@@ -393,8 +400,8 @@ test.describe("administration (ordinateur)", () => {
     await expect(dialog).toBeHidden();
     await open.click();
     await expect(
-      dialog.getByRole("checkbox", { name: "Référent : Chèvrerie des Hauts Prés" }),
-    ).toBeChecked();
+      dialog.getByRole("list", { name: "Producteurs suivis comme référent" }),
+    ).toContainText("Chèvrerie des Hauts Prés");
     await dialog.getByRole("button", { name: "Annuler" }).click();
   });
 
@@ -477,16 +484,26 @@ test.describe("administration (ordinateur)", () => {
     // Contrôle une fois le fondu d'ouverture terminé (sinon le texte est encore transparent).
     await expect(page.locator(".MuiDialog-container")).toHaveCSS("opacity", "1");
     await expectNoSeriousA11yViolations(page);
-    // Référent d'un producteur (fiche #138) : la case porte le nom du producteur.
-    const ruches = dialog.getByRole("checkbox", { name: "Référent : Les Ruches du Vallon" });
-    await ruches.check();
+    // Référent d'un producteur (fiches #138 et #197) : recherche sans accents, au clavier.
+    await dialog
+      .getByRole("combobox", { name: "Ajouter un producteur suivi comme référent" })
+      .focus();
+    await page.keyboard.type("ruches");
+    await expect(page.getByRole("option", { name: "Les Ruches du Vallon" })).toBeVisible();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    const ruches = dialog.getByRole("button", {
+      name: "Retirer Les Ruches du Vallon des producteurs suivis",
+    });
+    await expect(ruches).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
     await dialog.getByRole("button", { name: "Enregistrer" }).click();
     await expect(page.getByText("Rôles de Claude Essai mis à jour.")).toBeVisible();
     await expect(dialog).toBeHidden();
     await expect(page.getByRole("cell", { name: "Référent" })).toBeVisible();
     // Ménage : Claude ne suit plus les Ruches avant l'archivage du foyer.
     await page.getByRole("button", { name: "Modifier les rôles de Claude Essai" }).click();
-    await ruches.uncheck();
+    await ruches.click();
     await dialog.getByRole("button", { name: "Enregistrer" }).click();
     await expect(dialog).toBeHidden();
     await expect(page.getByRole("cell", { name: "Référent" })).toHaveCount(0);
@@ -1017,9 +1034,19 @@ test.describe("administration (ordinateur)", () => {
     await page.goto("/hommesdeterre/admin");
     await expect(tasks.getByText(`${name} n'a pas de référent`, { exact: false })).toBeVisible();
     await page.getByRole("link", { name: `Affecter un référent à ${name}` }).click();
-    const referent = page.getByRole("checkbox", { name: "Robin Démo" });
-    await referent.focus();
-    await page.keyboard.press("Space");
+    // Recherche et puces (#192) : on tape, on choisit au clavier, une puce apparaît.
+    const search = page.getByRole("combobox", { name: "Ajouter un référent" });
+    await search.focus();
+    await page.keyboard.type("robin");
+    await expect(page.getByRole("option", { name: /^Robin Démo/ })).toBeVisible();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    const chosen = page.getByRole("list", { name: "Référents choisis" });
+    await expect(chosen).toContainText("Robin Démo");
+    await expect(
+      page.getByRole("button", { name: /^Retirer Robin Démo.* des référents$/ }),
+    ).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
     await page.getByRole("button", { name: "Enregistrer les référents" }).focus();
     await page.keyboard.press("Enter");
     await expect(page.getByText(`Référents de ${name} enregistrés.`)).toBeVisible();
@@ -1050,7 +1077,7 @@ test.describe("administration (ordinateur)", () => {
     await page.getByRole("button", { name: "Annuler" }).click();
     await expect(page.getByText(`${name} est de retour, avec ses référents.`)).toBeVisible();
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-    await expect(page.getByRole("checkbox", { name: "Robin Démo" })).toBeChecked();
+    await expect(page.getByRole("list", { name: "Référents choisis" })).toContainText("Robin Démo");
     await archiveFromDetail();
     await expectNoSeriousA11yViolations(page);
 
@@ -1471,7 +1498,11 @@ test.describe("administration (ordinateur)", () => {
     await dialogShown();
     await expectNoSeriousA11yViolations(page);
     await press(remind.getByRole("button", { name: "Envoyer" }));
-    await expect(page.getByText(/^(\d+ emails envoyés|Aucun email envoyé)/)).toBeVisible();
+    // Premier envoi : un email par membre des foyers sans commande, envoyés un à un ; en CI cela
+    // dépasse parfois les 5 s par défaut.
+    await expect(page.getByText(/^(\d+ emails envoyés|Aucun email envoyé)/)).toBeVisible({
+      timeout: 15_000,
+    });
     await press(banner.getByRole("button", { name: "Relancer" }));
     await press(remind.getByRole("button", { name: "Envoyer" }));
     await expect(

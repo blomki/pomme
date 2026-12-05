@@ -17,8 +17,52 @@ export const BANNER_GROUPS = [
 
 export type BannerGroup = (typeof BANNER_GROUPS)[number];
 
-/** Images enregistrées pour une AMAP : adresse publique par famille (colonne amap.banner_images). */
-export type BannerImages = Partial<Record<BannerGroup, string>>;
+/**
+ * Visuel enregistré d'une famille (colonne amap.banner_images) : l'adresse publique d'une image
+ * déposée (comme depuis la story S14), ou une icône (fiche #198) : `{ icon: "material-symbols:…" }`.
+ * Un seul des deux à la fois : choisir l'un remplace l'autre.
+ */
+export type StoredBannerVisual = string | { icon: string };
+
+/** Visuels enregistrés pour une AMAP, par famille d'écrans. */
+export type BannerImages = Partial<Record<BannerGroup, StoredBannerVisual>>;
+
+/** Visuel d'un bandeau, une fois lu. */
+export type BannerVisual = { kind: "image"; url: string } | { kind: "icon"; icon: string };
+
+/** Jeu d'icônes autorisé (ADR 0062) : Material Symbols, cohérent avec Material Design 3. */
+export const ICON_PREFIX = "material-symbols:";
+
+/**
+ * Identifiant d'icône valable, quant à sa forme : « material-symbols:nom-en-minuscules ».
+ * Le serveur vérifie en plus que l'icône existe dans le jeu.
+ */
+export function isIconId(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    value.length <= 80 &&
+    value.startsWith(ICON_PREFIX) &&
+    /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value.slice(ICON_PREFIX.length))
+  );
+}
+
+/**
+ * Lecture tolérante d'un visuel enregistré : une simple adresse est une image (valeurs déjà
+ * enregistrées, sans reprise) ; une icône mal formée est ignorée.
+ */
+export function readBannerVisual(stored: unknown): BannerVisual | null {
+  if (typeof stored === "string") return stored ? { kind: "image", url: stored } : null;
+  if (typeof stored === "object" && stored !== null && "icon" in stored) {
+    const icon = (stored as { icon: unknown }).icon;
+    return isIconId(icon) ? { kind: "icon", icon } : null;
+  }
+  return null;
+}
+
+/** Adresse de l'image enregistrée (à supprimer du stockage quand on la remplace), ou null. */
+export function storedImageUrl(stored: StoredBannerVisual | undefined): string | null {
+  return typeof stored === "string" ? stored : null;
+}
 
 export function isBannerGroup(value: unknown): value is BannerGroup {
   return typeof value === "string" && (BANNER_GROUPS as readonly string[]).includes(value);
@@ -52,12 +96,15 @@ export function bannerGroupFor(pathname: string): BannerGroup | null {
   return section && Object.hasOwn(SECTION_GROUPS, section) ? SECTION_GROUPS[section]! : "dashboard";
 }
 
-/** Image du bandeau pour cette adresse : celle de sa famille, sinon le logo, sinon aucune. */
-export function bannerImageFor(
+/**
+ * Visuel du bandeau pour cette adresse : celui de sa famille (image ou icône), sinon le logo de
+ * l'AMAP, sinon aucun. `T` : visuel déjà résolu par le serveur (icône dessinée).
+ */
+export function bannerVisualFor<T>(
   pathname: string,
-  images: BannerImages,
-  logoUrl: string | null,
-): string | null {
+  visuals: Partial<Record<BannerGroup, T>>,
+  logo: T | null,
+): T | null {
   const group = bannerGroupFor(pathname);
-  return (group && images[group]) || logoUrl;
+  return (group && visuals[group]) || logo;
 }

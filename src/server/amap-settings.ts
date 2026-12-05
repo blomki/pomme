@@ -14,7 +14,14 @@ import {
   type AmapParameterProblem,
   type AmapSettingsProblem,
 } from "@/domain/amap-settings";
-import { isBannerGroup, type BannerGroup, type BannerImages } from "@/domain/banner-images";
+import {
+  BANNER_GROUPS,
+  isBannerGroup,
+  readBannerVisual,
+  storedImageUrl,
+  type BannerGroup,
+  type BannerImages,
+} from "@/domain/banner-images";
 import { checkSocialLinks, type SocialLinkProblem, type SocialLinks } from "@/domain/social-links";
 import { checkUpload, IMAGE_USAGES, MAX_UPLOAD_BYTES, type UploadProblem } from "@/domain/images";
 import { HEADING_FONTS, resolveThemeConfig, type HeadingFont } from "@/ui/theme/key-colors";
@@ -22,6 +29,7 @@ import { HEADING_FONTS, resolveThemeConfig, type HeadingFont } from "@/ui/theme/
 import { writeAuditLog } from "./audit";
 import { requireRole } from "./auth/require-role";
 import { reencodeImage } from "./files/images";
+import { iconSvg, searchIcons, type IconSvg } from "./icons";
 import type { FileStore } from "./files/storage";
 
 // Réglages de l'AMAP (story A4, ADR 0032), réservés à ses administrateurs (requireRole, et la
@@ -32,8 +40,10 @@ export type AmapSettingsView = {
   name: string;
   slug: string;
   logoUrl: string | null;
-  /** Images des bandeaux, par famille d'écrans (story S14). */
+  /** Visuels des bandeaux, par famille d'écrans : image (story S14) ou icône (fiche #198). */
   bannerImages: BannerImages;
+  /** Dessin des icônes choisies, pour leur aperçu dans les réglages. */
+  bannerIcons: Partial<Record<BannerGroup, IconSvg>>;
   colors: { primary: string; secondary: string; tertiary: string };
   headingFont: HeadingFont;
   contactEmail: string;
@@ -62,6 +72,7 @@ export async function getAmapSettings(
     slug: row.slug,
     logoUrl: row.logoUrl,
     bannerImages: row.bannerImages,
+    bannerIcons: await bannerIconsOf(row.bannerImages),
     colors: {
       primary: theme.keyColors.primary,
       secondary: theme.keyColors.secondary,
@@ -321,7 +332,8 @@ export async function saveBannerImage(
   const key = `${IMAGE_USAGES.banner_image.folder}/${uuidv7()}.webp`;
   await store.put(key, image.body, image.contentType);
   const url = store.publicUrl(key);
-  const previousUrl = before.bannerImages[group] ?? null;
+  // Une icône remplacée par l'image n'a rien à supprimer du stockage.
+  const previousUrl = storedImageUrl(before.bannerImages[group]);
   try {
     await tx
       .update(amap)
@@ -355,7 +367,9 @@ export async function removeBannerImage(
   if (!isBannerGroup(input.group)) return { status: "invalid" };
   const group: BannerGroup = input.group;
   const before = await loadAmap(tx, ctx);
-  const { [group]: previousUrl = null, ...rest } = before.bannerImages;
+  // Retire le visuel de la famille, image ou icône (fiche #198).
+  const { [group]: previous, ...rest } = before.bannerImages;
+  const previousUrl = storedImageUrl(previous);
   await tx.update(amap).set({ bannerImages: rest }).where(eq(amap.id, ctx.amapId!));
   await writeAuditLog(tx, ctx, {
     entityType: "amap",
@@ -365,6 +379,68 @@ export async function removeBannerImage(
     after: { group, url: null },
   });
   return { status: "removed", previousUrl };
+}
+
+/** Dessin des icônes enregistrées, par famille (aperçu des réglages, bandeaux des pages). */
+export async function bannerIconsOf(
+  images: BannerImages,
+): Promise<Partial<Record<BannerGroup, IconSvg>>> {
+  const result: Partial<Record<BannerGroup, IconSvg>> = {};
+  for (const group of BANNER_GROUPS) {
+    const visual = readBannerVisual(images[group]);
+    if (visual?.kind === "icon") {
+      const svg = await iconSvg(visual.icon);
+      if (svg) result[group] = svg;
+    }
+  }
+  return result;
+}
+
+/** Recherche d'icônes pour le sélecteur des bandeaux (fiche #198), réservée aux admins. */
+export async function searchBannerIcons(
+  tx: Transaction,
+  ctx: AmapContext,
+  query: unknown,
+): Promise<IconSvg[]> {
+  await requireRole(tx, ctx, ["admin"]);
+  const text = typeof query === "string" ? query.slice(0, 60) : "";
+  return searchIcons(text);
+}
+
+export type SaveBannerIconResult =
+  { status: "saved"; previousUrl: string | null } | { status: "invalid" | "unknown_icon" };
+
+/**
+ * Choisit une icône pour le bandeau d'une famille d'écrans (fiche #198, ADR 0062) : seul son
+ * identifiant est enregistré ; elle remplace l'image déposée, à supprimer du stockage ensuite.
+ * L'icône doit exister dans le jeu Material Symbols. Journalisé.
+ */
+export async function saveBannerIcon(
+  tx: Transaction,
+  ctx: AmapContext,
+  input: { group: unknown; icon: unknown },
+): Promise<SaveBannerIconResult> {
+  await requireRole(tx, ctx, ["admin"]);
+  if (!isBannerGroup(input.group)) return { status: "invalid" };
+  const group: BannerGroup = input.group;
+  if (typeof input.icon !== "string" || !(await iconSvg(input.icon))) {
+    return { status: "unknown_icon" };
+  }
+  const icon = input.icon;
+  const before = await loadAmap(tx, ctx);
+  const previous = before.bannerImages[group];
+  await tx
+    .update(amap)
+    .set({ bannerImages: { ...before.bannerImages, [group]: { icon } } })
+    .where(eq(amap.id, ctx.amapId!));
+  await writeAuditLog(tx, ctx, {
+    entityType: "amap",
+    entityId: ctx.amapId!,
+    action: "update_banner_icon",
+    before: { group, visual: previous ?? null },
+    after: { group, visual: { icon } },
+  });
+  return { status: "saved", previousUrl: storedImageUrl(previous) };
 }
 
 export type SaveDefaultProducerPhotoResult =

@@ -2,11 +2,11 @@ import { canRevokeAdmin } from "./households";
 
 /**
  * Rôles d'un membre, enregistrés depuis la fenêtre « Rôles de … » de la fiche d'un foyer
- * (fiche #138) : une case « Administrateur » et une case « Référent : <producteur> » par
- * producteur actif de l'AMAP.
+ * (fiches #138 et #197) : une case « Administrateur » et les producteurs actifs de l'AMAP
+ * suivis comme référent, choisis par recherche et montrés en puces.
  *
- * Le rôle de référent n'est plus une case à part : il se déduit des producteurs suivis. Cocher
- * un producteur rend la personne référente ; décocher son dernier producteur retire le rôle.
+ * Le rôle de référent n'est plus une case à part : il se déduit des producteurs suivis. Choisir
+ * un producteur rend la personne référente ; retirer son dernier producteur retire le rôle.
  * Ainsi, le rôle et les affectations ne peuvent plus se contredire.
  */
 
@@ -21,7 +21,7 @@ export type MemberRolesInput = {
   isReferent: boolean;
   /** Producteurs (actifs, ceux de la fenêtre) qu'elle suit aujourd'hui. */
   followed: readonly string[];
-  /** Producteurs cochés dans la fenêtre. */
+  /** Producteurs choisis dans la fenêtre. */
   wanted: readonly string[];
   /** Producteurs inactifs qu'elle suit encore (absents de la fenêtre, gardés tels quels). */
   followedElsewhere: number;
@@ -34,7 +34,7 @@ export type MemberRolesPlan =
   | { status: "last_admin" };
 
 /**
- * Ce qu'il faut changer pour passer de l'état actuel aux cases cochées.
+ * Ce qu'il faut changer pour passer de l'état actuel aux choix de la fenêtre.
  *
  * @example planMemberRoles({ isAdmin: false, wantsAdmin: false, adminCount: 2, isReferent: false,
  *   followed: [], wanted: ["ruches"], followedElsewhere: 0 })
@@ -64,7 +64,7 @@ function change(before: boolean, after: boolean): Change {
 }
 
 /**
- * Producteurs qui n'auraient plus aucun référent si l'on décoche ces cases : la fenêtre
+ * Producteurs qui n'auraient plus aucun référent si on les retire à la personne : la fenêtre
  * l'annonce avant l'enregistrement (« … n'aura plus de référent »). Permis : la tâche
  * « Bloquant » du tableau de bord prend le relais.
  *

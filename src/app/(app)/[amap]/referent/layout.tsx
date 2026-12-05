@@ -4,6 +4,7 @@ import { requireAmap } from "../../../_components/AmapThemeBoundary";
 import { getAmapSummary } from "@/server/amap-summary";
 import { getCurrentSession } from "@/server/auth/session";
 import { modesIn } from "@/server/spaces";
+import { bannerSource } from "@/server/banner-source";
 import { DesktopShell } from "@/ui/layout/DesktopShell";
 
 type Props = { children: ReactNode; params: Promise<{ amap: string }> };
@@ -26,7 +27,7 @@ export default async function ReferentLayout({ children, params }: Props) {
       modes={modes}
       firstName={session?.user.name}
       summary={summary}
-      banner={{ images: amap.bannerImages, logoUrl: amap.logoUrl }}
+      banner={await bannerSource(amap)}
     >
       {children}
     </DesktopShell>

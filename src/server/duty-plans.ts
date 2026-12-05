@@ -183,10 +183,20 @@ export type DutyPerson = {
   lastName: string;
   email: string;
   householdName: string;
+  /** Dispensé(e) de permanences (fiche #194). */
+  exempt: boolean;
 };
 
-/** Amapiens de l'AMAP courante : les membres des foyers actifs, chacun une fois. */
-export async function dutyPeople(tx: Transaction): Promise<DutyPerson[]> {
+/**
+ * Bénévoles des permanences : les membres des foyers actifs de l'AMAP courante, chacun une fois,
+ * sans les personnes dispensées (fiche #194) : ni planning, ni emails de disponibilités.
+ * `withExempt` : aussi les dispensées, marquées, pour afficher ou prévenir celles qui ont encore
+ * des permanences au planning.
+ */
+export async function dutyPeople(
+  tx: Transaction,
+  options: { withExempt?: boolean } = {},
+): Promise<DutyPerson[]> {
   const rows = await tx
     .select({
       userId: user.id,
@@ -194,6 +204,7 @@ export async function dutyPeople(tx: Transaction): Promise<DutyPerson[]> {
       lastName: user.lastName,
       email: user.email,
       householdName: household.name,
+      exempt: householdMember.dutyExempt,
     })
     .from(householdMember)
     .innerJoin(household, eq(household.id, householdMember.householdId))
@@ -207,7 +218,9 @@ export async function dutyPeople(tx: Transaction): Promise<DutyPerson[]> {
     )
     .orderBy(asc(user.firstName), asc(user.lastName));
   const seen = new Set<string>();
-  return rows.filter((r) => !seen.has(r.userId) && seen.add(r.userId));
+  return rows
+    .filter((r) => options.withExempt || !r.exempt)
+    .filter((r) => !seen.has(r.userId) && seen.add(r.userId));
 }
 
 export type DutyAnswerRow = DutyPerson & {
