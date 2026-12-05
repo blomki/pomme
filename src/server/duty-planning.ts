@@ -86,7 +86,9 @@ async function planningPeople(
   planId: string | null,
   now: Date,
 ): Promise<{ people: Array<PlanningPerson & DutyPerson> }> {
-  const persons = await dutyPeople(tx);
+  // Avec les dispensés (fiche #194) : leurs permanences déjà au planning gardent un nom ; ils
+  // ne sont ni proposés ni choisis par la génération (exempt).
+  const persons = await dutyPeople(tx, { withExempt: true });
   const ids = persons.map((p) => p.userId);
   if (ids.length === 0) return { people: [] };
   const history = await tx
@@ -128,7 +130,14 @@ export type PlanningEditorView = {
   quarterStart: string;
   perDistribution: number;
   threshold: number;
-  people: Array<{ userId: string; name: string; experience: number; unavailable: string[] }>;
+  people: Array<{
+    userId: string;
+    name: string;
+    experience: number;
+    unavailable: string[];
+    /** Dispensé(e) : jamais proposé(e), affiché(e) seulement sur ses permanences déjà prévues. */
+    exempt: boolean;
+  }>;
   plan: {
     id: string;
     status: DutyPlanStatus;
@@ -179,10 +188,11 @@ export async function getPlanningEditor(
     quarter,
     quarterStart,
     ...params,
-    people: people.map(({ userId, name, experience, unavailable }) => ({
+    people: people.map(({ userId, name, experience, unavailable, exempt }) => ({
       userId,
       name,
       experience,
+      exempt,
       unavailable: [...unavailable],
     })),
     plan: plan
@@ -255,7 +265,8 @@ export async function generateQuarterPlanning(
   }
   const assignments = generatePlanning({
     distributions: editable.map((d) => d.id),
-    people,
+    // Les personnes dispensées ne sont jamais choisies (fiche #194).
+    people: people.filter((p) => !p.exempt),
     ...params,
     initialLoad,
   });
@@ -325,7 +336,16 @@ export async function savePlanning(
   const [plan] = await tx.select().from(dutyPlan).where(eq(dutyPlan.id, planId));
   if (!plan) return { status: "invalid" };
   const distributions = await quarterDistributions(tx, plan.quarterStart);
-  const people = new Set((await dutyPeople(tx)).map((p) => p.userId));
+  // Bénévoles possibles, plus ceux déjà à leur place sur ce planning (une personne devenue
+  // dispensée y reste, jusqu'à ce que l'admin la remplace : fiche #194).
+  const kept = await tx
+    .select({ userId: dutySlot.userId })
+    .from(dutySlot)
+    .where(eq(dutySlot.dutyPlanId, plan.id));
+  const people = new Set([
+    ...(await dutyPeople(tx)).map((p) => p.userId),
+    ...kept.map((k) => k.userId),
+  ]);
   for (const row of rows) {
     const d = distributions.find((x) => x.id === row.distributionId);
     if (!d) return { status: "invalid" };
@@ -398,7 +418,8 @@ export type PlanningNotice =
 
 /** Dates de permanence de chacun sur ce planning. */
 async function recipientsOf(tx: Transaction, planId: string, userIds: string[] | null) {
-  const people = await dutyPeople(tx);
+  // Avec les dispensés qui ont encore une permanence : ils doivent recevoir le planning.
+  const people = await dutyPeople(tx, { withExempt: true });
   const slots = await tx
     .select({ userId: dutySlot.userId, date: distribution.date })
     .from(dutySlot)

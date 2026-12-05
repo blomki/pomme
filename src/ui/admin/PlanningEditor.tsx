@@ -93,12 +93,15 @@ export function PlanningEditor({ amapSlug, view }: { amapSlug: string; view: Pla
     () => new Map(view.people.map((p) => [p.userId, p] as const)),
     [view.people],
   );
+  // Bénévoles : sans les personnes dispensées (fiche #194), gardées dans `people` pour le nom
+  // de leurs permanences déjà prévues.
+  const volunteers = useMemo(() => view.people.filter((p) => !p.exempt), [view.people]);
   const counts = useMemo(() => {
-    const result = new Map(view.people.map((p) => [p.userId, 0]));
+    const result = new Map(volunteers.map((p) => [p.userId, 0]));
     for (const ids of Object.values(grid))
       for (const id of ids) if (id) result.set(id, (result.get(id) ?? 0) + 1);
     return result;
-  }, [grid, view.people]);
+  }, [grid, volunteers]);
   const spread = loadSpread(counts);
   const changedRows = Object.keys(grid).filter(
     (id) => JSON.stringify(grid[id]) !== JSON.stringify(saved[id]),
@@ -301,7 +304,11 @@ export function PlanningEditor({ amapSlug, view }: { amapSlug: string; view: Pla
                               >
                                 <option value="">{t("empty")}</option>
                                 {/* Sans les personnes indisponibles ce jour-là (fiche #161). */}
-                                {slotCandidates(view.people, d.id, userId).map((p) => (
+                                {slotCandidates(
+                                  view.people.filter((p) => !p.exempt || p.userId === userId),
+                                  d.id,
+                                  userId,
+                                ).map((p) => (
                                   <option key={p.userId} value={p.userId}>
                                     {t("option", {
                                       name: p.name,
@@ -356,7 +363,7 @@ export function PlanningEditor({ amapSlug, view }: { amapSlug: string; view: Pla
               </Typography>
             </Typography>
             <Stack direction="row" sx={{ flexWrap: "wrap", gap: 0.75 }}>
-              {view.people.map((p) => {
+              {volunteers.map((p) => {
                 const level = spread.level(p.userId);
                 return (
                   <Chip

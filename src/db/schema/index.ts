@@ -398,6 +398,10 @@ export const householdMember = pgTable(
       .references(() => user.id),
     // Contact principal du foyer : un seul par foyer.
     isPrimary: boolean("is_primary").notNull().default(false),
+    // Dispensé(e) de permanences (fiche #194) : ne fait pas de distribution, absent du planning
+    // et des emails de disponibilités. Cochée d'office pour les référents et les admins ; un
+    // admin peut la changer. Propre à la personne, pas à son foyer.
+    dutyExempt: boolean("duty_exempt").notNull().default(false),
     createdBy: uuid("created_by").references(() => user.id),
     // Recopié du foyer quand il est archivé : la personne peut alors rejoindre un autre foyer.
     archivedAt: archivedAt(),

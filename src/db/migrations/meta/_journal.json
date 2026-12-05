@@ -393,6 +393,20 @@
       "when": 1796398228254,
       "tag": "0055_reprise-produits-amap",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1796404364011,
+      "tag": "0056_dispense-permanences",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1796404365920,
+      "tag": "0057_reprise-dispenses",
+      "breakpoints": true
     }
   ]
 }

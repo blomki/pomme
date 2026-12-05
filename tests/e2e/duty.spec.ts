@@ -116,8 +116,11 @@ test.describe("Disponibilités du trimestre (ordinateur)", () => {
     await expect(table.getByText("Sans réponse")).toHaveCount(0);
     await page.getByRole("button", { name: /^Tous \(\d+\)$/ }).click();
 
-    // Relance individuelle de Dominique (admin2.demo, sans réponse), au clavier.
-    const remind = page.getByRole("button", { name: "Relancer Dominique Démo" });
+    // Dominique (admin2.demo) est admin, donc dispensé(e) de permanences (#194) : absent des
+    // réponses, personne ne le relance.
+    await expect(table.getByText("Dominique Démo", { exact: false })).toHaveCount(0);
+    // Relance individuelle de Charlie (amapien2.demo, sans rôle ni réponse), au clavier.
+    const remind = page.getByRole("button", { name: "Relancer Charlie Démo" });
     await remind.focus();
     await page.keyboard.press("Enter");
     await expect(
@@ -272,6 +275,22 @@ test.describe("Éditeur sans les indisponibles (ordinateur)", () => {
     for (const list of await lists(1)) expect(list.offered).toBe(list.placed);
     // Deuxième distribution : Sasha est disponible, donc proposée.
     expect((await lists(2)).every((list) => list.offered)).toBe(true);
+
+    // Robin Démo est référent, donc dispensé de permanences (#194) : jamais proposé, sauf sur
+    // une place qu'il occupait déjà avant sa dispense.
+    const robin = /^Robin Démo \(/;
+    const robinLists = await rows
+      .nth(1)
+      .getByRole("combobox")
+      .evaluateAll((selects, pattern) => {
+        const re = new RegExp(pattern);
+        return (selects as HTMLSelectElement[]).map((s) => ({
+          offered: [...s.options].some((o) => re.test(o.text)),
+          placed: re.test(s.selectedOptions[0]?.text ?? ""),
+        }));
+      }, robin.source);
+    for (const list of robinLists) expect(list.offered).toBe(list.placed);
+    await expectNoSeriousA11yViolations(page);
   });
 });
 
