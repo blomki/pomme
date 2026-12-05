@@ -15,6 +15,8 @@ export const ADMIN_TASK_KINDS = [
   "distribution_moved",
   // Signalement reporté de la feuille d'émargement : en parler au producteur.
   "report_follow_up",
+  // Personne dispensée de permanences qui en a encore à venir : la remplacer (fiche #194).
+  "duty_exempt_with_duties",
 ] as const;
 export type AdminTaskKind = (typeof ADMIN_TASK_KINDS)[number];
 
@@ -29,6 +31,8 @@ export type AdminTaskDetails = {
     product: string;
     quantity: number;
   };
+  /** Nom de la personne et nombre de permanences à venir au moment de la dispense. */
+  duty_exempt_with_duties: { name: string; count: number };
 };
 
 export type FollowUpTask = {
