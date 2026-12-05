@@ -129,6 +129,7 @@ export async function saveMemberRolesAction(input: {
   userId: string;
   admin: boolean;
   referentOf: string[];
+  dutyExempt?: boolean;
 }): Promise<SaveMemberRolesResult | { status: "forbidden" }> {
   const outcome = await runAmapAction(input.amap, listPath(input.amap), (tx, ctx) =>
     saveMemberRoles(tx, ctx, input),
