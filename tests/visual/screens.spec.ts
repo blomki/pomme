@@ -6,6 +6,8 @@ import { expect, test } from "@playwright/test";
 // met à jour les références (étiquette « captures » sur la PR, voir README).
 const screens = [
   { name: "accueil", path: "/", viewport: "mobile" },
+  // Accueil sur grand écran : le bandeau illustré (carotte, fiche #208) y est bien plus visible.
+  { name: "accueil-grand-ecran", path: "/", viewport: "desktop" },
   // Blocs datés de l'accueil (prochaine distribution, dernier billet) masqués : ils changent
   // chaque jour.
   {
