@@ -374,8 +374,11 @@ test.describe("administration (ordinateur)", () => {
     const followed = dialog.getByRole("list", { name: "Producteurs suivis comme référent" });
     await expect(followed).toContainText("Chèvrerie des Hauts Prés");
     await expect(followed).not.toContainText("Les Ruches du Vallon");
-    // Rien n'a changé : « Enregistrer » est inactif (convention #195).
-    await expect(dialog.getByRole("button", { name: "Enregistrer" })).toBeDisabled();
+    // Rien n'a changé : « Enregistrer » est inactif (convention #195, ADR 0063), mais reste un
+    // vrai bouton décrit pour les lecteurs d'écran (#207).
+    const saveRoles = dialog.getByRole("button", { name: "Enregistrer" });
+    await expect(saveRoles).toBeDisabled();
+    await expect(saveRoles).toHaveAccessibleDescription("Aucune modification à enregistrer.");
     // Référent : dispensé(e) de permanences d'office (#194), case modifiable par l'admin.
     await expect(
       dialog.getByRole("checkbox", { name: "Dispensé(e) de permanences" }),
