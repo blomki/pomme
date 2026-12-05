@@ -25,7 +25,11 @@ test("un visiteur parcourt le site public au clavier : accueil, blog, billet, me
   ).toBeVisible();
   // Carotte et décors (#182) : dessins cachés aux lecteurs d'écran, sans défilement horizontal ;
   // un producteur sans photo montre le visuel par défaut, bien chargé.
-  await expect(page.locator("svg[data-decor='carotte']")).toHaveAttribute("focusable", "false");
+  // La carotte d'origine (#201) : une image décorative (alt vide), bien chargée.
+  const carrot = page.locator("img[data-decor='carotte']");
+  await expect(carrot).toHaveAttribute("alt", "");
+  await expect(carrot).toBeVisible();
+  expect(await carrot.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(219);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
   ).toBeLessThanOrEqual(0);

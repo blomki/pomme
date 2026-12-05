@@ -2,6 +2,7 @@
 
 - Statut : accepté
 - Date : 2026-12-03
+- Modifié : 2026-12-05 (fiche #201, carotte d'origine : voir « Révision » en fin de document)
 
 ## Contexte
 
@@ -47,7 +48,30 @@ sans photo restaient vides, ce qui casse l'alignement de la grille.
 
 ## Conséquences
 
-- Une AMAP aux couleurs inhabituelles aura une carotte de sa couleur primaire : c'est voulu.
+- ~~Une AMAP aux couleurs inhabituelles aura une carotte de sa couleur primaire : c'est voulu.~~
+  Remplacé par la révision ci-dessous.
 - En mode sombre, les visuels des producteurs (fond clair dans l'image) restent des carrés clairs :
   c'est déjà le cas des photos envoyées par les AMAP.
 - La capture de l'accueil change : références à régénérer (étiquette `captures`).
+
+## Révision : la carotte d'origine (fiche #201)
+
+La carotte redessinée en SVG ne ressemblait pas à l'illustration de la maquette (fanes
+différentes, trait trop régulier, sans l'aspect dessiné à la main). Elle est remplacée par
+l'**illustration d'origine**, fournie en SVG par le porteur du projet.
+
+- **Fichier statique** `public/illustrations/carrot.svg`, affiché par `<img alt="">` (décoratif),
+  dans la même boîte qu'avant : même place, même taille, même débordement. Le dessin est déjà
+  en biais. Tracé intégré **sans retouche** ; seuls l'étiquette `role="img"`/`aria-label` (inutile
+  pour une image décorative, et qui nommait une AMAP) ont été retirés. Fichier relu : ni script, ni
+  lien, ni ressource externe (seuls des dégradés internes). 22 Ko : pas d'optimisation SVGO, le
+  gain ne vaut pas le risque d'altérer le tracé.
+- **Couleurs fixes : exception assumée** à la règle « jamais de couleur en dur » (point 1 et
+  ADR 0004). Une carotte prend les couleurs d'une carotte : une AMAP au thème rose n'aurait pas de
+  carotte rose. Les couleurs du dessin sont les mêmes pour toutes les AMAP, en clair et en sombre.
+  Les petits décors végétaux, eux, gardent les couleurs du thème.
+- **Mode sombre** : l'orange plein et le trait brun restent lisibles sur le fond du bandeau
+  (vérifié sur des fonds verts clairs et sombres) ; le halo clair du fond, aux couleurs du thème,
+  reste derrière la carotte. Aucun contour ajouté.
+- Un SVG déposé par un admin reste refusé (`domain/images.ts`) : ici, le fichier est relu et
+  versionné dans le dépôt, il ne vient pas d'un utilisateur.
