@@ -343,6 +343,42 @@ async function editableLines(
     .map(({ line }) => line);
 }
 
+/** Un produit du producteur dans l'AMAP, pour sa fiche (fiche #191). */
+export type ProducerProduct = {
+  productId: string;
+  name: string;
+  /** Dernier prix dans l'AMAP ; null : pas encore de prix. */
+  priceCents: number | null;
+  removed: boolean;
+  archived: boolean;
+};
+
+/**
+ * Tous les produits du producteur dans l'AMAP (fiche #191), avec les règles de l'éditeur du
+ * catalogue (fiche #190) appliquées au mois en cours : prix du mois, sinon dernier prix connu ;
+ * retirés et archivés signalés. Par nom. Pour qui édite son catalogue (référent, producteur).
+ */
+export async function listProducerProducts(
+  tx: Transaction,
+  ctx: AmapContext,
+  amapProducerId: string,
+  now = new Date(),
+): Promise<ProducerProduct[]> {
+  const editor = await requireCatalogEditor(tx, ctx, amapProducerId);
+  const month = parisDay(now).slice(0, 7);
+  const found = await findCatalog(tx, editor.producerId, month);
+  const lines = await editableLines(tx, editor.producerId, month, found?.id ?? null);
+  return lines
+    .map(({ productId, name, priceCents, removed, archived }) => ({
+      productId,
+      name,
+      priceCents,
+      removed,
+      archived,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, "fr"));
+}
+
 /** Catalogue d'un producteur pour un mois (« 2026-12 »), tel que l'éditeur le voit. */
 export async function getCatalogDraft(
   tx: Transaction,

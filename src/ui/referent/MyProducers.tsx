@@ -16,10 +16,10 @@ import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import Typography from "@mui/material/Typography";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useState } from "react";
 
 import { formatPhone } from "@/domain/phone";
+import type { ProducerProduct } from "@/server/catalogs";
 import type { MyProducer } from "@/server/producers";
 import { updateMyProducerAction } from "@/server/producers-actions";
 
@@ -29,17 +29,26 @@ import { useSnackbar } from "../feedback/SnackbarProvider";
 import { SaveButton } from "../forms/SaveButton";
 import { useUnsavedChanges } from "../forms/useUnsavedChanges";
 
+import { ProducerProducts } from "./ProducerProducts";
+
+/** Carte de la fiche : 400 px de base, qui grandit pour remplir sa ligne (fiche #191). */
+const cardSx = { p: 3, flex: "1 1 400px", minWidth: 0 } as const;
+
 /**
- * « Mes producteurs » (écran R5) : un onglet par producteur suivi, avec ses coordonnées et
- * l'ordre de ses chèques. Le référent peut les modifier ; le catalogue viendra avec C3.
+ * « Mes producteurs » (écran R5) : un onglet par producteur suivi. Ses coordonnées, l'ordre de
+ * ses chèques et sa photo, en cartes ; puis tous ses produits dans l'AMAP (fiche #191), avec le
+ * lien vers le catalogue du mois. Le référent modifie les coordonnées dans une modale.
  */
 export function MyProducers({
   amapSlug,
   producers,
+  products,
   photoEnabled,
 }: {
   amapSlug: string;
   producers: MyProducer[];
+  /** Produits de chaque producteur dans l'AMAP, par identifiant du lien producteur–AMAP. */
+  products: Record<string, ProducerProduct[]>;
   /** Stockage des fichiers configuré : envoi de la photo possible (fiche S11). */
   photoEnabled: boolean;
 }) {
@@ -74,7 +83,9 @@ export function MyProducers({
         role="tabpanel"
         id={`producer-panel-${current}`}
         aria-labelledby={`producer-tab-${current}`}
-        sx={{ display: "grid", gap: 3 }}
+        // minmax(0, 1fr) : la colonne ne s'élargit pas au tableau des produits (320 px, WCAG
+        // 1.4.10) ; le tableau défile alors dans son cadre.
+        sx={{ display: "grid", gap: 3, gridTemplateColumns: "minmax(0, 1fr)" }}
       >
         <Stack direction="row" sx={{ justifyContent: "flex-end" }}>
           <Button
@@ -85,20 +96,11 @@ export function MyProducers({
             {t("edit")}
           </Button>
         </Stack>
-        <Box
-          sx={{
-            display: "grid",
-            gap: 2,
-            gridTemplateColumns: { xs: "1fr", xl: "1fr 1fr" },
-            alignItems: "start",
-          }}
-        >
-          <Paper
-            variant="outlined"
-            component="section"
-            aria-labelledby="contact-title"
-            sx={{ p: 3 }}
-          >
+        {/* Cartes de 400 px (fiche #191) : côte à côte tant que la largeur le permet, sinon
+            empilées ; flex-grow : une carte seule sur sa ligne en prend toute la largeur.
+            minWidth 0 : à 320 px, une carte rétrécit plutôt que de faire défiler la page. */}
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2, alignItems: "stretch" }}>
+          <Paper variant="outlined" component="section" aria-labelledby="contact-title" sx={cardSx}>
             <Typography id="contact-title" variant="titleLarge" component="h2" sx={{ mb: 1.5 }}>
               {t("contact")}
             </Typography>
@@ -117,12 +119,7 @@ export function MyProducers({
               )}
             </Stack>
           </Paper>
-          <Paper
-            variant="outlined"
-            component="section"
-            aria-labelledby="cheques-title"
-            sx={{ p: 3 }}
-          >
+          <Paper variant="outlined" component="section" aria-labelledby="cheques-title" sx={cardSx}>
             <Typography id="cheques-title" variant="titleLarge" component="h2" sx={{ mb: 1.5 }}>
               {t("cheques")}
             </Typography>
@@ -138,18 +135,15 @@ export function MyProducers({
               )}
             </Stack>
           </Paper>
+          <Paper variant="outlined" sx={cardSx}>
+            <ProducerPhotoSection amapSlug={amapSlug} producer={producer} enabled={photoEnabled} />
+          </Paper>
         </Box>
-        <Box>
-          <Button
-            variant="outlined"
-            component={Link}
-            nativeButton={false}
-            href={`/${amapSlug}/referent/catalogue?producteur=${producer.id}`}
-          >
-            {t("catalogueSoon")}
-          </Button>
-        </Box>
-        <ProducerPhotoSection amapSlug={amapSlug} producer={producer} enabled={photoEnabled} />
+        <ProducerProducts
+          amapSlug={amapSlug}
+          producer={producer}
+          products={products[producer.id] ?? []}
+        />
       </Box>
 
       {editing && (
