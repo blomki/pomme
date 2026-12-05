@@ -19,6 +19,8 @@ import { PageBanner } from "@/ui/layout/PageBanner";
 
 import { useSnackbar } from "../feedback/SnackbarProvider";
 import { ChipPicker } from "../forms/ChipPicker";
+import { SaveButton } from "../forms/SaveButton";
+import { useUnsavedChanges } from "../forms/useUnsavedChanges";
 
 import { ProducerAccessSection } from "./ProducerAccessSection";
 import { ProducerArchiveSection } from "./ProducerArchiveSection";
@@ -61,10 +63,13 @@ export function ProducerDetail({
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const summaryRef = useRef<HTMLDivElement>(null);
+  const { dirty, markSaved } = useUnsavedChanges({ values, active });
 
   const save = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!dirty || pending) return;
     setPending(true);
+    const sent = { values, active };
     const result = await updateProducerAction(amapSlug, {
       amapProducerId: producer.id,
       ...values,
@@ -72,6 +77,7 @@ export function ProducerDetail({
     });
     setPending(false);
     if (result.status === "saved") {
+      markSaved(sent);
       setInvalid([]);
       setProblem(null);
       showSnackbar({ message: t("saved", { name: values.name.trim() }) });
@@ -122,9 +128,15 @@ export function ProducerDetail({
               {t("activeHelp")}
             </FormHelperText>
           </Box>
-          <Button type="submit" variant="contained" disabled={pending} sx={{ mt: 3 }}>
+          <SaveButton
+            type="submit"
+            variant="contained"
+            dirty={dirty}
+            pending={pending}
+            sx={{ mt: 3 }}
+          >
             {t("save")}
-          </Button>
+          </SaveButton>
         </Box>
 
         <ProducerPhotoSection amapSlug={amapSlug} producer={producer} enabled={photoEnabled} />
@@ -163,16 +175,21 @@ function ReferentsForm({
   const [selected, setSelected] = useState<string[]>(producer.referents.map((r) => r.userId));
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  // L'ordre des puces ne compte pas : un ensemble.
+  const { dirty, markSaved } = useUnsavedChanges(new Set(selected));
 
   const save = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!dirty || pending) return;
     setPending(true);
+    const sent = selected;
     const result = await setProducerReferentsAction(amapSlug, {
       amapProducerId: producer.id,
-      userIds: selected,
+      userIds: sent,
     });
     setPending(false);
     if (result.status === "saved") {
+      markSaved(new Set(sent));
       setProblem(null);
       showSnackbar({ message: t("referentsSaved", { name: producer.name }) });
       return;
@@ -225,9 +242,15 @@ function ReferentsForm({
               </Alert>
             )}
           </div>
-          <Button type="submit" variant="contained" disabled={pending} sx={{ mt: 2 }}>
+          <SaveButton
+            type="submit"
+            variant="contained"
+            dirty={dirty}
+            pending={pending}
+            sx={{ mt: 2 }}
+          >
             {t("saveReferents")}
-          </Button>
+          </SaveButton>
         </>
       )}
     </Box>

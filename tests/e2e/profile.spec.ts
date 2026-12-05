@@ -22,16 +22,26 @@ test.describe("Mon profil (téléphone)", () => {
     await expect(page.getByText(FAMILY)).toBeVisible();
     await expectNoSeriousA11yViolations(page);
 
+    // Rien de modifié : « Enregistrer » inactif mais joignable au clavier, avec son explication
+    // (ADR 0063).
+    const save = page.getByRole("button", { name: "Enregistrer" });
+    await expect(save).toBeDisabled();
+    await expect(save).toHaveAccessibleDescription("Aucune modification à enregistrer.");
+    await save.focus();
+    await expect(save).toBeFocused();
+
     // Téléphone invalide : signalé, enregistrement bloqué ; puis un numéro valable, au clavier.
     const phone = page.getByRole("textbox", { name: "Téléphone" });
     await phone.fill("12");
     await expect(page.getByText(/^Numéro invalide/)).toBeVisible();
-    const save = page.getByRole("button", { name: "Enregistrer" });
     await expect(save).toBeDisabled();
     await phone.fill("06 98 76 54 31");
+    await expect(save).toBeEnabled();
     await save.focus();
     await page.keyboard.press("Enter");
     await expect(page.getByText("Informations enregistrées.")).toBeVisible();
+    // Enregistré : de nouveau rien à enregistrer.
+    await expect(save).toBeDisabled();
 
     // Inviter un membre : lien par email.
     await page.getByRole("button", { name: "Ajouter un membre" }).click();

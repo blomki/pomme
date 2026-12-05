@@ -36,6 +36,8 @@ import {
 } from "@/server/distributions-actions";
 
 import { useSnackbar } from "../feedback/SnackbarProvider";
+import { SaveButton } from "../forms/SaveButton";
+import { useUnsavedChanges } from "../forms/useUnsavedChanges";
 
 /** Un jour du calendrier (« 2026-12-08 ») affiché en français, sans effet de fuseau. */
 const day = (date: string, pattern: string) => formatDate(`${date}T12:00:00Z`, pattern);
@@ -408,10 +410,11 @@ function EditDialog({
   const firstDay = `${month}-01`;
   const min = today > firstDay ? today : firstDay;
   const max = lastDayOf(month);
+  const { dirty } = useUnsavedChanges({ date, startTime, endTime });
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (pending) return;
+    if (pending || !dirty) return;
     setPending(true);
     const result = await updateDistributionAction(amapSlug, {
       distributionId: distribution.id,
@@ -485,9 +488,9 @@ function EditDialog({
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose}>{t("cancel")}</Button>
-          <Button type="submit" variant="contained">
+          <SaveButton type="submit" variant="contained" dirty={dirty} pending={pending}>
             {t("save")}
-          </Button>
+          </SaveButton>
         </DialogActions>
       </form>
     </Dialog>
@@ -523,9 +526,16 @@ function SettingsDialog({
   const [moveUpcoming, setMoveUpcoming] = useState(true);
   const [invalid, setInvalid] = useState(false);
   const [pending, setPending] = useState(false);
+  // « Déplacer les distributions à venir » accompagne l'enregistrement, ce n'est pas un réglage :
+  // le cocher seul ne donne rien à enregistrer. Jamais réglée : tout est à enregistrer.
+  const { dirty } = useUnsavedChanges(
+    { weekday, startTime, endTime, place },
+    { unsaved: settings.weekday === null },
+  );
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (pending || !dirty) return;
     setPending(true);
     const result = await saveDistributionSettingsAction(amapSlug, {
       weekday,
@@ -619,9 +629,9 @@ function SettingsDialog({
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose}>{t("cancel")}</Button>
-          <Button type="submit" variant="contained" disabled={pending}>
+          <SaveButton type="submit" variant="contained" dirty={dirty} pending={pending}>
             {t("save")}
-          </Button>
+          </SaveButton>
         </DialogActions>
       </form>
     </Dialog>

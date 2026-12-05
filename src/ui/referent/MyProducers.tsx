@@ -26,6 +26,8 @@ import { updateMyProducerAction } from "@/server/producers-actions";
 import { ProducerFields, type ProducerFormValues } from "../admin/ProducerFields";
 import { ProducerPhotoSection } from "../admin/ProducerPhotoSection";
 import { useSnackbar } from "../feedback/SnackbarProvider";
+import { SaveButton } from "../forms/SaveButton";
+import { useUnsavedChanges } from "../forms/useUnsavedChanges";
 
 /**
  * « Mes producteurs » (écran R5) : un onglet par producteur suivi, avec ses coordonnées et
@@ -187,9 +189,11 @@ function EditProducerDialog({
   const [invalid, setInvalid] = useState<string[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const { dirty } = useUnsavedChanges(values);
 
   const save = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!dirty || pending) return;
     setPending(true);
     // La distance n'est pas envoyée : seul l'admin la règle.
     const result = await updateMyProducerAction(amapSlug, {
@@ -240,9 +244,9 @@ function EditProducerDialog({
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose}>{t("cancel")}</Button>
-          <Button type="submit" variant="contained" disabled={pending}>
+          <SaveButton type="submit" variant="contained" dirty={dirty} pending={pending}>
             {t("save")}
-          </Button>
+          </SaveButton>
         </DialogActions>
       </form>
     </Dialog>

@@ -32,6 +32,7 @@ import {
 } from "@/server/orders-actions";
 
 import { useSnackbar } from "../feedback/SnackbarProvider";
+import { SaveButton } from "../forms/SaveButton";
 import { m3 } from "../theme/create-theme";
 
 import { OrderStatusChip } from "./OrderOverview";
@@ -42,7 +43,8 @@ const key = (itemId: string, distributionId: string) => `${itemId}:${distributio
 /**
  * Commande chez un producteur (écran 2 bis, story D3) : une case de quantité par produit et par
  * distribution. Chaque changement est enregistré aussitôt ; le total du chèque se calcule dans
- * le navigateur, sans attendre le serveur. Si le serveur refuse, la case reprend sa valeur
+ * le navigateur, sans attendre le serveur. Un bouton « Enregistrer », inactif quand tout est
+ * enregistré, rassure la famille (exception à la convention de l'ADR 0063). Si le serveur refuse, la case reprend sa valeur
  * précédente et un message explique pourquoi. Flèches haut et bas : +1 / −1 (champ numérique).
  *
  * Avec `correction` : le même écran sert au référent ou à l'admin qui corrige la commande d'un
@@ -109,6 +111,21 @@ export function ProducerOrder({
   // Nombre d'enregistrements en cours, pour « Enregistrement… » / « Modifications enregistrées ».
   const [saving, setSaving] = useState(0);
   const [touched, setTouched] = useState(false);
+  // « Enregistrer » (fiche #195, ADR 0063) : chaque case s'enregistre déjà toute seule ; le
+  // bouton rassure. Actif tant qu'un envoi est en cours ; un clic attend la fin des envois puis
+  // confirme « Commande enregistrée ». Inactif quand tout est enregistré.
+  const tracked = useRef<Set<Promise<unknown>>>(new Set());
+  const track = (work: Promise<unknown>) => {
+    tracked.current.add(work);
+    void work.finally(() => tracked.current.delete(work));
+  };
+  const [confirming, setConfirming] = useState(false);
+  const confirmSaved = async () => {
+    setConfirming(true);
+    while (tracked.current.size > 0) await Promise.allSettled([...tracked.current]);
+    setConfirming(false);
+    showSnackbar({ message: t("allSaved") });
+  };
 
   /** Applique la réponse du serveur à une case : valeur confirmée, ou retour en arrière. */
   const apply = (
@@ -166,7 +183,7 @@ export function ProducerOrder({
     setTouched(true);
     setCells((all) => ({ ...all, [k]: { ...all[k]!, quantity } }));
     wanted.current[k] = quantity;
-    void send(itemId, distributionId);
+    track(send(itemId, distributionId));
   };
 
   /** Recopie la première quantité saisie sur toutes les semaines : une seule requête. */
@@ -344,7 +361,7 @@ export function ProducerOrder({
                 <Tooltip title={t("sameEveryWeek")}>
                   <span>
                     <IconButton
-                      onClick={() => void sameEveryWeek(item)}
+                      onClick={() => track(sameEveryWeek(item))}
                       aria-label={t("sameEveryWeekOf", { product: item.name })}
                       disabled={!editable || item.cells.filter((c) => c.lock === null).length < 2}
                       sx={{ width: 48, height: 48 }}
@@ -397,6 +414,14 @@ export function ProducerOrder({
               {declined ? t("nothingCancel") : t("nothingThisMonth")}
             </Button>
           )}
+          <SaveButton
+            variant="outlined"
+            dirty={saving > 0}
+            pending={confirming}
+            onClick={() => void confirmSaved()}
+          >
+            {t("save")}
+          </SaveButton>
           <Button variant="contained" component={Link} nativeButton={false} href={base}>
             {t("done")}
           </Button>

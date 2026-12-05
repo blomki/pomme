@@ -86,6 +86,23 @@ describe("CatalogEditor (#190)", { timeout: 20_000 }, () => {
     expect(saveDraft).not.toHaveBeenCalled();
   });
 
+  it("« Enregistrer le brouillon » reste inactif tant que rien n'a changé (#195)", async () => {
+    renderEditor();
+    const save = screen.getByRole("button", { name: "Enregistrer le brouillon" });
+    expect(save).toHaveAttribute("aria-disabled", "true");
+    expect(save).toHaveAccessibleDescription("Aucune modification à enregistrer.");
+    // Décocher puis recocher une semaine : retour à l'état enregistré.
+    const week = screen.getByRole("checkbox", { name: /^Œufs, boîte de 6 disponible le jeudi 14/ });
+    await userEvent.click(week);
+    expect(save).not.toHaveAttribute("aria-disabled");
+    await userEvent.click(week);
+    expect(save).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(week);
+    await userEvent.click(save);
+    expect(saveDraft).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(save).toHaveAttribute("aria-disabled", "true"));
+  });
+
   it("un produit sans prix est affiché, ses semaines restent décochables seulement avec un prix", () => {
     renderEditor();
     expect(screen.getByRole("row", { name: /Confiture/ })).toHaveTextContent("Sans prix");

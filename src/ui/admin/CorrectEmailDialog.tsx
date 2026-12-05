@@ -9,11 +9,12 @@ import DialogContentText from "@mui/material/DialogContentText";
 import DialogTitle from "@mui/material/DialogTitle";
 import TextField from "@mui/material/TextField";
 import { useTranslations } from "next-intl";
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState } from "react";
 
 import { correctMemberEmailAction, type CorrectEmailState } from "@/server/members-actions";
 
 import { useSnackbar } from "../feedback/SnackbarProvider";
+import { SaveButton } from "../forms/SaveButton";
 
 /**
  * « Corriger l'email » d'un membre qui n'a plus accès à son ancienne adresse (story A1).
@@ -35,6 +36,9 @@ export function CorrectEmailDialog({
     { status: "idle" },
   );
   const { name } = person;
+  // Rien à enregistrer tant que l'adresse saisie est l'ancienne (espaces et majuscules comprises).
+  const [email, setEmail] = useState(person.email);
+  const dirty = email.trim().toLowerCase() !== person.email.trim().toLowerCase();
 
   useEffect(() => {
     if (state.status === "corrected") {
@@ -64,7 +68,8 @@ export function CorrectEmailDialog({
             name="email"
             type="email"
             label={t("newEmail")}
-            defaultValue={person.email}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             autoComplete="off"
             required
             fullWidth
@@ -77,9 +82,9 @@ export function CorrectEmailDialog({
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose}>{t("cancel")}</Button>
-          <Button type="submit" variant="contained" disabled={pending}>
+          <SaveButton type="submit" variant="contained" dirty={dirty} pending={pending}>
             {t("save")}
-          </Button>
+          </SaveButton>
         </DialogActions>
       </form>
     </Dialog>
