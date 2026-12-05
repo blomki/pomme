@@ -6,8 +6,6 @@ import { expect, test } from "@playwright/test";
 // met à jour les références (étiquette « captures » sur la PR, voir README).
 const screens = [
   { name: "accueil", path: "/", viewport: "mobile" },
-  // Accueil sur grand écran : le bandeau illustré (carotte, fiche #208) y est bien plus visible.
-  { name: "accueil-grand-ecran", path: "/", viewport: "desktop" },
   // Blocs datés de l'accueil (prochaine distribution, dernier billet) masqués : ils changent
   // chaque jour.
   {
@@ -17,6 +15,15 @@ const screens = [
     mask: ["Prochaine distribution", "Dernières nouvelles"],
     // Haut de page seulement : les tests de bout en bout, lancés avant dans la même base,
     // ajoutent des producteurs à cette AMAP (la liste s'allonge).
+    fullPage: false,
+  },
+  // Même page sur grand écran : le bandeau illustré (carotte, fiche #208) y est bien plus
+  // visible que sur mobile, où un changement de l'illustration reste sous le seuil de 1 %.
+  {
+    name: "amap-page-publique-grand-ecran",
+    path: "/hommesdeterre",
+    viewport: "desktop",
+    mask: ["Prochaine distribution", "Dernières nouvelles"],
     fullPage: false,
   },
   { name: "referent", path: "/hommesdeterre/referent", viewport: "desktop" },
