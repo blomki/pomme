@@ -2,7 +2,6 @@
 
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
@@ -15,6 +14,8 @@ import { AMAP_PARAMETER_BOUNDS, type AmapParameter } from "@/domain/amap-setting
 import { saveAmapParametersAction } from "@/server/amap-settings-actions";
 
 import { useSnackbar } from "../feedback/SnackbarProvider";
+import { SaveButton } from "../forms/SaveButton";
+import { useUnsavedChanges } from "../forms/useUnsavedChanges";
 
 /** Thème de la page qui accueille l'encart : il donne son titre (« Réglages des commandes »). */
 export type ParametersTopic = "orders" | "households" | "duties";
@@ -48,16 +49,19 @@ export function ParametersCard({
   const [summary, setSummary] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const summaryRef = useRef<HTMLDivElement>(null);
+  const { dirty, markSaved } = useUnsavedChanges(draft);
 
-  // Pendant l'envoi, le bouton reste actif (un deuxième clic est ignoré) : un bouton désactivé
-  // perdrait le focus au clavier.
+  // Pendant l'envoi, le bouton reste focalisable (`SaveButton`, ADR 0063) : un bouton
+  // désactivé perdrait le focus au clavier.
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (pending) return;
+    if (pending || !dirty) return;
     setPending(true);
-    const result = await saveAmapParametersAction(amapSlug, draft);
+    const sent = draft;
+    const result = await saveAmapParametersAction(amapSlug, sent);
     setPending(false);
     if (result.status === "saved") {
+      markSaved(sent);
       setInvalid([]);
       setSummary(null);
       showSnackbar({ message: t("saved", { count: keys.length }) });
@@ -110,9 +114,9 @@ export function ParametersCard({
             />
           ))}
           <Box>
-            <Button type="submit" variant="outlined">
+            <SaveButton type="submit" variant="outlined" dirty={dirty} pending={pending}>
               {t("save", { count: keys.length })}
-            </Button>
+            </SaveButton>
           </Box>
         </Stack>
       </Box>

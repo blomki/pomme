@@ -29,6 +29,8 @@ import type { CatalogDistribution, CatalogDraft, LineError } from "@/server/cata
 import { publishCatalogAction, saveCatalogDraftAction } from "@/server/catalogs-actions";
 
 import { useSnackbar } from "../feedback/SnackbarProvider";
+import { SaveButton } from "../forms/SaveButton";
+import { useUnsavedChanges } from "../forms/useUnsavedChanges";
 import { visuallyHidden } from "../visually-hidden";
 
 import { ProductDialog, type ProductValues } from "./ProductDialog";
@@ -136,6 +138,12 @@ export function CatalogEditor({
     ? formatDate(`${draft.previous.month}-01T12:00:00Z`, "MMMM")
     : "";
   const summaryRef = useRef<HTMLDivElement>(null);
+  // Catalogue jamais enregistré pour ce mois : les produits affichés ne sont qu'une proposition.
+  // Semaines en ensemble : décocher puis recocher une case ne change rien.
+  const comparable = (all: Line[]) => all.map((l) => ({ ...l, available: new Set(l.available) }));
+  const { dirty, markSaved } = useUnsavedChanges(comparable(lines), {
+    unsaved: draft.status === null,
+  });
 
   const update = (key: string, change: Partial<Line>) =>
     setLines((current) => current.map((l) => (l.key === key ? { ...l, ...change } : l)));
@@ -180,10 +188,11 @@ export function CatalogEditor({
 
   /** Enregistre le brouillon ; affiche le problème s'il est refusé. */
   const persist = async (): Promise<boolean> => {
+    const sent = lines;
     const result = await saveCatalogDraftAction(amapSlug, {
       amapProducerId,
       month: draft.month,
-      lines: lines.map(({ itemId, productId, name, price, available, removed, archived }) => ({
+      lines: sent.map(({ itemId, productId, name, price, available, removed, archived }) => ({
         ...(itemId ? { itemId } : {}),
         ...(productId ? { productId } : {}),
         name,
@@ -194,6 +203,7 @@ export function CatalogEditor({
       })),
     });
     if (result.status === "saved") {
+      markSaved(comparable(sent));
       setErrors([]);
       setProblem(null);
       return true;
@@ -217,7 +227,7 @@ export function CatalogEditor({
   // désactivé perdrait le focus clavier.
   const save = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (pending) return;
+    if (pending || !dirty) return;
     setPending(true);
     const saved = await persist();
     setPending(false);
@@ -474,9 +484,15 @@ export function CatalogEditor({
             spacing={1}
             sx={{ justifyContent: "flex-end" }}
           >
-            <Button type="submit" variant="outlined" fullWidth={layout === "cards"}>
+            <SaveButton
+              type="submit"
+              variant="outlined"
+              fullWidth={layout === "cards"}
+              dirty={dirty}
+              pending={pending}
+            >
               {t("save")}
-            </Button>
+            </SaveButton>
             <Button
               variant="contained"
               onClick={() => void publish()}

@@ -50,10 +50,16 @@ test.describe("Mes disponibilités (téléphone)", () => {
     await expectNoSeriousA11yViolations(page);
     await page.emulateMedia({ colorScheme: "light" });
 
-    await page.getByRole("button", { name: /^(Envoyer|Enregistrer)$/ }).focus();
-    await page.keyboard.press("Enter");
+    // Même réponse qu'à un passage précédent : rien à enregistrer, bouton inactif (#195).
+    const send = page.getByRole("button", { name: /^(Envoyer|Enregistrer)$/ });
+    if (await send.isEnabled()) {
+      await send.focus();
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("button", { name: "Modifier" })).toBeVisible();
+    } else {
+      await expect(send).toHaveAccessibleDescription("Aucune modification à enregistrer.");
+    }
     await expect(page.getByRole("status").getByText(/^Réponse enregistrée\./)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Modifier" })).toBeVisible();
 
     // L'accueil le montre.
     await page.goto("/hommesdeterre/famille");
@@ -238,7 +244,9 @@ test.describe("Éditeur sans les indisponibles (ordinateur)", () => {
     for (let i = 0; i < total; i++) {
       if ((await switches.nth(i).isChecked()) === (i === 0)) await switches.nth(i).click();
     }
-    await phone.getByRole("button", { name: /^(Envoyer|Enregistrer)/ }).click();
+    // Même réponse qu'à un passage précédent : rien à enregistrer, bouton inactif (#195).
+    const send = phone.getByRole("button", { name: /^(Envoyer|Enregistrer)/ });
+    if (await send.isEnabled()) await send.click();
     await expect(phone.getByRole("status").getByText(/^Réponse enregistrée\./)).toBeVisible();
     await phone.close();
 

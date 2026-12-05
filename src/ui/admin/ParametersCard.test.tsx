@@ -44,6 +44,16 @@ describe("ParametersCard", () => {
     expect(screen.queryByRole("spinbutton", { name: /Rappel/ })).not.toBeInTheDocument();
   });
 
+  it("n'a rien à enregistrer tant qu'aucun paramètre n'a changé", async () => {
+    renderCard();
+    const button = screen.getByRole("button", { name: "Enregistrer ces réglages" });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveAccessibleDescription("Aucune modification à enregistrer.");
+    button.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(save).not.toHaveBeenCalled();
+  });
+
   it("n'envoie que ses paramètres, puis confirme l'enregistrement", async () => {
     save.mockResolvedValue({ status: "saved" });
     renderCard();
@@ -57,6 +67,11 @@ describe("ParametersCard", () => {
     });
     expect(await screen.findByText("Réglages enregistrés.")).toBeInTheDocument();
     expect(refresh).toHaveBeenCalled();
+    // Enregistré : le bouton redevient inactif.
+    expect(screen.getByRole("button", { name: "Enregistrer ces réglages" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   });
 
   it("signale un paramètre hors de ses bornes", async () => {
@@ -65,6 +80,9 @@ describe("ParametersCard", () => {
       problems: [{ field: "volunteersPerDistribution", problem: "range" }],
     });
     renderCard();
+    const volunteers = screen.getByRole("spinbutton", { name: "Bénévoles par distribution" });
+    await userEvent.clear(volunteers);
+    await userEvent.type(volunteers, "40");
     await userEvent.click(screen.getByRole("button", { name: "Enregistrer ces réglages" }));
     expect(
       await screen.findByText("Rien n'a été enregistré. Corrigez les champs signalés."),
@@ -80,6 +98,7 @@ describe("ParametersCard", () => {
   it("dit quand l'action est réservée aux administrateurs", async () => {
     save.mockResolvedValue({ status: "forbidden" });
     renderCard();
+    await userEvent.type(screen.getByRole("spinbutton", { name: /Seuil « expérimenté »/ }), "0");
     await userEvent.click(screen.getByRole("button", { name: "Enregistrer ces réglages" }));
     expect(
       await screen.findByText("Action réservée aux administrateurs de l'AMAP."),

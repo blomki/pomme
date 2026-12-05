@@ -6,7 +6,8 @@
   "Common": {
     "skipToContent": "Aller au contenu",
     "underConstruction": "Écran en construction.",
-    "loading": "Chargement…"
+    "loading": "Chargement…",
+    "nothingToSave": "Aucune modification à enregistrer."
   },
   "Home": {
     "title": "Pomme",
@@ -80,6 +81,8 @@
       },
       "saving": "Enregistrement…",
       "saved": "Modifications enregistrées",
+      "save": "Enregistrer",
+      "allSaved": "Commande enregistrée.",
       "reuse": {
         "button": "Reprendre ma commande de {month}",
         "title": "Reprendre ma commande de {month} ?",

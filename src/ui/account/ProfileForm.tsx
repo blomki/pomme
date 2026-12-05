@@ -1,6 +1,5 @@
 "use client";
 
-import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
@@ -12,6 +11,8 @@ import { updateProfileAction } from "@/server/my-account-actions";
 import type { MyProfile } from "@/server/my-account";
 
 import { useSnackbar } from "../feedback/SnackbarProvider";
+import { SaveButton } from "../forms/SaveButton";
+import { useUnsavedChanges } from "../forms/useUnsavedChanges";
 
 /**
  * « Mes informations » (story A3) : prénom, nom, téléphone au format international (vérifié en
@@ -26,10 +27,13 @@ export function ProfileForm({ profile }: { profile: MyProfile }) {
   const [pending, startTransition] = useTransition();
   const phoneBad = phone.trim() !== "" && !normalizePhone(phone).ok;
   const firstNameBad = firstName.trim() === "";
+  const { dirty, markSaved } = useUnsavedChanges({ firstName, lastName, phone });
 
   const save = () =>
     startTransition(async () => {
-      const result = await updateProfileAction({ firstName, lastName, phone });
+      const sent = { firstName, lastName, phone };
+      const result = await updateProfileAction(sent);
+      if (result.status === "saved") markSaved(sent);
       showSnackbar({ message: result.status === "saved" ? t("saved") : t("error") });
     });
 
@@ -40,7 +44,7 @@ export function ProfileForm({ profile }: { profile: MyProfile }) {
       sx={{ maxWidth: 560 }}
       onSubmit={(e) => {
         e.preventDefault();
-        if (!phoneBad && !firstNameBad) save();
+        if (dirty && !pending && !phoneBad && !firstNameBad) save();
       }}
       noValidate
     >
@@ -86,9 +90,15 @@ export function ProfileForm({ profile }: { profile: MyProfile }) {
         </Typography>
       </div>
       <div>
-        <Button type="submit" variant="contained" disabled={pending || phoneBad || firstNameBad}>
+        <SaveButton
+          type="submit"
+          variant="contained"
+          dirty={dirty}
+          pending={pending}
+          blocked={phoneBad || firstNameBad}
+        >
           {t("save")}
-        </Button>
+        </SaveButton>
       </div>
     </Stack>
   );
