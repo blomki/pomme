@@ -22,6 +22,7 @@ import type { MembershipState } from "@/domain/memberships";
 import { effectiveStatus, parisDay, periodDays } from "@/domain/order-periods";
 import { treatedCount } from "@/domain/orders";
 
+import { chequeHandOverOn } from "./cheque-hand-over";
 import { membershipStates } from "./memberships";
 import { getFamilyOrder, myHousehold } from "./orders";
 
@@ -44,7 +45,7 @@ export type HomePeriodView =
       month: string;
       chequeCount: number;
       totalCents: number;
-      /** Première distribution du mois : on y remet les chèques. */
+      /** Distribution où remettre les chèques (ADR 0064), ou null si pas encore connue. */
       handOverOn: string | null;
     }
   | { phase: "scheduled"; month: string; opensOn: string };
@@ -65,9 +66,6 @@ export type FamilyHome =
       period: HomePeriodView | null;
       nextDistribution: NextDistribution | null;
     };
-
-/** Jours du mois « AAAA-MM » : bornes pour les distributions. */
-const monthRange = (month: string) => [`${month}-01`, `${addMonths(month, 1)}-01`] as const;
 
 export async function getFamilyHome(
   tx: Transaction,
@@ -112,21 +110,12 @@ export async function getFamilyHome(
           isNull(cheque.archivedAt),
         ),
       );
-    const [from, to] = monthRange(chosen.period.month);
-    const [first] = await tx
-      .select({ date: distribution.date })
-      .from(distribution)
-      .where(
-        and(gte(distribution.date, from), lt(distribution.date, to), eq(distribution.isOpen, true)),
-      )
-      .orderBy(asc(distribution.date))
-      .limit(1);
     period = {
       phase: "closed",
       month: chosen.period.month,
       chequeCount: cheques.length,
       totalCents: cheques.reduce((sum, c) => sum + c.expectedCents, 0),
-      handOverOn: first?.date ?? null,
+      handOverOn: await chequeHandOverOn(tx, chosen.period),
     };
   } else if (chosen?.phase === "scheduled") {
     period = {
@@ -226,25 +215,19 @@ export async function getFamilyCheques(
   const periods = (await tx.select().from(orderPeriod)).map((p) => ({
     id: p.id,
     month: p.month.slice(0, 7),
+    closesAt: p.closesAt,
+    closedAt: p.closedAt,
     status: effectiveStatus(p, now),
   }));
   const ordersOpen = periods.some((p) => p.status === "open");
   // Dernière période clôturée, jusqu'au mois prochain : ses chèques restent visibles même quand
-  // les commandes du mois suivant sont ouvertes (on les remet à la première distribution).
+  // les commandes du mois suivant sont ouvertes (on les remet à la dernière distribution du mois
+  // de commande, ADR 0064).
   const latestMonth = addMonths(parisDay(now).slice(0, 7), 1);
   const found = periods
     .filter((p) => p.status === "closed" && p.month <= latestMonth)
     .sort((a, b) => b.month.localeCompare(a.month))[0];
   if (!found) return { state: ordersOpen ? "open" : "none" };
-  const [from, to] = monthRange(found.month);
-  const [first] = await tx
-    .select({ date: distribution.date })
-    .from(distribution)
-    .where(
-      and(gte(distribution.date, from), lt(distribution.date, to), eq(distribution.isOpen, true)),
-    )
-    .orderBy(asc(distribution.date))
-    .limit(1);
   const cheques = await tx
     .select({
       producer: producer.name,
@@ -289,7 +272,7 @@ export async function getFamilyCheques(
   return {
     state: "closed",
     month,
-    handOverOn: first?.date ?? null,
+    handOverOn: await chequeHandOverOn(tx, found),
     householdName: home.name,
     ordersOpen,
     cheques,

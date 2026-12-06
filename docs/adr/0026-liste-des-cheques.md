@@ -6,7 +6,8 @@
 ## Contexte
 
 La famille prépare ses chèques chez elle et les remet à la première distribution du mois
-(story E2). Elle doit voir, pour chaque producteur, le montant à écrire (avoirs déduits) et
+(story E2 ; date remplacée par l'ADR 0064 : la dernière distribution du mois de commande, après
+la clôture). Elle doit voir, pour chaque producteur, le montant à écrire (avoirs déduits) et
 l'ordre du chèque, et pouvoir imprimer la liste. L'écran « Liste des chèques » (D6) ne montrait
 la liste que hors période de commande ouverte : du 10 au 25 du mois, quand les commandes du mois
 suivant sont ouvertes, la famille ne voyait plus les chèques du mois qui vient d'être clôturé.

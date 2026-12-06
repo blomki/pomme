@@ -301,6 +301,10 @@ test.describe("commande du mois (téléphone)", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Liste des chèques" })).toBeVisible();
     // Jeu de données : le mois en cours est clôturé (chèques), le suivant est ouvert.
     await expect(page.getByText(/^Commande de /)).toBeVisible();
+    // Date de remise des chèques (ADR 0064) : toujours dite, connue ou non.
+    await expect(
+      page.getByText(/^(À remettre à la distribution du .+|Date de remise pas encore connue)\.$/),
+    ).toBeVisible();
     await expect(page.getByRole("link", { name: "Voir le récapitulatif" })).toBeVisible();
     const first = page.getByRole("main").getByRole("region").first();
     const toggle = first.getByRole("button", { name: "Voir l'ordre du chèque" });

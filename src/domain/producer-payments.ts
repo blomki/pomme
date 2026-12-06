@@ -59,11 +59,11 @@ export function monthSummary(
 /**
  * Date de remise des chèques à annoncer :
  * - tous remis : `handed`, le jour de la dernière remise ;
- * - sinon, la distribution prévue (la première du mois, comme sur la liste de chèques des
- *   familles) si elle n'est pas passée : `planned` ;
+ * - sinon, la distribution prévue (la même que sur la liste de chèques des familles, ADR 0064)
+ *   si elle n'est pas passée : `planned` ;
  * - sinon `unknown` : la date n'est pas encore connue.
  *
- * @param plannedOn première distribution du mois (« 2026-12-03 »), ou null
+ * @param plannedOn distribution prévue pour la remise (`chequeHandOverDay`), ou null
  * @param lastHandedOverOn jour de la dernière remise, ou null
  * @param today jour courant, heure de Paris
  */

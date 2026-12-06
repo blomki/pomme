@@ -20,7 +20,7 @@ const email = () =>
       { producer: "Ruches d'essai", checkPayee: "", amountCents: 1200 },
     ],
     totalCents: 5350,
-    handOverOn: "jeudi 3 décembre",
+    handOverOn: "jeudi 26 novembre",
     orderUrl: "https://pomme.example/amap/famille/cheques",
   });
 
@@ -42,7 +42,7 @@ describe("orderRecapEmail (#166)", () => {
     expect(text).toContain("- Ordre : à demander au référent (Ruches d'essai) : 12,00 €");
     expect(text).toContain("Total : 53,50 €");
     expect(text).toContain(
-      "Chèques à déposer à l'AMAP lors de la distribution du jeudi 3 décembre.",
+      "Chèques à déposer à l'AMAP lors de la distribution du jeudi 26 novembre.",
     );
     expect(text).toContain("https://pomme.example/amap/famille/cheques");
   });
@@ -57,7 +57,7 @@ describe("orderRecapEmail (#166)", () => {
     expect(html).not.toContain("<script");
   });
 
-  it("sans distribution connue, pas d'encadré de dépôt", () => {
+  it("sans distribution connue, l'encadré dit que la date n'est pas encore connue", () => {
     const { text } = orderRecapEmail({
       amap: { name: "AMAP d'essai", theme: null },
       firstName: "Camille",
@@ -68,5 +68,6 @@ describe("orderRecapEmail (#166)", () => {
       orderUrl: "https://pomme.example",
     });
     expect(text).not.toContain("Chèques à déposer");
+    expect(text).toContain("Date de remise des chèques pas encore connue");
   });
 });

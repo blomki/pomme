@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, isNull, lt } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull } from "drizzle-orm";
 
 import type { Database } from "@/db/client";
 import { withAmapContext, type AmapContext } from "@/db/context";
@@ -6,17 +6,16 @@ import {
   amap,
   amapProducer,
   cheque,
-  distribution,
   household,
   householdMember,
   orderPeriod,
   producer,
   user,
 } from "@/db/schema";
-import { addMonths } from "@/domain/distributions";
 import { dedupeKey } from "@/domain/notifications";
 import { formatDate } from "@/i18n/dates";
 
+import { chequeHandOverOn } from "./cheque-hand-over";
 import { orderRecapEmail } from "./email/order-recap-email";
 import { sendNotification, type Notification, type NotifyDeps } from "./email/notify";
 
@@ -61,7 +60,12 @@ export async function runOrderRecaps(
     const ctx: AmapContext = { amapId: target.id, userId: null, trusted: "closing_job" };
     const plans: RecapPlan[] = await withAmapContext(db, ctx, async (tx) => {
       const periods = await tx
-        .select({ id: orderPeriod.id, month: orderPeriod.month, closedAt: orderPeriod.closedAt })
+        .select({
+          id: orderPeriod.id,
+          month: orderPeriod.month,
+          closesAt: orderPeriod.closesAt,
+          closedAt: orderPeriod.closedAt,
+        })
         .from(orderPeriod)
         .where(
           and(
@@ -93,20 +97,11 @@ export async function runOrderRecaps(
           .orderBy(asc(producer.name));
         const households = [...new Set(cheques.map((c) => c.householdId))];
         if (households.length === 0) continue;
-        // Les chèques se remettent à la première distribution ouverte du mois commandé.
-        const [first] = await tx
-          .select({ date: distribution.date })
-          .from(distribution)
-          .where(
-            and(
-              gte(distribution.date, `${month}-01`),
-              lt(distribution.date, `${addMonths(month, 1)}-01`),
-              eq(distribution.isOpen, true),
-            ),
-          )
-          .orderBy(asc(distribution.date))
-          .limit(1);
-        const handOverOn = first ? formatDate(`${first.date}T12:00:00Z`, "EEEE d MMMM") : null;
+        // Les chèques se remettent à la dernière distribution du mois de commande (ADR 0064).
+        const handOverDay = await chequeHandOverOn(tx, { ...period, month });
+        const handOverOn = handOverDay
+          ? formatDate(`${handOverDay}T12:00:00Z`, "EEEE d MMMM")
+          : null;
         const members = await tx
           .select({
             householdId: householdMember.householdId,

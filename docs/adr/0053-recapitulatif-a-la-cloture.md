@@ -30,8 +30,8 @@ clôture, et les avoirs ne sont déduits qu'à la clôture (ADR 0025) : le réca
    « ✓ Commande enregistrée », salutation, phrase, tableau « Chèques à préparer (1 par
    producteur) » (« Ordre : … » aux couleurs de l'AMAP, producteur dessous s'il diffère,
    montant), ligne Total teintée, encadré « Chèques à déposer à l'AMAP lors de la distribution
-   du … » (première distribution ouverte du mois, celle où se remettent les chèques, ADR
-   0026), bouton « Voir ma commande » vers la liste des chèques. Tableaux et styles en ligne,
+   du … » (distribution où se remettent les chèques : la dernière du mois de commande,
+   après la clôture, ADR 0064), bouton « Voir ma commande » vers la liste des chèques. Tableaux et styles en ligne,
    largeur 560 px, version texte équivalente.
 6. **« Valider ma commande »** n'envoie plus rien : il vérifie que la commande n'est pas vide,
    et l'écran annonce le récapitulatif à la clôture.
@@ -50,6 +50,6 @@ clôture, et les avoirs ne sont déduits qu'à la clôture (ADR 0025) : le réca
 ## Conséquences
 
 - Le jour de dépôt suit le calendrier des distributions (pas de texte en dur) ; sans
-  distribution ouverte ce mois-là, l'encadré est omis.
+  distribution qui convient, l'encadré dit que la date n'est pas encore connue (ADR 0064).
 - Le modèle `order_confirmation` reste connu du journal (anciens envois) ; les nouveaux envois
   sont `order_recap`.

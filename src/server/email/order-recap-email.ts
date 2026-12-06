@@ -20,7 +20,10 @@ export function orderRecapEmail(params: {
   month: string;
   cheques: ReadonlyArray<{ producer: string; checkPayee: string; amountCents: number }>;
   totalCents: number;
-  /** Première distribution du mois (« jeudi 3 décembre »), où se remettent les chèques. */
+  /**
+   * Distribution où se remettent les chèques (« jeudi 31 décembre », ADR 0064), ou null si elle
+   * n'est pas encore connue.
+   */
   handOverOn: string | null;
   orderUrl: string;
 }): EmailContent {
@@ -50,7 +53,7 @@ export function orderRecapEmail(params: {
         totalLabel: t("total"),
         total,
       },
-      info: params.handOverOn ? t("handOver", { date: params.handOverOn }) : undefined,
+      info: params.handOverOn ? t("handOver", { date: params.handOverOn }) : t("handOverUnknown"),
       action: { label: t("button"), url: params.orderUrl },
       notes: [],
       footer: t("footer", values),
