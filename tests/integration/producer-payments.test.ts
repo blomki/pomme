@@ -21,7 +21,7 @@ import { getProducerPayments } from "@/server/producer-payments";
 import { startDatabase, type TestDatabase } from "./helpers/database";
 import { fixtures } from "./helpers/fixtures";
 
-// Après la clôture de janvier, avant sa première distribution (le 7).
+// Après la clôture de janvier (le 25 décembre), avant la remise des chèques (le 31, ADR 0064).
 const NOW = new Date("2026-12-28T10:00:00Z");
 
 // « Mes paiements » du producteur (story F4), avec la vraie base et la RLS.
@@ -117,6 +117,9 @@ describe("Mes paiements (F4)", () => {
     await db.owner.insert(distribution).values([
       { amapId: amapA.id, date: "2027-01-14", startTime: "18:00", endTime: "19:30" },
       { amapId: amapA.id, date: "2027-01-07", startTime: "18:00", endTime: "19:30" },
+      // Le 24 précède la clôture du 25 : pas retenu ; le 31 est la dernière de décembre.
+      { amapId: amapA.id, date: "2026-12-31", startTime: "18:00", endTime: "19:30" },
+      { amapId: amapA.id, date: "2026-12-24", startTime: "18:00", endTime: "19:30" },
     ]);
 
     const handedAt = new Date("2026-12-03T18:30:00Z");
@@ -209,7 +212,7 @@ describe("Mes paiements (F4)", () => {
       creditsCents: 400,
       allHandedOver: false,
     });
-    expect(view.chosen?.handOver).toEqual({ kind: "planned", on: "2027-01-07" });
+    expect(view.chosen?.handOver).toEqual({ kind: "planned", on: "2026-12-31" });
     expect(
       view.chosen?.rows.map((r) => [r.householdName, r.state, r.creditsCents, r.receivedCents]),
     ).toEqual([

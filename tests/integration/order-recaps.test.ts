@@ -92,7 +92,11 @@ describe("Récapitulatif de commande à la clôture (#166)", () => {
       { amapId: amapB.id, householdId: homeB, userId: people.autre.id, isPrimary: true },
     ]);
 
+    // Remise des chèques de décembre : la dernière distribution de novembre après la clôture du
+    // 25, soit le 26 (ADR 0064).
     await db.owner.insert(distribution).values([
+      { amapId: amapA.id, date: "2026-11-19", startTime: "18:00", endTime: "19:30" },
+      { amapId: amapA.id, date: "2026-11-26", startTime: "18:00", endTime: "19:30" },
       { amapId: amapA.id, date: "2026-12-03", startTime: "18:00", endTime: "19:30" },
       { amapId: amapA.id, date: "2026-12-10", startTime: "18:00", endTime: "19:30" },
     ]);
@@ -192,7 +196,11 @@ describe("Récapitulatif de commande à la clôture (#166)", () => {
     );
     expect(text).toContain("- Ordre : Ferme de la Mimarnel : 36,50 €");
     expect(text).toContain("Total : 41,50 €");
-    expect(text).toContain("lors de la distribution du jeudi 3 décembre");
+    expect(text).toContain("lors de la distribution du jeudi 26 novembre");
+    // Aucune distribution dans l'autre AMAP : la date n'est pas encore connue.
+    expect(plain(sent.find((s) => s.to === people.autre.email)!.content.text)).toContain(
+      "Date de remise des chèques pas encore connue",
+    );
     expect(text).toContain("https://pomme.example/amap-recap/famille/cheques");
     // L'autre AMAP ne voit que son foyer.
     expect(sent.find((s) => s.to === people.autre.email)!.content.text).not.toContain(

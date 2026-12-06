@@ -22,7 +22,8 @@ laisse déjà le compte du producteur lire ses chèques et ses avoirs.
    montré : il ne sert qu'au référent.
 3. **Date de remise** : la remise réelle quand tous les chèques du mois sont remis (F3, à
    venir) ; sinon la première distribution du mois, comme sur la liste de chèques des familles
-   (E2), si elle n'est pas passée ; sinon « pas encore connue ».
+   (E2), si elle n'est pas passée ; sinon « pas encore connue ». _Remplacé par l'ADR 0064 :
+   la distribution prévue est la dernière du mois de commande, après la clôture._
 4. **Avoirs** : ceux qui attendent d'être déduits, et ceux déduits des chèques du mois affiché.
    Le signalement d'origine (produit, motif) reste caché au producteur, comme décidé pour F5 :
    il voit le foyer, le montant et le chèque où l'avoir est déduit.

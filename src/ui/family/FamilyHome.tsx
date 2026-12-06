@@ -281,9 +281,11 @@ function PeriodCard({ base, period }: { base: string; period: HomePeriodView | n
     title = t("closedTitle", { month });
     text = [
       t("closedText", { count: period.chequeCount, total: formatEuros(period.totalCents) }),
-      period.handOverOn && period.chequeCount > 0
-        ? t("closedHandOver", { date: longDay(period.handOverOn) })
-        : "",
+      period.chequeCount === 0
+        ? ""
+        : period.handOverOn
+          ? t("closedHandOver", { date: longDay(period.handOverOn) })
+          : t("closedHandOverUnknown"),
     ]
       .filter(Boolean)
       .join(" ");

@@ -1,9 +1,9 @@
-import { and, asc, desc, eq, gte, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 
 import type { Transaction } from "@/db/client";
 import type { AmapContext } from "@/db/context";
-import { cheque, distribution, household, orderPeriod } from "@/db/schema";
-import { addMonths, parseMonth } from "@/domain/distributions";
+import { cheque, household, orderPeriod } from "@/db/schema";
+import { parseMonth } from "@/domain/distributions";
 import { parisDay } from "@/domain/order-periods";
 import {
   handOver,
@@ -14,6 +14,7 @@ import {
 } from "@/domain/producer-payments";
 
 import { requireCatalogEditor } from "./catalogs";
+import { chequeHandOverOn } from "./cheque-hand-over";
 import { listProducerCredits, type CreditView } from "./credits";
 
 // « Mes paiements » du producteur (story F4, ADR 0029) : en lecture seule, les chèques que le
@@ -64,6 +65,8 @@ export async function getProducerPayments(
       id: cheque.id,
       householdName: household.name,
       month: orderPeriod.month,
+      closesAt: orderPeriod.closesAt,
+      closedAt: orderPeriod.closedAt,
       status: cheque.status,
       grossCents: cheque.grossCents,
       creditsCents: cheque.creditsCents,
@@ -108,20 +111,9 @@ export async function getProducerPayments(
 
   const rows = byMonth.get(month)!;
   const summary = monthSummary(rows);
-  // Remise prévue : la première distribution du mois (même règle que la liste de chèques des
-  // familles, story E2), tant que la remise réelle (F3) n'est pas enregistrée.
-  const [first] = await tx
-    .select({ date: distribution.date })
-    .from(distribution)
-    .where(
-      and(
-        gte(distribution.date, `${month}-01`),
-        lt(distribution.date, `${addMonths(month, 1)}-01`),
-        eq(distribution.isOpen, true),
-      ),
-    )
-    .orderBy(asc(distribution.date))
-    .limit(1);
+  // Remise prévue : la même date que celle annoncée aux familles (ADR 0064), tant que la remise
+  // réelle (F3) n'est pas enregistrée. Toutes les lignes du mois ont la même période.
+  const plannedOn = await chequeHandOverOn(tx, { ...rows[0]!, month });
 
   return {
     months,
@@ -130,7 +122,7 @@ export async function getProducerPayments(
       summary,
       handOver: handOver({
         allHandedOver: summary.allHandedOver,
-        plannedOn: first?.date ?? null,
+        plannedOn,
         lastHandedOverOn: lastHandedOverOn(rows),
         today,
       }),

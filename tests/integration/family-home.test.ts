@@ -27,7 +27,8 @@ import { setOrderQuantity } from "@/server/orders";
 import { startDatabase, type TestDatabase } from "./helpers/database";
 import { fixtures } from "./helpers/fixtures";
 
-// Commandes de décembre 2026 ouvertes du 15 au 25 novembre ; distributions les 3 et 10 décembre.
+// Commandes de décembre 2026 ouvertes du 15 au 25 novembre ; distributions les 19 et 26 novembre
+// (remise des chèques le 26, ADR 0064), puis les 3 et 10 décembre.
 const BEFORE = new Date("2026-11-10T10:00:00Z"); // pas encore ouvertes
 const OPEN = new Date("2026-11-18T10:00:00Z");
 const CLOSED = new Date("2026-11-28T10:00:00Z");
@@ -43,6 +44,7 @@ describe("Accueil famille (D6)", () => {
   let producerId: string;
   let itemId: string;
   let dec3: string;
+  let nov26: string;
 
   const run = <T>(userId: string, fn: Parameters<typeof withAmapContext<T>>[2]) => {
     const ctx: AmapContext = { amapId: amapA.id, userId, secondFactorVerified: false };
@@ -82,7 +84,10 @@ describe("Accueil famille (D6)", () => {
       ...periodInstants("2026-11-15", "2026-11-25"),
     });
     dec3 = uuidv7();
+    nov26 = uuidv7();
     await db.owner.insert(distribution).values([
+      { amapId: amapA.id, date: "2026-11-19", startTime: "18:00", endTime: "19:30" },
+      { id: nov26, amapId: amapA.id, date: "2026-11-26", startTime: "18:00", endTime: "19:30" },
       { id: dec3, amapId: amapA.id, date: "2026-12-03", startTime: "18:00", endTime: "19:30" },
       { amapId: amapA.id, date: "2026-12-10", startTime: "18:00", endTime: "19:30" },
     ]);
@@ -133,7 +138,7 @@ describe("Accueil famille (D6)", () => {
     });
   });
 
-  it("clôturées : chèques à signer et distribution où les remettre", async () => {
+  it("clôturées : chèques à signer et distribution où les remettre (dernière du mois de commande)", async () => {
     await db.owner
       .update(orderPeriod)
       .set({ status: "closed" })
@@ -154,7 +159,7 @@ describe("Accueil famille (D6)", () => {
         month: "2026-12",
         chequeCount: 1,
         totalCents: 500,
-        handOverOn: "2026-12-03",
+        handOverOn: "2026-11-26",
       },
       nextDistribution: {
         date: "2026-12-03",
@@ -197,7 +202,7 @@ describe("Accueil famille (D6)", () => {
     expect(await run(family.id, (tx, ctx) => getFamilyCheques(tx, ctx, CLOSED))).toEqual({
       state: "closed",
       month: "2026-12",
-      handOverOn: "2026-12-03",
+      handOverOn: "2026-11-26",
       ordersOpen: false,
       householdName: "Foyer Essai",
       nothingThisMonth: ["Fournil d'essai"],
@@ -212,6 +217,24 @@ describe("Accueil famille (D6)", () => {
         },
       ],
     });
+  });
+
+  it("distribution du 26 novembre fermée : repli sur la première ouverte après la clôture", async () => {
+    // Le 19 novembre précède la clôture du 25 : jamais retenu.
+    const setOpen = (isOpen: boolean) =>
+      db.owner
+        .update(distribution)
+        .set({ isOpen, closedReason: isOpen ? null : "Salle indisponible" })
+        .where(eq(distribution.id, nov26));
+    await setOpen(false);
+    try {
+      expect(await home(CLOSED)).toMatchObject({ period: { handOverOn: "2026-12-03" } });
+      expect(await run(family.id, (tx, ctx) => getFamilyCheques(tx, ctx, CLOSED))).toMatchObject({
+        handOverOn: "2026-12-03",
+      });
+    } finally {
+      await setOpen(true);
+    }
   });
 
   it("un compte sans foyer dans l'AMAP ne voit rien (accès refusé)", async () => {

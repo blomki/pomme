@@ -123,13 +123,13 @@ export function FamilyCheques({
               {t("printHint")}
             </Typography>
           </Stack>
-          {cheques.handOverOn && (
-            <Typography>
-              {t("handOver", {
-                date: formatDate(`${cheques.handOverOn}T12:00:00Z`, "EEEE d MMMM"),
-              })}
-            </Typography>
-          )}
+          <Typography>
+            {cheques.handOverOn
+              ? t("handOver", {
+                  date: formatDate(`${cheques.handOverOn}T12:00:00Z`, "EEEE d MMMM"),
+                })
+              : t("handOverUnknown")}
+          </Typography>
           {cheques.cheques.map((c, index) => {
             const shown = openPayees.has(c.producer);
             const payeeId = `ordre-${index}`;

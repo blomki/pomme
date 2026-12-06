@@ -117,6 +117,7 @@
       "closedTitle": "Commande de {month}",
       "closedText": "{count, plural, =0 {Aucun chèque à préparer} one {# chèque à signer} other {# chèques à signer}} · {total}",
       "closedHandOver": "À remettre à la distribution du {date}.",
+      "closedHandOverUnknown": "Date de remise pas encore connue.",
       "scheduledLabel": "Prochaines commandes",
       "scheduledTitle": "Commande de {month}",
       "scheduledText": "Ouverture le {date}. Vous recevrez un email.",
@@ -145,6 +146,7 @@
       "title": "Liste des chèques",
       "subtitle": "Commande de {month}",
       "handOver": "À remettre à la distribution du {date}.",
+      "handOverUnknown": "Date de remise pas encore connue.",
       "none": "Aucun chèque à préparer pour l'instant.",
       "open": "Les commandes sont ouvertes : vos chèques se préparent à partir du récapitulatif.",
       "openLink": "Voir le récapitulatif",
@@ -2008,6 +2010,7 @@
       "noPayee": "à demander au référent",
       "total": "Total",
       "handOver": "Chèques à déposer à l'AMAP lors de la distribution du {date}.",
+      "handOverUnknown": "Date de remise des chèques pas encore connue : elle s'affichera dans votre liste de chèques.",
       "button": "Voir ma commande",
       "footer": "Vous recevez cet email parce que votre foyer a commandé à « {amap} » pour {month}."
     },
