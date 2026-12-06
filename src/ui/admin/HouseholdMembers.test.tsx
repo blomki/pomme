@@ -80,8 +80,13 @@ describe("HouseholdMembers, fenêtre « Rôles » (#197)", { timeout: 20_000 }, 
     ).toHaveAccessibleDescription(
       "Pointe les chèques, gère les avoirs et les bons de commande du producteur.",
     );
-    // Rien n'a changé : « Enregistrer » est inactif.
-    expect(within(dialog).getByRole("button", { name: "Enregistrer" })).toBeDisabled();
+    // Rien n'a changé : « Enregistrer » est inactif mais reste trouvable au clavier (ADR 0063).
+    const saveButton = within(dialog).getByRole("button", { name: "Enregistrer" });
+    expect(saveButton).toHaveAttribute("aria-disabled", "true");
+    expect(saveButton).toHaveAccessibleDescription("Aucune modification à enregistrer.");
+    saveButton.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(saveRoles).not.toHaveBeenCalled();
   });
 
   it("ajoute un producteur au clavier (sans accents), coche la dispense et enregistre", async () => {
@@ -131,7 +136,9 @@ describe("HouseholdMembers, fenêtre « Rôles » (#197)", { timeout: 20_000 }, 
         "Chèvrerie des Prés n'aura plus de référent : personne ne pointera ses chèques.",
       ),
     ).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "Enregistrer" })).toBeEnabled();
+    expect(within(dialog).getByRole("button", { name: "Enregistrer" })).not.toHaveAttribute(
+      "aria-disabled",
+    );
     await userEvent.click(within(dialog).getByRole("button", { name: "Annuler" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(saveRoles).not.toHaveBeenCalled();
@@ -143,11 +150,38 @@ describe("HouseholdMembers, fenêtre « Rôles » (#197)", { timeout: 20_000 }, 
     const exempt = within(dialog).getByRole("checkbox", { name: "Dispensé(e) de permanences" });
     const saveButton = within(dialog).getByRole("button", { name: "Enregistrer" });
     await userEvent.click(adminBox);
-    expect(saveButton).toBeEnabled();
+    expect(saveButton).not.toHaveAttribute("aria-disabled");
     await userEvent.click(adminBox);
     // La dispense, cochée d'office, reste cochée : décochée à la main, plus rien n'a changé.
     await userEvent.click(exempt);
-    expect(saveButton).toBeDisabled();
+    expect(saveButton).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("retirer puis rajouter un producteur ne compte pas comme une modification", async () => {
+    // Sacha suit deux producteurs ; la chèvrerie rajoutée passe en fin de liste.
+    const dialog = await openRoles({ ...sacha, roles: ["referent"], dutyExempt: true }, [
+      producers[0]!,
+      producers[1]!,
+      { ...producers[2]!, referentIds: ["u1", "u2"] },
+    ]);
+    const saveButton = within(dialog).getByRole("button", { name: "Enregistrer" });
+    await userEvent.click(
+      within(dialog).getByRole("button", {
+        name: "Retirer Chèvrerie des Prés des producteurs suivis",
+      }),
+    );
+    expect(saveButton).not.toHaveAttribute("aria-disabled");
+    await userEvent.type(
+      within(dialog).getByRole("combobox", { name: "Ajouter un producteur suivi comme référent" }),
+      "chevrerie",
+    );
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    expect(
+      within(dialog)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Ferme Éloïse", "Chèvrerie des Prés"]);
+    expect(saveButton).toHaveAttribute("aria-disabled", "true");
   });
 
   it("annonce une erreur du serveur, et l'absence de producteur actif", async () => {
