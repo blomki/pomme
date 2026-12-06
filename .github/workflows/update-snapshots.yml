@@ -2,6 +2,11 @@
 # Deux façons de le lancer, quand un changement d'écran est voulu ou qu'un écran est nouveau :
 # - ajouter l'étiquette « captures » à la pull request (le plus simple) ;
 # - onglet Actions › « Mettre à jour les captures » › Run workflow, en choisissant la branche.
+# Par défaut, seules les captures en échec (écart de plus de 1 % des pixels) ou manquantes sont
+# réécrites. Pour un changement voulu mais plus petit que ce seuil (un détail d'illustration),
+# on force la réécriture de toutes les captures : étiquette « captures-forcees », ou case
+# « forcer » du Run workflow (voir ADR 0002). Une capture dont le rendu n'a pas bougé d'un pixel
+# donne le même fichier : git ne la voit pas comme modifiée.
 # Les images sont produites ici, dans le même environnement que la CI, pour être comparables.
 # Ensuite, la CI est relancée automatiquement sur la branche (dernière étape ci-dessous).
 # Pourquoi : un commit poussé avec le jeton de GitHub Actions déclenche bien la CI de la pull
@@ -13,6 +18,11 @@ name: Mettre à jour les captures
 
 on:
   workflow_dispatch:
+    inputs:
+      forcer:
+        description: Réécrire toutes les captures, même sous le seuil de 1 % de pixels différents
+        type: boolean
+        default: false
   pull_request:
     types: [labeled]
 
@@ -28,11 +38,12 @@ jobs:
   update:
     name: Régénérer les captures de référence
     runs-on: ubuntu-latest
-    # Jamais directement sur main ; pour une PR, seulement avec l'étiquette « captures »
-    # et si la branche est dans ce dépôt (pas une copie extérieure).
+    # Jamais directement sur main ; pour une PR, seulement avec l'étiquette « captures » (ou
+    # « captures-forcees ») et si la branche est dans ce dépôt (pas une copie extérieure).
     if: >-
       (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') ||
-      (github.event_name == 'pull_request' && github.event.label.name == 'captures' &&
+      (github.event_name == 'pull_request' &&
+       (github.event.label.name == 'captures' || github.event.label.name == 'captures-forcees') &&
        github.event.pull_request.head.repo.full_name == github.repository)
     services:
       postgres:
@@ -76,9 +87,13 @@ jobs:
       - run: pnpm db:setup && pnpm db:migrate && pnpm db:seed
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:visual:update
+      # « changed » (par défaut) : réécrit les captures en échec et crée les manquantes.
+      # « all » (forcé) : réécrit toutes les captures, même celles sous le seuil.
+      - run: pnpm test:visual --update-snapshots="$MODE"
         env:
           CI: "true"
+          MODE: >-
+            ${{ (github.event.label.name == 'captures-forcees' || inputs.forcer) && 'all' || 'changed' }}
       - name: Commiter les nouvelles références
         id: commit
         run: |

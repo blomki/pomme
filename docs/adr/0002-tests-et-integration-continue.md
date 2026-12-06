@@ -45,4 +45,12 @@ CodeQL et la protection de la branche `main`.
 - Docker doit tourner sur le poste pour `pnpm test:integration`.
 - Un changement d'écran voulu demande d'ajouter l'étiquette `captures` à la PR (workflow « Mettre à jour les captures »),
   puis de relancer la CI (un commit fait par GitHub Actions ne relance pas la CI tout seul).
+- Cette étiquette ne réécrit que les captures en échec (plus de 1 % de pixels différents) ou
+  manquantes. Un changement voulu plus petit que ce seuil (un détail d'illustration, fiche #208)
+  passerait inaperçu : l'étiquette `captures-forcees` (ou la case « forcer » du lancement
+  manuel) réécrit alors **toutes** les captures (`--update-snapshots=all`). Les captures dont
+  le rendu n'a pas bougé redonnent le même fichier et n'apparaissent pas dans la PR ; si une
+  autre capture change pour un écart de rendu sans rapport, on remet l'ancienne avant de fusionner.
+  Pourquoi une seconde étiquette plutôt que baisser le seuil : un seuil plus bas ferait échouer la
+  CI sur de petits écarts de rendu sans intérêt ; forcer reste un geste rare et volontaire.
 - La couverture du dossier `domain/` doit rester ≥ 90 %, sinon la CI échoue.
