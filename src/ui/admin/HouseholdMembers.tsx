@@ -38,6 +38,8 @@ import {
 } from "@/server/households-actions";
 import { useSnackbar } from "../feedback/SnackbarProvider";
 import { ChipPicker } from "../forms/ChipPicker";
+import { SaveButton } from "../forms/SaveButton";
+import { useUnsavedChanges } from "../forms/useUnsavedChanges";
 import { CorrectEmailDialog } from "./CorrectEmailDialog";
 import { ResetSecondFactorDialog } from "./ResetSecondFactorDialog";
 
@@ -278,13 +280,11 @@ function RolesDialog({
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
-  // « Enregistrer » inactif tant que rien n'a changé (convention #195). Comparaison locale :
-  // elle sera remplacée par le hook partagé de #195 une fois celui-ci fusionné.
-  const changed =
-    admin !== adminAtOpen ||
-    exempt !== member.dutyExempt ||
-    selected.length !== followedAtOpen.length ||
-    selected.some((id) => !followedAtOpen.includes(id));
+  // « Enregistrer » inactif tant que rien n'a changé (convention partagée, ADR 0063, #207).
+  // Les producteurs passent en ensemble (`Set`) : retirer puis rajouter un producteur le place
+  // en fin de liste, mais l'ordre ne compte pas, ce n'est pas une modification. Pas besoin de
+  // `markSaved` : la fenêtre se ferme après un enregistrement réussi.
+  const { dirty } = useUnsavedChanges({ admin, exempt, referentOf: new Set(selected) });
 
   const unassigned = followedAtOpen.filter((id) => !selected.includes(id));
   const orphaned = producersLeftWithoutReferent(
@@ -397,9 +397,9 @@ function RolesDialog({
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>{t("cancel")}</Button>
-        <Button variant="contained" onClick={() => void save()} disabled={pending || !changed}>
+        <SaveButton variant="contained" dirty={dirty} pending={pending} onClick={() => void save()}>
           {t("save")}
-        </Button>
+        </SaveButton>
       </DialogActions>
     </Dialog>
   );

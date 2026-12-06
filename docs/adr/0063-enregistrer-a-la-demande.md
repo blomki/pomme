@@ -71,9 +71,6 @@ qui fait une chose et la confirme aussitôt (snackbar, avec « Annuler » quand 
 - Formulaires de création ou d'envoi qui ne modifient pas une donnée existante (« Ajouter un
   producteur », « Inviter », « Envoyer », import…) : leur bouton n'est pas « Enregistrer » et
   reste actif dès que la saisie est valable.
-- **Modale « Rôles de … »** (`HouseholdMembers`) : non modifiée ici, elle est réécrite en
-  parallèle par la fiche #197 ; elle suivra la convention avec `SaveButton` et
-  `useUnsavedChanges`.
 - Page de démonstration du thème (`ThemeDemo`) : vitrine des composants, rien n'y est
   enregistré.
 
@@ -93,6 +90,10 @@ qui fait une chose et la confirme aussitôt (snackbar, avec « Annuler » quand 
     hook tient en quelques lignes.
 
 ## Conséquences
+
+- La fenêtre « Rôles de … » de la fiche foyer (`HouseholdMembers`), réécrite en parallèle par
+  la fiche #197, a rejoint la convention ensuite (fiche #207) : `useUnsavedChanges` et
+  `SaveButton`, les producteurs suivis comparés comme un ensemble (leur ordre ne compte pas).
 
 - Un nouvel écran qui modifie des données utilise `useUnsavedChanges` et `SaveButton`, et
   appelle `markSaved` après un enregistrement réussi.
